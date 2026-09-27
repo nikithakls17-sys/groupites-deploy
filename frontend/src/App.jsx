@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import SideNav from './components/SideNav';
-import ProfilePage from './components/ProfilePage';
 import Home from './pages/Home';
 import Cards from './pages/Cards';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
+
+// Lazy-loaded: ProfilePage pulls in the country-state-city dataset,
+// which is multiple megabytes. Splitting it into its own chunk means
+// that cost is only paid once someone actually opens their profile,
+// not on every page load.
+const ProfilePage = lazy(() => import('./components/ProfilePage'));
 
 function App() {
   const [page, setPage] = useState('home');
@@ -39,7 +44,15 @@ function App() {
       case 'signup':
         return <SignUp onSignUpSuccess={() => setPage('login')} />;
       case 'profile':
-        return <ProfilePage />;
+        return (
+          <Suspense
+            fallback={
+              <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading profile…</div>
+            }
+          >
+            <ProfilePage />
+          </Suspense>
+        );
       default:
         return <Home />;
     }
