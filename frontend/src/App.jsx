@@ -13,7 +13,10 @@ const ProfilePage = lazy(() => import('./components/ProfilePage'));
 
 function App() {
   const [page, setPage] = useState('home');
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(window.localStorage.getItem('groupites-token'));
+  });
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window === 'undefined') return false;
     const stored = window.localStorage.getItem('groupites-theme');
@@ -26,12 +29,14 @@ function App() {
     window.localStorage.setItem('groupites-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = (token) => {
+    window.localStorage.setItem('groupites-token', token);
     setIsLoggedIn(true);
     setPage('profile');
   };
 
   const handleLogout = () => {
+    window.localStorage.removeItem('groupites-token');
     setIsLoggedIn(false);
   };
 
@@ -42,7 +47,7 @@ function App() {
       case 'login':
         return <Login onLoginSuccess={handleLoginSuccess} />;
       case 'signup':
-        return <SignUp onSignUpSuccess={() => setPage('login')} />;
+        return <SignUp onSignUpSuccess={handleLoginSuccess} />;
       case 'profile':
         return (
           <Suspense
