@@ -24,10 +24,17 @@ router.get('/search', auth, async (req, res) => {
     }
 
     // Location: match city, state, or country
-    if (location.trim()) {
-      const rx = new RegExp(escapeRegex(location.trim()), 'i');
+    // Location: "Warrensburg, Missouri" -> every part must match city, state or country
+if (location.trim()) {
+  location
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .forEach((part) => {
+      const rx = new RegExp(escapeRegex(part), 'i');
       conditions.push({ $or: [{ city: rx }, { state: rx }, { country: rx }] });
-    }
+    });
+}
 
     const users = await User.find(conditions.length ? { $and: conditions } : {})
       .select('name bio skills interests city state country') // never email/password
