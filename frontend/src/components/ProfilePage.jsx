@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import axios from 'axios';
 import { Country, State, City } from 'country-state-city';
@@ -10,7 +10,7 @@ const ADD_NEW = '__add_new__';
 const customCode = (name) => `CUSTOM:${name.toUpperCase().replace(/\s+/g, '-')}`;
 
 const DEFAULT_VALUES = {
-  username: '',
+  name: '',
   country: '',
   state: '',
   city: '',
@@ -18,6 +18,17 @@ const DEFAULT_VALUES = {
   interests: [],
   bio: '',
 };
+
+// Keep only the form fields from an API response (drops id, email, etc.)
+const toFormValues = (profile = {}) =>
+  Object.fromEntries(
+    Object.entries(DEFAULT_VALUES).map(([key, fallback]) => [key, profile[key] ?? fallback])
+  );
+
+// Token is stored by App.jsx on login/signup
+const authHeaders = () => ({
+  Authorization: `Bearer ${window.localStorage.getItem('groupites-token')}`,
+});
 
 function LocationCombo({ label, value, options, onSelect, onAddOption, disabled, error }) {
   const [isAdding, setIsAdding] = useState(false);
@@ -214,8 +225,11 @@ function ChipMultiSelect({ label, value = [], onChange, categories, error, hint 
   );
 }
 
-export default function ProfilePage({ initialProfile }) {
+export default function ProfilePage({ onUnauthorized }) {
+  const [loadState, setLoadState] = useState('loading'); // loading | ready | error
+  const [savedProfile, setSavedProfile] = useState(DEFAULT_VALUES);
   const [saveState, setSaveState] = useState('idle'); // idle | saving | success | error
+  const [saveError, setSaveError] = useState('');
   const [countryCode, setCountryCode] = useState('');
   const [stateCode, setStateCode] = useState('');
   const [customCountries, setCustomCountries] = useState([]);
@@ -232,8 +246,81 @@ export default function ProfilePage({ initialProfile }) {
     reset,
     formState: { errors },
   } = useForm({
-    defaultValues: { ...DEFAULT_VALUES, ...initialProfile },
+    defaultValues: DEFAULT_VALUES,
   });
+
+  // Fill the form with a saved profile. The dropdowns are keyed by ISO code,
+  // so look the codes back up from the stored names (or re-add them as
+  // custom options if the user typed their own).
+  const applyProfile = (profile) => {
+    const values = toFormValues(profile);
+    reset(values);
+    setSavedProfile(values);
+
+    let cCode = '';
+    let sCode = '';
+    if (values.country) {
+      const match = Country.getAllCountries().find((c) => c.name === values.country);
+      cCode = match ? match.isoCode : customCode(values.country);
+      if (!match) {
+        setCustomCountries((prev) =>
+          prev.some((o) => o.code === cCode) ? prev : [...prev, { name: values.country, code: cCode }]
+        );
+      }
+    }
+    if (cCode && values.state) {
+      const match = cCode.startsWith('CUSTOM:')
+        ? null
+        : State.getStatesOfCountry(cCode).find((s) => s.name === values.state);
+      sCode = match ? match.isoCode : customCode(values.state);
+      if (!match) {
+        setCustomStates((prev) =>
+          (prev[cCode] || []).some((o) => o.code === sCode)
+            ? prev
+            : { ...prev, [cCode]: [...(prev[cCode] || []), { name: values.state, code: sCode }] }
+        );
+      }
+    }
+    if (sCode && values.city) {
+      const known =
+        !sCode.startsWith('CUSTOM:') &&
+        City.getCitiesOfState(cCode, sCode).some((c) => c.name === values.city);
+      if (!known) {
+        const key = `${cCode}|${sCode}`;
+        setCustomCities((prev) =>
+          (prev[key] || []).some((o) => o.code === values.city)
+            ? prev
+            : { ...prev, [key]: [...(prev[key] || []), { name: values.city, code: values.city }] }
+        );
+      }
+    }
+    setCountryCode(cCode);
+    setStateCode(sCode);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get('/api/users/me', { headers: authHeaders() })
+      .then((res) => {
+        if (cancelled) return;
+        applyProfile(res.data);
+        setLoadState('ready');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) {
+          onUnauthorized?.();
+          return;
+        }
+        console.error('Failed to load profile', err);
+        setLoadState('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const countryOptions = useMemo(() => {
     const base = Country.getAllCountries().map((c) => ({ name: c.name, code: c.isoCode }));
@@ -336,29 +423,37 @@ export default function ProfilePage({ initialProfile }) {
 
   const onSave = async (data) => {
     setSaveState('saving');
+    setSaveError('');
     try {
-      await axios.post('/api/user/profile', {
-        username: data.username,
-        country: data.country,
-        state: data.state,
-        city: data.city,
-        skills: data.skills,
-        interests: data.interests,
-        bio: data.bio,
-      });
+      const res = await axios.put('/api/users/me', toFormValues(data), { headers: authHeaders() });
+      applyProfile(res.data); // the saved version becomes what Cancel goes back to
       setSaveState('success');
     } catch (err) {
+      if (err.response?.status === 401) {
+        onUnauthorized?.();
+        return;
+      }
       console.error('Failed to save profile', err);
+      setSaveError(err.response?.data?.message || '');
       setSaveState('error');
     }
   };
 
   const onCancel = () => {
-    reset({ ...DEFAULT_VALUES, ...initialProfile });
-    setCountryCode('');
-    setStateCode('');
+    applyProfile(savedProfile);
     setSaveState('idle');
   };
+
+  if (loadState === 'loading') {
+    return <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading profile…</div>;
+  }
+  if (loadState === 'error') {
+    return (
+      <div className="p-8 text-sm text-red-600">
+        Could not load your profile. Make sure the backend is running, then refresh.
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 transition-colors sm:px-6 lg:px-8 dark:bg-gray-950">
@@ -395,27 +490,27 @@ export default function ProfilePage({ initialProfile }) {
                 role="alert"
                 className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/30 dark:text-red-300"
               >
-                Something went wrong saving your profile. Please try again.
+                {saveError || 'Something went wrong saving your profile. Please try again.'}
               </div>
             )}
 
-            {/* Username */}
+            {/* Name */}
             <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Username
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Name
               </label>
               <input
-                id="username"
+                id="name"
                 type="text"
                 className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                placeholder="e.g. jrivera22"
-                {...register('username', {
-                  required: 'Username is required',
-                  minLength: { value: 3, message: 'Username must be at least 3 characters' },
+                placeholder="e.g. Jamie Rivera"
+                {...register('name', {
+                  required: 'Name is required',
+                  minLength: { value: 3, message: 'Name must be at least 3 characters' },
                 })}
               />
-              {errors.username && (
-                <p className="mt-1 text-sm text-red-600">{errors.username.message}</p>
+              {errors.name && (
+                <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
               )}
             </div>
 

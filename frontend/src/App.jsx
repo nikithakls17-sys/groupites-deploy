@@ -55,7 +55,13 @@ function App() {
               <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading profile…</div>
             }
           >
-            <ProfilePage />
+            <ProfilePage
+              onUnauthorized={() => {
+                // Token missing or expired: log out and send them to sign in again
+                handleLogout();
+                setPage('login');
+              }}
+            />
           </Suspense>
         );
       default:

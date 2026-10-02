@@ -48,4 +48,66 @@ if (location.trim()) {
   }
 });
 
+const PROFILE_FIELDS = 'name email bio skills interests city state country';
+const MIN_SKILLS = 3; // matches ProfilePage.jsx
+
+// Trim, drop empties, and dedupe case-insensitively
+const cleanTags = (tags) => {
+  const seen = new Set();
+  return (Array.isArray(tags) ? tags : [])
+    .map((t) => String(t).trim())
+    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+};
+
+// GET /api/users/me -> the logged-in user's profile
+router.get('/me', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(PROFILE_FIELDS).lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ id: user._id, ...user, _id: undefined });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load profile' });
+  }
+});
+
+// PUT /api/users/me  { name, bio, skills[], interests[], city, state, country }
+router.put('/me', auth, async (req, res) => {
+  try {
+    const { name = '', bio = '', city = '', state = '', country = '' } = req.body;
+    const skills = cleanTags(req.body.skills);
+    const interests = cleanTags(req.body.interests);
+
+    if (String(name).trim().length < 3) {
+      return res.status(400).json({ message: 'Name must be at least 3 characters' });
+    }
+    if (skills.length < MIN_SKILLS) {
+      return res.status(400).json({ message: `Add at least ${MIN_SKILLS} skills` });
+    }
+
+    // Only these fields are editable here; email/password are never touched
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      {
+        name: String(name).trim(),
+        bio: String(bio).trim(),
+        city: String(city).trim(),
+        state: String(state).trim(),
+        country: String(country).trim(),
+        skills,
+        interests,
+      },
+      { returnDocument: 'after', runValidators: true }
+    )
+      .select(PROFILE_FIELDS)
+      .lean();
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ id: user._id, ...user, _id: undefined });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save profile' });
+  }
+});
+
 module.exports = router;
