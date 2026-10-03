@@ -2,6 +2,7 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
+const Post = require('../models/Post');
 
 // City coordinates, for the "within N miles" filters
 const COORDS = {
@@ -33,9 +34,25 @@ const people = [
   { name: 'Casey Morgan',  city: 'Sedalia',     state: 'Missouri',   country: 'United States', skills: ['Cooking', 'Writing'],              interests: ['Gardening'] },
 ].map((p) => ({ ...p, bio: '', ...COORDS[p.city] }));
 
+// Sample feed posts: [index into people, category, text]
+const posts = [
+  [0, 'Tech', 'Working on a React app to find study partners on campus. Anyone want to pair on it?'],
+  [10, 'Tech', 'Building a small robot arm with an Arduino this weekend.'],
+  [2, 'Tech', 'Starting a machine learning study group in Kansas City, DM me!'],
+  [1, 'Arts & Crafts', 'Photo walk downtown Saturday morning, bring any camera.'],
+  [9, 'Arts & Crafts', 'Finished a new oil painting, working on the next one now.'],
+  [10, 'Arts & Crafts', 'Making a walnut coffee table, almost done sanding.'],
+  [5, 'Music', 'Looking for a drummer to jam with on weekends.'],
+  [11, 'Food & Cooking', 'Trying a new sourdough recipe, will share results.'],
+  [5, 'Entertainment', 'Anyone up for a game night? Board games or Smash.'],
+  [11, 'Outdoors', 'Spring garden is planted, tomatoes and peppers this year.'],
+];
+
 (async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
+    const oldSeedUsers = await User.find({ email: /@seed\.test$/ }).select('_id');
+    await Post.deleteMany({ author: { $in: oldSeedUsers.map((u) => u._id) } });
     await User.deleteMany({ email: /@seed\.test$/ }); // safe to re-run
 
     const password = await bcrypt.hash('Password123', 10);
@@ -45,8 +62,11 @@ const people = [
       password,
     }));
 
-    await User.insertMany(docs);
-    console.log(`Seeded ${docs.length} users`);
+    const users = await User.insertMany(docs);
+    await Post.insertMany(
+      posts.map(([i, category, text]) => ({ author: users[i]._id, category, text }))
+    );
+    console.log(`Seeded ${docs.length} users and ${posts.length} posts`);
   } catch (err) {
     console.error(err);
   } finally {
