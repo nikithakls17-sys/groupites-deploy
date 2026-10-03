@@ -1,0 +1,255 @@
+import { useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import { getFeedCategory } from '../data/taxonomy';
+import { authHeaders } from '../utils/auth';
+import { resizeImage } from '../utils/images';
+import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+
+const MAX_IMAGES = 4; // matches backend/routes/posts.js
+const MAX_TEXT = 2000;
+
+function timeAgo(date) {
+  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  const units = [
+    ['d', 86400],
+    ['h', 3600],
+    ['m', 60],
+  ];
+  const [label, size] = units.find(([, s]) => seconds >= s);
+  return `${Math.floor(seconds / size)}${label} ago`;
+}
+
+function Composer({ category, onPosted, onUnauthorized }) {
+  const [text, setText] = useState('');
+  const [images, setImages] = useState([]);
+  const [error, setError] = useState('');
+  const [posting, setPosting] = useState(false);
+  const fileInput = useRef(null);
+
+  const addImages = async (files) => {
+    setError('');
+    const room = MAX_IMAGES - images.length;
+    if (files.length > room) setError(`You can add up to ${MAX_IMAGES} pictures.`);
+    try {
+      const resized = await Promise.all(files.slice(0, room).map((f) => resizeImage(f)));
+      setImages((prev) => [...prev, ...resized]);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!text.trim() && images.length === 0) {
+      setError('Write something or add a picture.');
+      return;
+    }
+    setPosting(true);
+    setError('');
+    try {
+      const res = await axios.post('/api/posts', { category, text, images }, { headers: authHeaders() });
+      onPosted(res.data);
+      setText('');
+      setImages([]);
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setError(err.response?.data?.message || 'Could not post. Please try again.');
+    } finally {
+      setPosting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800"
+    >
+      <label htmlFor="post-text" className="sr-only">
+        Your post
+      </label>
+      <textarea
+        id="post-text"
+        rows={3}
+        maxLength={MAX_TEXT}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={`Share a project or say hi to the ${category} crowd…`}
+        className="block w-full resize-y rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+      />
+
+      {images.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-3">
+          {images.map((src, i) => (
+            <div key={i} className="relative">
+              <img src={src} alt={`Attachment ${i + 1}`} className="h-24 w-24 rounded-lg object-cover" />
+              <button
+                type="button"
+                onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
+                aria-label={`Remove picture ${i + 1}`}
+                className="absolute -right-2 -top-2 rounded-full bg-gray-900 px-2 text-sm text-white"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+      <div className="mt-3 flex items-center justify-between">
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            addImages(Array.from(e.target.files || []));
+            e.target.value = ''; // allow picking the same file again
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          disabled={images.length >= MAX_IMAGES}
+          className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+        >
+          🖼️ Add pictures
+        </button>
+        <button
+          type="submit"
+          disabled={posting}
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {posting ? 'Posting…' : 'Post'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PostCard({ post, onOpenProfile }) {
+  const { author } = post;
+  const place = author ? [author.city, author.state].filter(Boolean).join(', ') : '';
+  const details = [
+    place,
+    author?.milesAway != null ? `${author.milesAway} mi away` : '',
+    timeAgo(post.createdAt),
+  ].filter(Boolean);
+
+  return (
+    <article className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+      <div>
+        {author ? (
+          <button
+            type="button"
+            onClick={() => onOpenProfile(author.id)}
+            className="font-medium text-gray-900 hover:text-indigo-600 hover:underline dark:text-gray-100 dark:hover:text-indigo-400"
+          >
+            {author.name || 'Unnamed user'}
+          </button>
+        ) : (
+          <span className="font-medium text-gray-500">Deleted user</span>
+        )}
+        <p className="text-xs text-gray-500 dark:text-gray-400">{details.join(' · ')}</p>
+      </div>
+      {post.text && (
+        <p className="mt-3 whitespace-pre-wrap text-gray-800 dark:text-gray-200">{post.text}</p>
+      )}
+      {post.images.length > 0 && (
+        <div className={`mt-3 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {post.images.map((src, i) => (
+            <img
+              key={i}
+              src={src}
+              alt={`Picture ${i + 1} from ${author?.name || 'a user'}`}
+              className="max-h-96 w-full rounded-lg object-cover"
+            />
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
+
+export default function Feed({ category, distance, onDistanceChange, onBack, onOpenProfile, onUnauthorized }) {
+  // Result of the last fetch, tagged with the category/distance it was for,
+  // so a stale result reads as "loading" without resetting state in the effect
+  const requestKey = `${category}|${distance}`;
+  const [result, setResult] = useState({ key: null, posts: [], loadError: '', locationError: '' });
+  const loading = result.key !== requestKey;
+  const posts = loading ? null : result.posts;
+  const { loadError, locationError } = loading ? {} : result;
+  const meta = getFeedCategory(category);
+
+  useEffect(() => {
+    let cancelled = false;
+    const key = `${category}|${distance}`;
+    axios
+      .get('/api/posts', { params: { category, distance }, headers: authHeaders() })
+      .then((res) => {
+        if (!cancelled) setResult({ key, posts: res.data, loadError: '', locationError: '' });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        const noLocation = err.response?.data?.code === 'NO_LOCATION';
+        setResult({
+          key,
+          posts: [],
+          loadError: noLocation ? '' : 'Could not load posts. Please try again.',
+          locationError: noLocation ? err.response.data.message : '',
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [category, distance, onUnauthorized]);
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <header className={`bg-linear-to-br ${meta?.color || 'from-indigo-500 to-blue-600'} px-4 py-10 text-white sm:px-6 lg:px-8`}>
+        <div className="mx-auto max-w-2xl">
+          <button type="button" onClick={onBack} className="text-sm text-white/85 hover:text-white">
+            ← All cards
+          </button>
+          <h1 className="mt-3 text-3xl font-semibold">
+            <span aria-hidden="true">{meta?.icon} </span>
+            {category}
+          </h1>
+          {meta && <p className="mt-1 text-white/85">{meta.blurb}</p>}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-0">
+        <DistanceFilter value={distance} onChange={onDistanceChange} />
+        {locationError && <NoLocationNotice message={locationError} />}
+
+        <div className="mt-6">
+          <Composer
+            category={category}
+            onUnauthorized={onUnauthorized}
+            onPosted={(post) => setResult((prev) => ({ ...prev, posts: [post, ...prev.posts] }))}
+          />
+        </div>
+
+        <div className="mt-6 space-y-4">
+          {posts === null && <p className="text-sm text-gray-500 dark:text-gray-400">Loading posts…</p>}
+          {loadError && <p className="text-sm text-red-600">{loadError}</p>}
+          {posts?.length === 0 && !loadError && !locationError && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {distance === 'any'
+                ? 'No posts yet. Be the first to share something!'
+                : 'No posts near you yet. Try a bigger distance, or be the first to post!'}
+            </p>
+          )}
+          {posts?.map((post) => (
+            <PostCard key={post.id} post={post} onOpenProfile={onOpenProfile} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

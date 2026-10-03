@@ -41,7 +41,11 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout, darkMode,
         <NavLink label="Home" active={page === 'home'} onClick={() => go('home')} />
         {isLoggedIn ? (
           <>
-            <NavLink label="Cards" active={page === 'cards'} onClick={() => go('cards')} />
+            <NavLink
+              label="Cards"
+              active={['cards', 'feed', 'user'].includes(page)}
+              onClick={() => go('cards')}
+            />
             <NavLink label="Profile" active={page === 'profile'} onClick={() => go('profile')} />
             <NavLink
               label="Log out"

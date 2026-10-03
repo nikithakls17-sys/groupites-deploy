@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import SideNav from './components/SideNav';
 import Home from './pages/Home';
 import Cards from './pages/Cards';
+import Feed from './pages/Feed';
+import UserProfile from './pages/UserProfile';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 
@@ -12,10 +14,13 @@ import SignUp from './pages/SignUp';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'profile'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'profile'];
 
 function App() {
   const [page, setPage] = useState('home');
+  const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
+  const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
+  const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.localStorage.getItem('groupites-token'));
@@ -43,12 +48,55 @@ function App() {
     setIsLoggedIn(false);
   };
 
+  // Token missing or expired: log out and send them to sign in again.
+  // Stable so pages can list it as an effect dependency.
+  const handleUnauthorized = useCallback(() => {
+    window.localStorage.removeItem('groupites-token');
+    setIsLoggedIn(false);
+    setPage('login');
+  }, []);
+
   const renderPage = () => {
-    // Logged out: Cards/Profile fall back to the login page
+    // Logged out: protected pages fall back to the login page
     const current = !isLoggedIn && PROTECTED_PAGES.includes(page) ? 'login' : page;
     switch (current) {
       case 'cards':
-        return <Cards />;
+        return (
+          <Cards
+            distance={distance}
+            onDistanceChange={setDistance}
+            onOpenCategory={(category) => {
+              setFeedCategory(category);
+              setPage('feed');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'feed':
+        if (!feedCategory) return null;
+        return (
+          <Feed
+            category={feedCategory}
+            distance={distance}
+            onDistanceChange={setDistance}
+            onBack={() => setPage('cards')}
+            onOpenProfile={(userId) => {
+              setViewedUserId(userId);
+              setPage('user');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'user':
+        if (!viewedUserId) return null;
+        return (
+          <UserProfile
+            key={viewedUserId}
+            userId={viewedUserId}
+            onBack={() => setPage('feed')}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
       case 'login':
         return <Login onLoginSuccess={handleLoginSuccess} onShowSignUp={() => setPage('signup')} />;
       case 'signup':
@@ -60,13 +108,7 @@ function App() {
               <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading profile…</div>
             }
           >
-            <Profile
-              onUnauthorized={() => {
-                // Token missing or expired: log out and send them to sign in again
-                handleLogout();
-                setPage('login');
-              }}
-            />
+            <Profile onUnauthorized={handleUnauthorized} />
           </Suspense>
         );
       default:
