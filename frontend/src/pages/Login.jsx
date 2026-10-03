@@ -7,7 +7,7 @@ const inputClass =
 
 // On success, hands the JWT to `onLoginSuccess` — App.jsx stores it and
 // flips the app into the logged-in state (see handleLoginSuccess there).
-export default function Login({ onLoginSuccess }) {
+export default function Login({ onLoginSuccess, onShowSignUp }) {
   const [serverError, setServerError] = useState('');
   const {
     register,
@@ -81,6 +81,17 @@ export default function Login({ onLoginSuccess }) {
             {isSubmitting ? 'Logging in…' : 'Log in'}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          Don&apos;t have an account?{' '}
+          <button
+            type="button"
+            onClick={onShowSignUp}
+            className="font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+          >
+            Create one
+          </button>
+        </p>
       </div>
     </div>
   );

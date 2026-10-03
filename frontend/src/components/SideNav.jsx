@@ -39,24 +39,26 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout, darkMode,
       </div>
       <nav className="flex flex-col gap-1">
         <NavLink label="Home" active={page === 'home'} onClick={() => go('home')} />
-        <NavLink label="Cards" active={page === 'cards'} onClick={() => go('cards')} />
-        {isLoggedIn && (
-          <NavLink label="Profile" active={page === 'profile'} onClick={() => go('profile')} />
-        )}
         {isLoggedIn ? (
-          <NavLink
-            label="Log out"
-            active={false}
-            onClick={() => {
-              onLogout();
-              go('home');
-            }}
-          />
+          <>
+            <NavLink label="Cards" active={page === 'cards'} onClick={() => go('cards')} />
+            <NavLink label="Profile" active={page === 'profile'} onClick={() => go('profile')} />
+            <NavLink
+              label="Log out"
+              active={false}
+              onClick={() => {
+                onLogout();
+                go('home');
+              }}
+            />
+          </>
         ) : (
-          <NavLink label="Login" active={page === 'login'} onClick={() => go('login')} />
-        )}
-        {!isLoggedIn && (
-          <NavLink label="Sign up" active={page === 'signup'} onClick={() => go('signup')} />
+          // Sign up is reached from the Login page, not the nav
+          <NavLink
+            label="Login"
+            active={page === 'login' || page === 'signup'}
+            onClick={() => go('login')}
+          />
         )}
       </nav>
     </>

@@ -7,7 +7,7 @@ const inputClass =
 
 // Signup logs the user straight in: the API returns a JWT, which is handed
 // to `onSignUpSuccess` (App.jsx wires this to the same handler as Login).
-export default function SignUp({ onSignUpSuccess }) {
+export default function SignUp({ onSignUpSuccess, onShowLogin }) {
   const [serverError, setServerError] = useState('');
   const {
     register,
@@ -126,6 +126,17 @@ export default function SignUp({ onSignUpSuccess }) {
             {isSubmitting ? 'Creating account…' : 'Create account'}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          Already have an account?{' '}
+          <button
+            type="button"
+            onClick={onShowLogin}
+            className="font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+          >
+            Log in
+          </button>
+        </p>
       </div>
     </div>
   );
