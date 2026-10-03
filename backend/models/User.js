@@ -10,6 +10,9 @@ const userSchema = new mongoose.Schema({
   city: { type: String, default: '' },
   state: { type: String, default: '' },
   country: { type: String, default: '' },
+  // Coordinates of the user's city, used for "within N miles" filters
+  lat: { type: Number, default: null },
+  lng: { type: Number, default: null },
 });
 
 module.exports = mongoose.model('User', userSchema);

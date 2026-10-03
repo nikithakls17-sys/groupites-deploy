@@ -48,7 +48,8 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio skills interests city state country';
+const PROFILE_FIELDS = 'name email bio skills interests city state country lat lng';
+const PUBLIC_FIELDS = 'name bio skills interests city state country'; // what other users can see
 const MIN_SKILLS = 3; // matches ProfilePage.jsx
 
 // Trim, drop empties, and dedupe case-insensitively
@@ -71,10 +72,19 @@ router.get('/me', auth, async (req, res) => {
   }
 });
 
-// PUT /api/users/me  { name, bio, skills[], interests[], city, state, country }
+// Accept a coordinate only if it's a real number in range, else store null
+const toCoord = (value, max) => {
+  const n = Number(value);
+  return value !== null && value !== '' && Number.isFinite(n) && Math.abs(n) <= max ? n : null;
+};
+
+// PUT /api/users/me  { name, bio, skills[], interests[], city, state, country, lat, lng }
 router.put('/me', auth, async (req, res) => {
   try {
     const { name = '', bio = '', city = '', state = '', country = '' } = req.body;
+    let lat = toCoord(req.body.lat, 90);
+    let lng = toCoord(req.body.lng, 180);
+    if (lat === null || lng === null) lat = lng = null; // half a coordinate is useless
     const skills = cleanTags(req.body.skills);
     const interests = cleanTags(req.body.interests);
 
@@ -94,6 +104,8 @@ router.put('/me', auth, async (req, res) => {
         city: String(city).trim(),
         state: String(state).trim(),
         country: String(country).trim(),
+        lat,
+        lng,
         skills,
         interests,
       },
@@ -107,6 +119,21 @@ router.put('/me', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save profile' });
+  }
+});
+
+// GET /api/users/:id -> another user's public profile (no email/password)
+router.get('/:id', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    const user = await User.findById(req.params.id).select(PUBLIC_FIELDS).lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ id: user._id, ...user, _id: undefined });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load profile' });
   }
 });
 

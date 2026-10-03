@@ -421,11 +421,24 @@ export default function ProfilePage({ onUnauthorized }) {
     }
   };
 
+  // Map coordinates for the chosen city (or its state if the city isn't in
+  // the dataset). Saved with the profile so feeds can filter by distance.
+  const coordsFor = (city) => {
+    if (!countryCode || !stateCode || stateCode.startsWith('CUSTOM:')) return { lat: null, lng: null };
+    const place =
+      City.getCitiesOfState(countryCode, stateCode).find((c) => c.name === city) ||
+      State.getStateByCodeAndCountry(stateCode, countryCode);
+    return place?.latitude
+      ? { lat: Number(place.latitude), lng: Number(place.longitude) }
+      : { lat: null, lng: null };
+  };
+
   const onSave = async (data) => {
     setSaveState('saving');
     setSaveError('');
     try {
-      const res = await axios.put('/api/users/me', toFormValues(data), { headers: authHeaders() });
+      const payload = { ...toFormValues(data), ...coordsFor(data.city) };
+      const res = await axios.put('/api/users/me', payload, { headers: authHeaders() });
       applyProfile(res.data); // the saved version becomes what Cancel goes back to
       setSaveState('success');
     } catch (err) {
