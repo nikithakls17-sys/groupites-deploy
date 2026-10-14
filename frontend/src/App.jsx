@@ -6,6 +6,7 @@ import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
+import ChatTest from './pages/ChatTest';
 
 // Lazy-loaded: Profile pulls in the country-state-city dataset,
 // which is multiple megabytes. Splitting it into its own chunk means
@@ -15,6 +16,10 @@ const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
 const PROTECTED_PAGES = ['cards', 'feed', 'user', 'profile'];
+
+// TEMPORARY test route: /chat/:userId opens ChatWindow directly (remove once Raja's Messages page is in)
+const chatPathMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
+const chatTestUserId = chatPathMatch ? decodeURIComponent(chatPathMatch[1]) : null;
 
 function App() {
   const [page, setPage] = useState('home');
@@ -57,6 +62,8 @@ function App() {
   }, []);
 
   const renderPage = () => {
+    if (chatTestUserId) return <ChatTest userId={chatTestUserId} onUnauthorized={handleUnauthorized} />;
+
     // Logged out: protected pages fall back to the login page
     const current = !isLoggedIn && PROTECTED_PAGES.includes(page) ? 'login' : page;
     switch (current) {
