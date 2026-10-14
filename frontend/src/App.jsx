@@ -19,10 +19,11 @@ const PROTECTED_PAGES = ['cards', 'feed', 'user', 'profile'];
 
 // TEMPORARY test route: /chat/:userId opens ChatWindow directly (remove once Raja's Messages page is in)
 const chatPathMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
-const chatTestUserId = chatPathMatch ? decodeURIComponent(chatPathMatch[1]) : null;
+const initialChatUserId = chatPathMatch ? decodeURIComponent(chatPathMatch[1]) : null;
 
 function App() {
   const [page, setPage] = useState('home');
+  const [chatTestUserId, setChatTestUserId] = useState(initialChatUserId);
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
@@ -127,7 +128,14 @@ function App() {
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950">
       <SideNav
         page={page}
-        setPage={setPage}
+        setPage={(next) => {
+          // Leaving the temporary /chat/:userId view: drop it so the nav works again
+          if (chatTestUserId) {
+            setChatTestUserId(null);
+            window.history.pushState(null, '', '/');
+          }
+          setPage(next);
+        }}
         isLoggedIn={isLoggedIn}
         onLogout={handleLogout}
         darkMode={darkMode}
