@@ -37,4 +37,63 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
+// GET /api/messages/conversations -> one entry per person I've talked to, newest first
+router.get('/conversations', auth, async (req, res) => {
+  try {
+    const me = new mongoose.Types.ObjectId(req.user.id);
+    const rows = await Message.aggregate([
+      { $match: { $or: [{ sender: me }, { recipient: me }] } },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: { $cond: [{ $eq: ['$sender', me] }, '$recipient', '$sender'] },
+          lastMessage: { $first: '$text' },
+          lastCreatedAt: { $first: '$createdAt' },
+        },
+      },
+      { $sort: { lastCreatedAt: -1 } },
+    ]);
+
+    const users = await User.find({ _id: { $in: rows.map((r) => r._id) } })
+      .select('name')
+      .lean();
+    const nameById = Object.fromEntries(users.map((u) => [String(u._id), u.name]));
+
+    res.json(
+      rows.map((r) => ({
+        userId: r._id,
+        name: nameById[String(r._id)] || 'Unknown',
+        lastMessage: r.lastMessage,
+        lastCreatedAt: r.lastCreatedAt,
+      }))
+    );
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load conversations' });
+  }
+});
+
+// GET /api/messages/:otherUserId -> all messages between me and that user, oldest first
+router.get('/:otherUserId', auth, async (req, res) => {
+  try {
+    const { otherUserId } = req.params;
+    if (!mongoose.isValidObjectId(otherUserId)) {
+      return res.status(400).json({ message: 'Invalid user id' });
+    }
+
+    const messages = await Message.find({
+      $or: [
+        { sender: req.user.id, recipient: otherUserId },
+        { sender: otherUserId, recipient: req.user.id },
+      ],
+    })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    res.json(messages);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load messages' });
+  }
+});
 module.exports = router;
