@@ -20,6 +20,7 @@ app.use('/api/users', require('./routes/users'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/posts', require('./routes/posts'));
 app.use('/api/messages', require('./routes/messages'));
+app.use('/api/likes', require('./routes/likes'));
 
 mongoose
   .connect(process.env.MONGO_URI)
