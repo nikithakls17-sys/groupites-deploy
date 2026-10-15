@@ -19,6 +19,7 @@ app.get('/api/protected-test', auth, (req, res) => {
 app.use('/api/users', require('./routes/users'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/posts', require('./routes/posts'));
+app.use('/api/messages', require('./routes/messages'));
 
 mongoose
   .connect(process.env.MONGO_URI)
