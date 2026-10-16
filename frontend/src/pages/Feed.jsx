@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { getFeedCategory } from '../data/taxonomy';
-import { authHeaders } from '../utils/auth';
+import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 
@@ -130,7 +130,26 @@ function Composer({ category, onPosted, onUnauthorized }) {
   );
 }
 
-function PostCard({ post, onOpenProfile }) {
+// liked: true/false, or null while my likes are still loading (button disabled)
+function LikeButton({ liked, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={liked === null}
+      aria-pressed={Boolean(liked)}
+      className={
+        liked
+          ? 'shrink-0 rounded-lg bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-100 dark:bg-rose-500/20 dark:text-rose-300 dark:hover:bg-rose-500/30'
+          : 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800'
+      }
+    >
+      {liked ? '♥ Liked' : '♡ Like'}
+    </button>
+  );
+}
+
+function PostCard({ post, onOpenProfile, isMine, liked, likeError, onToggleLike }) {
   const { author } = post;
   const place = author ? [author.city, author.state].filter(Boolean).join(', ') : '';
   const details = [
@@ -141,20 +160,25 @@ function PostCard({ post, onOpenProfile }) {
 
   return (
     <article className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
-      <div>
-        {author ? (
-          <button
-            type="button"
-            onClick={() => onOpenProfile(author.id)}
-            className="font-medium text-gray-900 hover:text-indigo-600 hover:underline dark:text-gray-100 dark:hover:text-indigo-400"
-          >
-            {author.name || 'Unnamed user'}
-          </button>
-        ) : (
-          <span className="font-medium text-gray-500">Deleted user</span>
-        )}
-        <p className="text-xs text-gray-500 dark:text-gray-400">{details.join(' · ')}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          {author ? (
+            <button
+              type="button"
+              onClick={() => onOpenProfile(author.id)}
+              className="font-medium text-gray-900 hover:text-indigo-600 hover:underline dark:text-gray-100 dark:hover:text-indigo-400"
+            >
+              {author.name || 'Unnamed user'}
+            </button>
+          ) : (
+            <span className="font-medium text-gray-500">Deleted user</span>
+          )}
+          <p className="text-xs text-gray-500 dark:text-gray-400">{details.join(' · ')}</p>
+        </div>
+        {/* You can't like yourself (the API rejects it), so no button on your own posts */}
+        {author && !isMine && <LikeButton liked={liked} onClick={() => onToggleLike(post.id, author.id)} />}
       </div>
+      {likeError && <p className="mt-2 text-sm text-red-600">{likeError}</p>}
       {post.text && (
         <p className="mt-3 whitespace-pre-wrap text-gray-800 dark:text-gray-200">{post.text}</p>
       )}
@@ -183,6 +207,60 @@ export default function Feed({ category, distance, onDistanceChange, onBack, onO
   const posts = loading ? null : result.posts;
   const { loadError, locationError } = loading ? {} : result;
   const meta = getFeedCategory(category);
+  const me = getCurrentUserId();
+
+  // Ids of users I've liked; null until loaded
+  const [likedIds, setLikedIds] = useState(null);
+  const [likesLoadError, setLikesLoadError] = useState('');
+  const [likeError, setLikeError] = useState(null); // { postId, message } shown under the post that was clicked
+  const likeRequests = useRef(new Set()); // user ids with a like/unlike in flight
+
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get('/api/likes', { headers: authHeaders() })
+      .then((res) => {
+        if (!cancelled) setLikedIds(new Set(res.data));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        setLikesLoadError('Could not load your likes. Refresh to try again.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onUnauthorized]);
+
+  const toggleLike = async (postId, userId) => {
+    if (likeRequests.current.has(userId)) return; // ignore double clicks until the server answers
+    const wasLiked = likedIds.has(userId);
+    const setLiked = (liked) =>
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        if (liked) next.add(userId);
+        else next.delete(userId);
+        return next;
+      });
+
+    // Show the change right away; undo it if the server says no
+    setLiked(!wasLiked);
+    setLikeError(null);
+    likeRequests.current.add(userId);
+    try {
+      if (wasLiked) await axios.delete(`/api/likes/${userId}`, { headers: authHeaders() });
+      else await axios.post(`/api/likes/${userId}`, null, { headers: authHeaders() });
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setLiked(wasLiked);
+      setLikeError({
+        postId,
+        message: err.response?.data?.message || `Could not ${wasLiked ? 'unlike' : 'like'}. Please try again.`,
+      });
+    } finally {
+      likeRequests.current.delete(userId);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -238,6 +316,7 @@ export default function Feed({ category, distance, onDistanceChange, onBack, onO
         <div className="mt-6 space-y-4">
           {posts === null && <p className="text-sm text-gray-500 dark:text-gray-400">Loading posts…</p>}
           {loadError && <p className="text-sm text-red-600">{loadError}</p>}
+          {likesLoadError && <p className="text-sm text-red-600">{likesLoadError}</p>}
           {posts?.length === 0 && !loadError && !locationError && (
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {distance === 'any'
@@ -246,7 +325,15 @@ export default function Feed({ category, distance, onDistanceChange, onBack, onO
             </p>
           )}
           {posts?.map((post) => (
-            <PostCard key={post.id} post={post} onOpenProfile={onOpenProfile} />
+            <PostCard
+              key={post.id}
+              post={post}
+              onOpenProfile={onOpenProfile}
+              isMine={post.author?.id === me}
+              liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
+              likeError={likeError?.postId === post.id ? likeError.message : ''}
+              onToggleLike={toggleLike}
+            />
           ))}
         </div>
       </div>
