@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { getConversation, sendMessage } from '../services/messageService';
+import { getConversation, sendMessage, USE_MOCK } from '../services/messageService';
+import { getSocket } from '../services/socket';
 import { getCurrentUserId } from '../utils/auth';
 
 const formatTime = (iso) =>
@@ -34,8 +35,26 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
     };
   }, [otherUser.id, onUnauthorized]);
 
-  // TODO (real-time task): listen for socket "message:new" here and append
-  // messages where sender or recipient is otherUser.id (skip ids already in the list).
+  // Real-time: append new messages in this conversation as the server pushes them.
+  // Also fires for my own sends (from this or another tab), so skip ids we already have.
+  useEffect(() => {
+    if (USE_MOCK) return;
+    const socket = getSocket();
+    if (!socket) return;
+
+    const handleNew = (msg) => {
+      const inThisChat =
+        (msg.sender === otherUser.id && msg.recipient === me) ||
+        (msg.sender === me && msg.recipient === otherUser.id);
+      if (!inThisChat) return;
+      setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
+    };
+
+    socket.on('message:new', handleNew);
+    return () => {
+      socket.off('message:new', handleNew);
+    };
+  }, [otherUser.id, me]);
 
   // Keep the newest message in view
   useEffect(() => {
@@ -62,7 +81,12 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
 
     try {
       const saved = await sendMessage(otherUser.id, trimmed);
-      setMessages((prev) => prev.map((m) => (m._id === tempId ? saved : m)));
+      // The socket may have delivered the saved copy first; then just drop the pending one
+      setMessages((prev) =>
+        prev.some((m) => m._id === saved._id)
+          ? prev.filter((m) => m._id !== tempId)
+          : prev.map((m) => (m._id === tempId ? saved : m))
+      );
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
       setMessages((prev) => prev.map((m) => (m._id === tempId ? { ...m, status: 'failed' } : m)));
