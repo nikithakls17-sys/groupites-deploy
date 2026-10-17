@@ -1,0 +1,139 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const Post = require('../models/Post');
+const User = require('../models/User');
+const auth = require('../middleware/auth');
+const { milesBetween, hasCoords } = require('../utils/distance');
+
+// Get / edit / delete a single post. Mounted on /api/posts AFTER routes/posts.js,
+// so its GET /categories and GET / are matched there before GET /:id here.
+const router = express.Router();
+const { CATEGORIES } = Post;
+
+// Same limits as POST /api/posts in routes/posts.js
+const MAX_TEXT = 2000;
+const MAX_IMAGES = 4;
+const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
+const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const AUTHOR_FIELDS = 'name city state country lat lng';
+
+// Same shape as the posts in routes/posts.js, so the frontend can treat them alike
+function toPost(post, viewer) {
+  const a = post.author;
+  return {
+    id: post._id,
+    category: post.category,
+    text: post.text,
+    images: post.images,
+    createdAt: post.createdAt,
+    updatedAt: post.updatedAt,
+    author: a && {
+      id: a._id,
+      name: a.name,
+      city: a.city,
+      state: a.state,
+      country: a.country,
+      milesAway:
+        hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
+    },
+  };
+}
+
+// Loads the post for an edit/delete and checks the logged-in user wrote it.
+// Sends the error response itself and returns null when they can't.
+async function loadOwnPost(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(404).json({ message: 'Post not found' });
+    return null;
+  }
+  const post = await Post.findById(req.params.id);
+  if (!post) {
+    res.status(404).json({ message: 'Post not found' });
+    return null;
+  }
+  if (String(post.author) !== String(req.user.id)) {
+    res.status(403).json({ message: 'You can only change your own posts' });
+    return null;
+  }
+  return post;
+}
+
+// GET /api/posts/:id
+router.get('/:id', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Post not found' });
+    }
+    const post = await Post.findById(req.params.id).populate('author', AUTHOR_FIELDS).lean();
+    if (!post) return res.status(404).json({ message: 'Post not found' });
+
+    const viewer = await User.findById(req.user.id).select('lat lng').lean();
+    res.json(toPost(post, viewer));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load post' });
+  }
+});
+
+// PUT /api/posts/:id  { category?, text?, images? } -> only the fields sent change
+router.put('/:id', auth, async (req, res) => {
+  try {
+    const post = await loadOwnPost(req, res);
+    if (!post) return;
+
+    const { category, text, images } = req.body;
+
+    if (category !== undefined) {
+      if (!CATEGORIES.includes(category)) {
+        return res.status(400).json({ message: 'Unknown category' });
+      }
+      post.category = category;
+    }
+    if (text !== undefined) {
+      const trimmed = String(text).trim();
+      if (trimmed.length > MAX_TEXT) {
+        return res.status(400).json({ message: `Posts can be at most ${MAX_TEXT} characters` });
+      }
+      post.text = trimmed;
+    }
+    if (images !== undefined) {
+      if (!Array.isArray(images)) {
+        return res.status(400).json({ message: 'Images must be a list' });
+      }
+      if (images.length > MAX_IMAGES) {
+        return res.status(400).json({ message: `Add at most ${MAX_IMAGES} pictures` });
+      }
+      if (images.some((img) => typeof img !== 'string' || img.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL.test(img))) {
+        return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
+      }
+      post.images = images;
+    }
+    if (!post.text && post.images.length === 0) {
+      return res.status(400).json({ message: 'Write something or add a picture' });
+    }
+
+    await post.save();
+    const updated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
+    const viewer = await User.findById(req.user.id).select('lat lng').lean();
+    res.json(toPost(updated, viewer));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not update post' });
+  }
+});
+
+// DELETE /api/posts/:id
+router.delete('/:id', auth, async (req, res) => {
+  try {
+    const post = await loadOwnPost(req, res);
+    if (!post) return;
+
+    await post.deleteOne();
+    res.json({ message: 'Post deleted', id: post._id });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not delete post' });
+  }
+});
+
+module.exports = router;
