@@ -7,6 +7,7 @@ import UserProfile from './pages/UserProfile';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import ChatTest from './pages/ChatTest';
+import { disconnectSocket } from './services/socket';
 
 // Lazy-loaded: Profile pulls in the country-state-city dataset,
 // which is multiple megabytes. Splitting it into its own chunk means
@@ -51,6 +52,7 @@ function App() {
 
   const handleLogout = () => {
     window.localStorage.removeItem('groupites-token');
+    disconnectSocket();
     setIsLoggedIn(false);
   };
 
@@ -58,6 +60,7 @@ function App() {
   // Stable so pages can list it as an effect dependency.
   const handleUnauthorized = useCallback(() => {
     window.localStorage.removeItem('groupites-token');
+    disconnectSocket();
     setIsLoggedIn(false);
     setPage('login');
   }, []);

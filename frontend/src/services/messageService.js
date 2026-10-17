@@ -1,18 +1,15 @@
 import axios from 'axios';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 
-// Vishnu's Message History and Send Message APIs aren't built yet.
 // true  = fake messages kept in memory (reset on page reload)
-// false = call the real backend
-// TODO: flip to false once the message APIs are merged.
-export const USE_MOCK = true;
+// false = call the real backend (Vishnu's message APIs)
+export const USE_MOCK = false;
 
 // Message shape both modes return:
 // { _id, sender, recipient, text, createdAt }  (sender/recipient are user ids)
 
 // ---------- Real API ----------
 
-// TODO: confirm these endpoints with Vishnu when his APIs are done.
 //   GET  /api/messages/:otherUserId          -> [message, ...] oldest first
 //   POST /api/messages  { recipientId, text } -> saved message
 async function apiGetConversation(otherUserId) {
