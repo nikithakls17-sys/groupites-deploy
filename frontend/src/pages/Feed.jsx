@@ -149,7 +149,7 @@ function LikeButton({ liked, onClick }) {
   );
 }
 
-function PostCard({ post, onOpenProfile, isMine, liked, likeError, onToggleLike }) {
+function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, onToggleLike }) {
   const { author } = post;
   const place = author ? [author.city, author.state].filter(Boolean).join(', ') : '';
   const details = [
@@ -175,8 +175,19 @@ function PostCard({ post, onOpenProfile, isMine, liked, likeError, onToggleLike 
           )}
           <p className="text-xs text-gray-500 dark:text-gray-400">{details.join(' · ')}</p>
         </div>
-        {/* You can't like yourself (the API rejects it), so no button on your own posts */}
-        {author && !isMine && <LikeButton liked={liked} onClick={() => onToggleLike(post.id, author.id)} />}
+        {/* You can't like or message yourself (the API rejects both), so no buttons on your own posts */}
+        {author && !isMine && (
+          <div className="flex shrink-0 gap-1">
+            <LikeButton liked={liked} onClick={() => onToggleLike(post.id, author.id)} />
+            <button
+              type="button"
+              onClick={() => onMessage({ id: author.id, name: author.name })}
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              💬 Message
+            </button>
+          </div>
+        )}
       </div>
       {likeError && <p className="mt-2 text-sm text-red-600">{likeError}</p>}
       {post.text && (
@@ -198,7 +209,15 @@ function PostCard({ post, onOpenProfile, isMine, liked, likeError, onToggleLike 
   );
 }
 
-export default function Feed({ category, distance, onDistanceChange, onBack, onOpenProfile, onUnauthorized }) {
+export default function Feed({
+  category,
+  distance,
+  onDistanceChange,
+  onBack,
+  onOpenProfile,
+  onMessage,
+  onUnauthorized,
+}) {
   // Result of the last fetch, tagged with the category/distance it was for,
   // so a stale result reads as "loading" without resetting state in the effect
   const requestKey = `${category}|${distance}`;
@@ -329,6 +348,7 @@ export default function Feed({ category, distance, onDistanceChange, onBack, onO
               key={post.id}
               post={post}
               onOpenProfile={onOpenProfile}
+              onMessage={onMessage}
               isMine={post.author?.id === me}
               liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
               likeError={likeError?.postId === post.id ? likeError.message : ''}

@@ -4,6 +4,7 @@ import Home from './pages/Home';
 import Cards from './pages/Cards';
 import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
+import Messages from './pages/Messages';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import ChatTest from './pages/ChatTest';
@@ -16,7 +17,7 @@ import { disconnectSocket } from './services/socket';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'profile'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile'];
 
 // TEMPORARY test route: /chat/:userId opens ChatWindow directly (remove once Raja's Messages page is in)
 const chatPathMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
@@ -27,6 +28,7 @@ function App() {
   const [chatTestUserId, setChatTestUserId] = useState(initialChatUserId);
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
+  const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -95,6 +97,10 @@ function App() {
               setViewedUserId(userId);
               setPage('user');
             }}
+            onMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -105,6 +111,15 @@ function App() {
             key={viewedUserId}
             userId={viewedUserId}
             onBack={() => setPage('feed')}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'messages':
+        return (
+          <Messages
+            chatUser={chatUser}
+            onOpenChat={setChatUser}
+            onCloseChat={() => setChatUser(null)}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -137,6 +152,7 @@ function App() {
             setChatTestUserId(null);
             window.history.pushState(null, '', '/');
           }
+          setChatUser(null); // the Messages link opens the conversation list, not the last chat
           setPage(next);
         }}
         isLoggedIn={isLoggedIn}
