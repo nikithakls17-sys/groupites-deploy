@@ -21,7 +21,7 @@ module.exports = function initSocket(httpServer) {
 
   io.on('connection', (socket) => {
     console.log(`Socket connected: user ${socket.user.id} (${socket.id})`);
-    // Personal room so we can later send events to a specific user
+    // Personal room so we can send events to a specific user (e.g. "message:new")
     socket.join(`user:${socket.user.id}`);
 
     socket.on('disconnect', (reason) =>

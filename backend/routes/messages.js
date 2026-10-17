@@ -30,6 +30,14 @@ router.post('/', auth, async (req, res) => {
     }
 
     const msg = await Message.create({ sender: req.user.id, recipient: recipientId, text });
+
+    // Real-time: push to both people (the sender too, so their other tabs update)
+    const io = req.app.get('io');
+    if (io) {
+      const payload = msg.toJSON();
+      io.to(`user:${recipientId}`).to(`user:${req.user.id}`).emit('message:new', payload);
+    }
+
     res.status(201).json(msg);
   } catch (err) {
     console.error(err);
