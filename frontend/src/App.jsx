@@ -131,7 +131,7 @@ function App() {
         return (
           <Suspense
             fallback={
-              <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading profile…</div>
+              <div className="p-8 text-base text-muted">Loading profile…</div>
             }
           >
             <Profile onUnauthorized={handleUnauthorized} />
@@ -143,7 +143,7 @@ function App() {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="flex min-h-screen bg-page">
       <SideNav
         page={page}
         setPage={(next) => {

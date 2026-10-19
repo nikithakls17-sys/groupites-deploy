@@ -31,10 +31,10 @@ export default function Cards({ distance, onDistanceChange, onOpenCategory, onUn
   }, [distance, onUnauthorized]);
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8 dark:bg-gray-950">
+    <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Cards</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        <h1 className="text-ink">Cards</h1>
+        <p className="mt-1 text-muted">
           Pick a card to see what people are working on and share your own projects.
         </p>
 
@@ -51,16 +51,16 @@ export default function Cards({ distance, onDistanceChange, onOpenCategory, onUn
                 key={cat.name}
                 type="button"
                 onClick={() => onOpenCategory(cat.name)}
-                className={`flex min-h-44 flex-col justify-between rounded-2xl bg-linear-to-br ${cat.color} p-6 text-left text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300`}
+                className={`flex min-h-44 flex-col justify-between rounded-2xl ${cat.color} p-6 text-left shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-accent`}
               >
                 <div>
                   <span className="text-4xl" aria-hidden="true">
                     {cat.icon}
                   </span>
-                  <h2 className="mt-3 text-xl font-semibold">{cat.name}</h2>
-                  <p className="mt-1 text-sm text-white/85">{cat.blurb}</p>
+                  <h2 className="mt-3">{cat.name}</h2>
+                  <p className="mt-1 opacity-85">{cat.blurb}</p>
                 </div>
-                <p className="mt-4 text-sm font-medium text-white/90">
+                <p className="mt-4 text-xs font-medium opacity-90">
                   {count === undefined
                     ? ' '
                     : `${count} ${count === 1 ? 'post' : 'posts'}${distance === 'any' ? '' : ' near you'}`}

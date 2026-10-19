@@ -59,14 +59,14 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
   }
 
   if (conversations === null) {
-    return <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Loading conversations…</p>;
+    return <p className="mt-6 text-base text-muted">Loading conversations…</p>;
   }
 
   if (conversations.length === 0) {
     return (
-      <div className="mt-6 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
-        <p className="font-medium text-gray-900 dark:text-gray-100">No conversations yet</p>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <div className="mt-6 rounded-2xl bg-surface p-8 text-center shadow-sm ring-1 ring-line">
+        <p className="font-medium text-ink">No conversations yet</p>
+        <p className="mt-1 text-base text-muted">
           Open a card, find someone&apos;s post, and tap Message to say hi.
         </p>
       </div>
@@ -74,24 +74,24 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
   }
 
   return (
-    <ul className="mt-6 divide-y divide-gray-200 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 dark:divide-gray-800 dark:bg-gray-900 dark:ring-gray-800">
+    <ul className="mt-6 divide-y divide-line overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
       {conversations.map((c) => (
         <li key={c.userId}>
           <button
             type="button"
             onClick={() => onOpenChat({ id: c.userId, name: c.name })}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800"
+            className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-semibold text-on-soft">
               {(c.name || '?').charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate font-medium text-gray-900 dark:text-gray-100">{c.name || 'Unnamed user'}</p>
-                <p className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{formatWhen(c.lastCreatedAt)}</p>
+                <p className="truncate font-medium text-ink">{c.name || 'Unnamed user'}</p>
+                <p className="shrink-0 text-xs text-muted">{formatWhen(c.lastCreatedAt)}</p>
               </div>
               {c.lastMessage && (
-                <p className="truncate text-sm text-gray-500 dark:text-gray-400">{c.lastMessage}</p>
+                <p className="truncate text-base text-muted">{c.lastMessage}</p>
               )}
             </div>
           </button>
@@ -106,12 +106,12 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
 export default function Messages({ chatUser, onOpenChat, onCloseChat, onUnauthorized }) {
   if (chatUser) {
     return (
-      <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8 dark:bg-gray-950">
+      <div className="min-h-screen bg-page px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl">
           <button
             type="button"
             onClick={onCloseChat}
-            className="text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+            className="text-sm text-muted hover:text-ink"
           >
             ← All messages
           </button>
@@ -124,10 +124,10 @@ export default function Messages({ chatUser, onOpenChat, onCloseChat, onUnauthor
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-12 sm:px-6 lg:px-8 dark:bg-gray-950">
+    <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Messages</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Your conversations, newest first.</p>
+        <h1 className="text-ink">Messages</h1>
+        <p className="mt-1 text-base text-muted">Your conversations, newest first.</p>
         <ConversationList onOpenChat={onOpenChat} onUnauthorized={onUnauthorized} />
       </div>
     </div>

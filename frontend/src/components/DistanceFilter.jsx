@@ -11,7 +11,7 @@ const DISTANCE_OPTIONS = [
 export default function DistanceFilter({ value, onChange }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">📍 Distance from me:</span>
+      <span className="text-sm font-medium text-ink">📍 Distance from me:</span>
       {DISTANCE_OPTIONS.map((opt) => (
         <button
           key={opt.value}
@@ -20,8 +20,8 @@ export default function DistanceFilter({ value, onChange }) {
           aria-pressed={value === opt.value}
           className={
             value === opt.value
-              ? 'rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white'
-              : 'rounded-full bg-white px-3 py-1.5 text-sm font-medium text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-gray-800'
+              ? 'rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-on-accent'
+              : 'rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft'
           }
         >
           {opt.label}
@@ -34,7 +34,7 @@ export default function DistanceFilter({ value, onChange }) {
 // Message shown when the backend says the user has no location to filter by
 export function NoLocationNotice({ message }) {
   return (
-    <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-900/30 dark:text-amber-300">
+    <p className="mt-4 rounded-lg border border-accent bg-accent/20 px-4 py-3 text-base text-ink">
       {message || 'Add your city on your Profile to filter by distance.'}
     </p>
   );

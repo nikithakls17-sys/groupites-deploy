@@ -63,7 +63,7 @@ function Composer({ category, onPosted, onUnauthorized }) {
   return (
     <form
       onSubmit={submit}
-      className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800"
+      className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line"
     >
       <label htmlFor="post-text" className="sr-only">
         Your post
@@ -75,7 +75,7 @@ function Composer({ category, onPosted, onUnauthorized }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={`Share a project or say hi to the ${category} crowd…`}
-        className="block w-full resize-y rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        className="block w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
       />
 
       {images.length > 0 && (
@@ -87,7 +87,7 @@ function Composer({ category, onPosted, onUnauthorized }) {
                 type="button"
                 onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
                 aria-label={`Remove picture ${i + 1}`}
-                className="absolute -right-2 -top-2 rounded-full bg-gray-900 px-2 text-sm text-white"
+                className="absolute -right-2 -top-2 rounded-full bg-primary px-2 text-sm text-on-primary"
               >
                 ×
               </button>
@@ -114,14 +114,14 @@ function Composer({ category, onPosted, onUnauthorized }) {
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={images.length >= MAX_IMAGES}
-          className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800"
+          className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
         >
           🖼️ Add pictures
         </button>
         <button
           type="submit"
           disabled={posting}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           {posting ? 'Posting…' : 'Post'}
         </button>
@@ -140,8 +140,8 @@ function LikeButton({ liked, onClick }) {
       aria-pressed={Boolean(liked)}
       className={
         liked
-          ? 'shrink-0 rounded-lg bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-100 dark:bg-rose-500/20 dark:text-rose-300 dark:hover:bg-rose-500/30'
-          : 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800'
+          ? 'shrink-0 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover'
+          : 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50'
       }
     >
       {liked ? '♥ Liked' : '♡ Like'}
@@ -159,21 +159,21 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
   ].filter(Boolean);
 
   return (
-    <article className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+    <article className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
       <div className="flex items-start justify-between gap-3">
         <div>
           {author ? (
             <button
               type="button"
               onClick={() => onOpenProfile(author.id)}
-              className="font-medium text-gray-900 hover:text-indigo-600 hover:underline dark:text-gray-100 dark:hover:text-indigo-400"
+              className="font-medium text-ink hover:text-link hover:underline"
             >
               {author.name || 'Unnamed user'}
             </button>
           ) : (
-            <span className="font-medium text-gray-500">Deleted user</span>
+            <span className="font-medium text-muted">Deleted user</span>
           )}
-          <p className="text-xs text-gray-500 dark:text-gray-400">{details.join(' · ')}</p>
+          <p className="text-xs text-muted">{details.join(' · ')}</p>
         </div>
         {/* You can't like or message yourself (the API rejects both), so no buttons on your own posts */}
         {author && !isMine && (
@@ -182,7 +182,7 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
             <button
               type="button"
               onClick={() => onMessage({ id: author.id, name: author.name })}
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft"
             >
               💬 Message
             </button>
@@ -191,7 +191,7 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
       </div>
       {likeError && <p className="mt-2 text-sm text-red-600">{likeError}</p>}
       {post.text && (
-        <p className="mt-3 whitespace-pre-wrap text-gray-800 dark:text-gray-200">{post.text}</p>
+        <p className="mt-3 whitespace-pre-wrap text-ink">{post.text}</p>
       )}
       {post.images.length > 0 && (
         <div className={`mt-3 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -306,17 +306,17 @@ export default function Feed({
   }, [category, distance, onUnauthorized]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <header className={`bg-linear-to-br ${meta?.color || 'from-indigo-500 to-blue-600'} px-4 py-10 text-white sm:px-6 lg:px-8`}>
+    <div className="min-h-screen bg-page">
+      <header className={`${meta?.color || 'bg-primary text-on-primary'} px-4 py-10 sm:px-6 lg:px-8`}>
         <div className="mx-auto max-w-2xl">
-          <button type="button" onClick={onBack} className="text-sm text-white/85 hover:text-white">
+          <button type="button" onClick={onBack} className="text-sm opacity-85 hover:opacity-100">
             ← All cards
           </button>
-          <h1 className="mt-3 text-3xl font-semibold">
+          <h1 className="mt-3">
             <span aria-hidden="true">{meta?.icon} </span>
             {category}
           </h1>
-          {meta && <p className="mt-1 text-white/85">{meta.blurb}</p>}
+          {meta && <p className="mt-1 opacity-85">{meta.blurb}</p>}
         </div>
       </header>
 
@@ -333,11 +333,11 @@ export default function Feed({
         </div>
 
         <div className="mt-6 space-y-4">
-          {posts === null && <p className="text-sm text-gray-500 dark:text-gray-400">Loading posts…</p>}
+          {posts === null && <p className="text-muted">Loading posts…</p>}
           {loadError && <p className="text-sm text-red-600">{loadError}</p>}
           {likesLoadError && <p className="text-sm text-red-600">{likesLoadError}</p>}
           {posts?.length === 0 && !loadError && !locationError && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-muted">
               {distance === 'any'
                 ? 'No posts yet. Be the first to share something!'
                 : 'No posts near you yet. Try a bigger distance, or be the first to post!'}

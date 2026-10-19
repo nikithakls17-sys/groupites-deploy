@@ -48,7 +48,7 @@ function LocationCombo({ label, value, options, onSelect, onAddOption, disabled,
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+      <label className="block text-sm font-medium text-ink">
         {label}
       </label>
       {isAdding ? (
@@ -69,12 +69,12 @@ function LocationCombo({ label, value, options, onSelect, onAddOption, disabled,
               }
             }}
             placeholder={`New ${label.toLowerCase()}`}
-            className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+            className="block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <button
             type="button"
             onClick={commitAdd}
-            className="shrink-0 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="shrink-0 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
           >
             Add
           </button>
@@ -84,7 +84,7 @@ function LocationCombo({ label, value, options, onSelect, onAddOption, disabled,
               setIsAdding(false);
               setDraft('');
             }}
-            className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+            className="shrink-0 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-soft"
           >
             Cancel
           </button>
@@ -101,7 +101,7 @@ function LocationCombo({ label, value, options, onSelect, onAddOption, disabled,
             const opt = options.find((o) => o.code === e.target.value);
             if (opt) onSelect(opt);
           }}
-          className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:disabled:bg-gray-900 dark:disabled:text-gray-600"
+          className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-page disabled:text-muted"
         >
           <option value="" disabled>
             {disabled ? `Choose ${label.toLowerCase()} above first` : `Select ${label.toLowerCase()}`}
@@ -142,15 +142,15 @@ function ChipMultiSelect({ label, value = [], onChange, categories, error, hint 
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+      <label className="block text-sm font-medium text-ink">
         {label}
       </label>
-      {hint && <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
 
       <div className="mt-2 space-y-3">
         {Object.entries(categories).map(([category, items]) => (
           <div key={category}>
-            <p className="text-xs font-semibold tracking-wide text-gray-400 uppercase dark:text-gray-500">
+            <p className="text-xs font-semibold text-muted">
               {category}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-2">
@@ -163,8 +163,8 @@ function ChipMultiSelect({ label, value = [], onChange, categories, error, hint 
                     onClick={() => toggle(item)}
                     className={
                       selected
-                        ? 'rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white'
-                        : 'rounded-full border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700'
+                        ? 'rounded-full bg-soft px-3 py-1.5 text-sm font-medium text-on-soft'
+                        : 'rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft'
                     }
                   >
                     {selected ? `${item} ✓` : item}
@@ -181,14 +181,14 @@ function ChipMultiSelect({ label, value = [], onChange, categories, error, hint 
           {customChips.map((v) => (
             <span
               key={v}
-              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
+              className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1.5 text-sm font-medium text-on-soft"
             >
               {v}
               <button
                 type="button"
                 onClick={() => toggle(v)}
                 aria-label={`Remove ${v}`}
-                className="text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-100"
+                className="text-on-soft/70 hover:text-on-soft"
               >
                 ×
               </button>
@@ -209,12 +209,12 @@ function ChipMultiSelect({ label, value = [], onChange, categories, error, hint 
             }
           }}
           placeholder={`Add another ${label.toLowerCase().replace(/s$/, '')}...`}
-          className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+          className="block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <button
           type="button"
           onClick={addCustom}
-          className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+          className="shrink-0 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-soft"
         >
           Add
         </button>
@@ -458,7 +458,7 @@ export default function ProfilePage({ onUnauthorized }) {
   };
 
   if (loadState === 'loading') {
-    return <div className="p-8 text-sm text-gray-500 dark:text-gray-400">Loading profile…</div>;
+    return <div className="p-8 text-base text-muted">Loading profile…</div>;
   }
   if (loadState === 'error') {
     return (
@@ -469,19 +469,19 @@ export default function ProfilePage({ onUnauthorized }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 transition-colors sm:px-6 lg:px-8 dark:bg-gray-950">
+    <div className="min-h-screen bg-page py-8 px-4 transition-colors sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+        <div className="overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
           {/* Header */}
-          <div className="bg-gradient-to-r from-indigo-500 to-purple-500 px-6 py-8 sm:px-10">
+          <div className="bg-primary px-6 py-8 sm:px-10">
             <div className="flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white/20 text-3xl font-semibold text-white ring-4 ring-white/30">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-on-primary/20 text-3xl font-semibold text-on-primary ring-4 ring-on-primary/30">
                 {/* Avatar placeholder */}
                 <span aria-hidden="true">🙂</span>
               </div>
-              <div className="text-white">
-                <h1 className="text-xl font-semibold sm:text-2xl">My Profile</h1>
-                <p className="text-sm text-white/80">
+              <div className="text-on-primary">
+                <h1>My Profile</h1>
+                <p className="text-on-primary/80">
                   Update your skills and interests so Groupites can match you better.
                 </p>
               </div>
@@ -493,7 +493,7 @@ export default function ProfilePage({ onUnauthorized }) {
             {saveState === 'success' && (
               <div
                 role="status"
-                className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-900 dark:bg-green-900/30 dark:text-green-300"
+                className="rounded-lg border border-accent bg-accent/20 px-4 py-3 text-base text-ink"
               >
                 Profile saved successfully!
               </div>
@@ -509,13 +509,13 @@ export default function ProfilePage({ onUnauthorized }) {
 
             {/* Name */}
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="name" className="block text-sm font-medium text-ink">
                 Name
               </label>
               <input
                 id="name"
                 type="text"
-                className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder="e.g. Jamie Rivera"
                 {...register('name', {
                   required: 'Name is required',
@@ -530,20 +530,20 @@ export default function ProfilePage({ onUnauthorized }) {
             {/* Location: country / state / city */}
             <div>
               <div className="flex items-center justify-between">
-                <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                <span className="block text-sm font-medium text-ink">
                   Location
                 </span>
                 <button
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={locating}
-                  className="text-sm font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-50 dark:text-indigo-400 dark:hover:text-indigo-300"
+                  className="text-sm font-medium text-link hover:text-link-hover disabled:opacity-50"
                 >
                   {locating ? 'Locating…' : '📍 Use my current location'}
                 </button>
               </div>
               {locateError && (
-                <p className="mt-1 text-sm text-amber-600 dark:text-amber-400">{locateError}</p>
+                <p className="mt-1 text-base text-ink">{locateError}</p>
               )}
 
               <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -616,7 +616,7 @@ export default function ProfilePage({ onUnauthorized }) {
                   )}
                 />
               </div>
-              <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
+              <p className="mt-2 text-xs text-muted">
                 Everyone picks from the same country/state/city list (sourced from a full
                 world database) so locations stay consistent for matching. Use "+ Add new"
                 only if yours truly isn't listed.
@@ -660,13 +660,13 @@ export default function ProfilePage({ onUnauthorized }) {
 
             {/* Bio */}
             <div>
-              <label htmlFor="bio" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="bio" className="block text-sm font-medium text-ink">
                 Bio
               </label>
               <textarea
                 id="bio"
                 rows={4}
-                className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder="Tell other members a little about yourself..."
                 {...register('bio', { required: 'Please tell us a bit about yourself' })}
               />
@@ -679,14 +679,14 @@ export default function ProfilePage({ onUnauthorized }) {
                 type="button"
                 onClick={onCancel}
                 disabled={saveState === 'saving'}
-                className="inline-flex justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                className="inline-flex justify-center rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink shadow-sm hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saveState === 'saving'}
-                className="inline-flex justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saveState === 'saving' ? 'Saving...' : 'Save changes'}
               </button>

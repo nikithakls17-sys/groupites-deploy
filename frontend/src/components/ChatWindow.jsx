@@ -94,21 +94,21 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] max-h-[720px] min-h-[400px] flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
-      <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-sm font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+    <div className="flex h-[calc(100dvh-8rem)] max-h-[720px] min-h-[400px] flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-semibold text-on-soft">
           {(otherUser.name || '?').charAt(0).toUpperCase()}
         </div>
-        <h2 className="truncate text-base font-semibold text-gray-900 dark:text-gray-100">
+        <h2 className="truncate text-h3 text-ink">
           {otherUser.name || 'Unnamed user'}
         </h2>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-        {loading && <p className="text-center text-sm text-gray-500 dark:text-gray-400">Loading messages…</p>}
+        {loading && <p className="text-center text-base text-muted">Loading messages…</p>}
         {!loading && error && <p className="text-center text-sm text-red-600">{error}</p>}
         {!loading && !error && messages.length === 0 && (
-          <p className="text-center text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-center text-base text-muted">
             No messages yet. Say hi 👋
           </p>
         )}
@@ -121,17 +121,17 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
               <div key={m._id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                 <div className="max-w-[80%] sm:max-w-[70%]">
                   <div
-                    className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm ${
+                    className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-base ${
                       mine
-                        ? 'rounded-br-sm bg-indigo-600 text-white'
-                        : 'rounded-bl-sm bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100'
+                        ? 'rounded-br-sm bg-primary text-on-primary'
+                        : 'rounded-bl-sm bg-soft text-on-soft'
                     } ${m.status === 'sending' ? 'opacity-60' : ''}`}
                   >
                     {m.text}
                   </div>
                   <p
                     className={`mt-1 text-xs ${mine ? 'text-right' : 'text-left'} ${
-                      m.status === 'failed' ? 'text-red-600' : 'text-gray-400 dark:text-gray-500'
+                      m.status === 'failed' ? 'text-red-600' : 'text-muted'
                     }`}
                   >
                     {m.status === 'failed'
@@ -149,7 +149,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
 
       <form
         onSubmit={handleSend}
-        className="flex items-center gap-2 border-t border-gray-200 p-3 dark:border-gray-800"
+        className="flex items-center gap-2 border-t border-line p-3"
       >
         <input
           type="text"
@@ -157,12 +157,12 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
           onChange={(e) => setText(e.target.value)}
           placeholder={`Message ${otherUser.name || ''}`.trim()}
           disabled={loading || Boolean(error)}
-          className="min-w-0 flex-1 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none disabled:opacity-50 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+          className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-base text-ink focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={!text.trim() || loading || Boolean(error)}
-          className="shrink-0 rounded-full bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           Send
         </button>
