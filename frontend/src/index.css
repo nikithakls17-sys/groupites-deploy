@@ -2,6 +2,92 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-body {
-  margin: 0;
+/* Groupites palette and type. Components use these names (bg-page, text-ink, ...),
+   so the colours only live here. */
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  --color-page: #e0d0b6; /* dun */
+  --color-surface: #faf6ef; /* cream: cards, forms, chat, modals */
+  --color-primary: #6b2717; /* seal brown: buttons, navbar */
+  --color-primary-hover: #521c0f;
+  --color-on-primary: #faf6ef;
+  --color-accent: #cc9e4c; /* gold: liked, active nav, highlights */
+  --color-accent-hover: #b88a3a;
+  --color-on-accent: #442c1b;
+  --color-soft: #e0aeba; /* blush petal: tags, their chat bubbles, card hovers */
+  --color-on-soft: #442c1b;
+  --color-ink: #442c1b; /* bistre: main text and headings */
+  --color-muted: #4a5a60; /* darker cadet gray: secondary text */
+  --color-line: #8b9ea5; /* cadet gray: borders, dividers, inputs */
+  --color-link: #6b2717;
+  --color-link-hover: #521c0f;
+
+  --text-xs: 13px; /* small text: timestamps, distance, captions */
+  --text-xs--line-height: 1.5;
+  --text-base: 16px;
+  --text-base--line-height: 1.6;
+  --text-h1: 32px;
+  --text-h1--line-height: 1.25;
+  --text-h2: 24px;
+  --text-h2--line-height: 1.3;
+  --text-h3: 18px;
+  --text-h3--line-height: 1.4;
+
+  --tracking-heading: 0.02em;
+  --tracking-button: 0.03em;
+}
+
+/* Dark mode keeps the same palette, flipped to a dark brown background */
+.dark {
+  color-scheme: dark;
+  --color-page: #2a1b11;
+  --color-surface: #3a271a;
+  --color-primary: #7a2e1c;
+  --color-primary-hover: #8f3822;
+  --color-ink: #faf6ef;
+  --color-muted: #c3cfd3;
+  --color-line: #6f838a;
+  --color-link: #e0aeba;
+  --color-link-hover: #ecc6cf;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-weight: 400;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: var(--tracking-heading);
+  }
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+  }
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+  h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+
+  button {
+    font-weight: 500;
+    letter-spacing: var(--tracking-button);
+  }
+  /* Text inside clickable cards/rows stays body text */
+  button p {
+    font-weight: 400;
+    letter-spacing: normal;
+  }
 }
