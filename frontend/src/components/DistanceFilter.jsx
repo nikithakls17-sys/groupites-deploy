@@ -1,3 +1,6 @@
+import { MapPin } from 'lucide-react';
+import { ICON } from './icons';
+
 // "How far away" picker shared by the Cards page and category feeds.
 // Values match the backend's ?distance= parameter.
 const DISTANCE_OPTIONS = [
@@ -11,7 +14,10 @@ const DISTANCE_OPTIONS = [
 export default function DistanceFilter({ value, onChange }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-medium text-ink">📍 Distance from me:</span>
+      <span className="flex items-center gap-1.5 text-sm font-medium text-ink">
+        <MapPin {...ICON} />
+        Distance from me:
+      </span>
       {DISTANCE_OPTIONS.map((opt) => (
         <button
           key={opt.value}

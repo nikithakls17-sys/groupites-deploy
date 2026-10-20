@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
   interests: { type: [String], default: [] },
   // Post categories picked on the Interests page (names from shared/categories.json)
   categories: { type: [String], default: [] },
+  theme: { type: String, default: '' }, // id from shared/themes.json; '' = not picked yet
   // Profile picture as a small JPEG data URL (resized in the browser)
   avatar: { type: String, default: '' },
   city: { type: String, default: '' },

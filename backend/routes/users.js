@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { CATEGORIES } = require('../models/Post');
+const THEMES = require('../../shared/themes.json').themes.map((t) => t.id);
 
 const router = express.Router();
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,7 +50,7 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country lat lng avatar categories';
+const PROFILE_FIELDS = 'name email bio city state country lat lng avatar categories theme';
 const PUBLIC_FIELDS = 'name bio city state country avatar'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
@@ -131,6 +132,24 @@ router.put('/me/categories', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save interests' });
+  }
+});
+
+// PUT /api/users/me/theme  { theme: "espresso" } -> the saved theme
+router.put('/me/theme', auth, async (req, res) => {
+  try {
+    const { theme } = req.body;
+    if (!THEMES.includes(theme)) {
+      return res.status(400).json({ message: 'Unknown theme' });
+    }
+    const user = await User.findByIdAndUpdate(req.user.id, { theme }, { returnDocument: 'after' })
+      .select('theme')
+      .lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ theme: user.theme });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save theme' });
   }
 });
 

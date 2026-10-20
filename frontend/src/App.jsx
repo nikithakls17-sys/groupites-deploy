@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import axios from 'axios';
 import SideNav from './components/SideNav';
 import Home from './pages/Home';
 import Cards from './pages/Cards';
@@ -6,10 +7,13 @@ import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Interests from './pages/Interests';
+import Settings from './pages/Settings';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import ChatTest from './pages/ChatTest';
 import { disconnectSocket } from './services/socket';
+import { authHeaders } from './utils/auth';
+import { applyTheme, getStoredTheme } from './utils/theme';
 
 // Lazy-loaded: Profile pulls in the country-state-city dataset,
 // which is multiple megabytes. Splitting it into its own chunk means
@@ -32,6 +36,7 @@ const PAGE_PATHS = {
   messages: '/messages',
   profile: '/profile',
   interests: '/interests',
+  settings: '/settings',
 };
 const pageFromPath = (path) =>
   Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
@@ -52,17 +57,25 @@ function App() {
     if (typeof window === 'undefined') return false;
     return Boolean(window.localStorage.getItem('groupites-token'));
   });
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    const stored = window.localStorage.getItem('groupites-theme');
-    if (stored) return stored === 'dark';
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
+  const [theme, setTheme] = useState(getStoredTheme); // main.jsx already applied it
 
+  // Once logged in, use the theme saved on the profile so it follows the user between browsers
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
-    window.localStorage.setItem('groupites-theme', darkMode ? 'dark' : 'light');
-  }, [darkMode]);
+    if (!isLoggedIn) return;
+    let cancelled = false;
+    axios
+      .get('/api/users/me', { headers: authHeaders() })
+      .then((res) => {
+        if (!cancelled && res.data.theme) setTheme(applyTheme(res.data.theme));
+      })
+      .catch(() => {}); // pages handle expired tokens themselves
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn]);
+
+  // Applies instantly and saves locally; the profile copy is saved by the Settings page
+  const changeTheme = (id) => setTheme(applyTheme(id));
 
   // Keep the address bar in step with the page, and let Back/Forward change pages
   useEffect(() => {
@@ -157,6 +170,15 @@ function App() {
             onUnauthorized={handleUnauthorized}
           />
         );
+      case 'settings':
+        return (
+          <Settings
+            theme={theme}
+            onThemeChange={changeTheme}
+            isLoggedIn={isLoggedIn}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
       case 'interests':
         return <Interests onDone={() => setPage('cards')} onUnauthorized={handleUnauthorized} />;
       case 'login':
@@ -193,8 +215,6 @@ function App() {
         }}
         isLoggedIn={isLoggedIn}
         onLogout={handleLogout}
-        darkMode={darkMode}
-        setDarkMode={setDarkMode}
       />
       <main className="flex-1">{renderPage()}</main>
     </div>

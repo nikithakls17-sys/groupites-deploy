@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { Check } from 'lucide-react';
 import { CATEGORY_GROUPS } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
+import { ICON } from '../components/icons';
 
 const matches = (cat, query) => {
   const q = query.trim().toLowerCase();
@@ -53,7 +55,7 @@ function SuggestCategory({ onUnauthorized }) {
         </button>
       </div>
       {status.state === 'sent' && <p className="mt-2 text-sm text-ink">{status.message}</p>}
-      {status.state === 'error' && <p className="mt-2 text-sm text-red-600">{status.message}</p>}
+      {status.state === 'error' && <p className="mt-2 text-sm text-danger">{status.message}</p>}
     </form>
   );
 }
@@ -114,7 +116,7 @@ export default function Interests({ onDone, onUnauthorized }) {
         <h1 className="text-ink">Interests</h1>
         <p className="mt-1 text-muted">Pick what you&apos;re into. Your Cards page shows posts from these first.</p>
 
-        {loadError && <p className="mt-6 text-sm text-red-600">{loadError}</p>}
+        {loadError && <p className="mt-6 text-sm text-danger">{loadError}</p>}
         {saved === null && !loadError && <p className="mt-6 text-base text-muted">Loading interests…</p>}
 
         {saved !== null && (
@@ -139,6 +141,7 @@ export default function Interests({ onDone, onUnauthorized }) {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {group.categories.map((cat) => {
                       const on = selected.includes(cat.name);
+                      const Icon = cat.icon;
                       return (
                         <button
                           key={cat.name}
@@ -148,13 +151,13 @@ export default function Interests({ onDone, onUnauthorized }) {
                           title={cat.blurb}
                           className={
                             on
-                              ? 'rounded-full border border-soft bg-soft px-3 py-1.5 text-sm font-medium text-on-soft'
-                              : 'rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft'
+                              ? 'flex items-center gap-2 rounded-full border border-primary bg-soft px-3 py-1.5 text-sm font-medium text-on-soft'
+                              : 'flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft'
                           }
                         >
-                          <span aria-hidden="true">{cat.icon} </span>
+                          <Icon {...ICON} size={18} />
                           {cat.name}
-                          {on && ' ✓'}
+                          {on && <Check {...ICON} size={18} />}
                         </button>
                       );
                     })}
@@ -165,7 +168,7 @@ export default function Interests({ onDone, onUnauthorized }) {
 
             <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
               {saveState.state === 'saved' && <p className="text-sm text-ink">{saveState.message}</p>}
-              {saveState.state === 'error' && <p className="text-sm text-red-600">{saveState.message}</p>}
+              {saveState.state === 'error' && <p className="text-sm text-danger">{saveState.message}</p>}
               <span className="text-xs text-muted">{selected.length} selected</span>
               {saveState.state === 'saved' && (
                 <button

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import { ArrowLeft, Heart, ImagePlus, MessageCircle, Star, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import { ICON } from '../components/icons';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
 const MAX_TEXT = 2000;
@@ -87,16 +89,16 @@ function Composer({ category, onPosted, onUnauthorized }) {
                 type="button"
                 onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
                 aria-label={`Remove picture ${i + 1}`}
-                className="absolute -right-2 -top-2 rounded-full bg-primary px-2 text-sm text-on-primary"
+                className="absolute -right-2 -top-2 rounded-full bg-primary p-1 text-on-primary"
               >
-                ×
+                <X {...ICON} size={16} />
               </button>
             </div>
           ))}
         </div>
       )}
 
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
       <div className="mt-3 flex items-center justify-between">
         <input
@@ -114,9 +116,10 @@ function Composer({ category, onPosted, onUnauthorized }) {
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={images.length >= MAX_IMAGES}
-          className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
         >
-          🖼️ Add pictures
+          <ImagePlus {...ICON} />
+          Add pictures
         </button>
         <button
           type="submit"
@@ -140,11 +143,12 @@ function LikeButton({ liked, onClick }) {
       aria-pressed={Boolean(liked)}
       className={
         liked
-          ? 'shrink-0 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover'
-          : 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50'
+          ? 'flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover'
+          : 'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50'
       }
     >
-      {liked ? '♥ Liked' : '♡ Like'}
+      <Heart {...ICON} fill={liked ? 'currentColor' : 'none'} />
+      {liked ? 'Liked' : 'Like'}
     </button>
   );
 }
@@ -182,14 +186,15 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
             <button
               type="button"
               onClick={() => onMessage({ id: author.id, name: author.name })}
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft"
             >
-              💬 Message
+              <MessageCircle {...ICON} />
+              Message
             </button>
           </div>
         )}
       </div>
-      {likeError && <p className="mt-2 text-sm text-red-600">{likeError}</p>}
+      {likeError && <p className="mt-2 text-sm text-danger">{likeError}</p>}
       {post.text && (
         <p className="mt-3 whitespace-pre-wrap text-ink">{post.text}</p>
       )}
@@ -226,6 +231,7 @@ export default function Feed({
   const posts = loading ? null : result.posts;
   const { loadError, locationError } = loading ? {} : result;
   const meta = getFeedCategory(category);
+  const CategoryIcon = meta?.icon || Star;
   const me = getCurrentUserId();
 
   // Ids of users I've liked; null until loaded
@@ -307,16 +313,19 @@ export default function Feed({
 
   return (
     <div className="min-h-screen bg-page">
-      <header className={`${meta?.color || 'bg-primary text-on-primary'} px-4 py-10 sm:px-6 lg:px-8`}>
+      <header className="border-b border-line bg-surface px-4 py-10 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl">
-          <button type="button" onClick={onBack} className="text-sm opacity-85 hover:opacity-100">
-            ← All cards
+          <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+            <ArrowLeft {...ICON} size={18} />
+            All cards
           </button>
-          <h1 className="mt-3">
-            <span aria-hidden="true">{meta?.icon} </span>
+          <h1 className="mt-3 flex items-center gap-3 text-ink">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-primary">
+              <CategoryIcon {...ICON} />
+            </span>
             {category}
           </h1>
-          {meta && <p className="mt-1 opacity-85">{meta.blurb}</p>}
+          {meta && <p className="mt-1 text-muted">{meta.blurb}</p>}
         </div>
       </header>
 
@@ -334,8 +343,8 @@ export default function Feed({
 
         <div className="mt-6 space-y-4">
           {posts === null && <p className="text-muted">Loading posts…</p>}
-          {loadError && <p className="text-sm text-red-600">{loadError}</p>}
-          {likesLoadError && <p className="text-sm text-red-600">{likesLoadError}</p>}
+          {loadError && <p className="text-sm text-danger">{loadError}</p>}
+          {likesLoadError && <p className="text-sm text-danger">{likesLoadError}</p>}
           {posts?.length === 0 && !loadError && !locationError && (
             <p className="text-muted">
               {distance === 'any'

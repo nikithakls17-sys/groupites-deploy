@@ -40,7 +40,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
           {serverError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/30 dark:text-red-300"
+              className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
             >
               {serverError}
             </div>
@@ -57,7 +57,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
               className={inputClass}
               {...register('name', { required: 'Name is required' })}
             />
-            {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
+            {errors.name && <p className="mt-1 text-sm text-danger">{errors.name.message}</p>}
           </div>
 
           <div>
@@ -74,7 +74,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
                 pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email address' },
               })}
             />
-            {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
+            {errors.email && <p className="mt-1 text-sm text-danger">{errors.email.message}</p>}
           </div>
 
           <div>
@@ -92,7 +92,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
               })}
             />
             {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+              <p className="mt-1 text-sm text-danger">{errors.password.message}</p>
             )}
           </div>
 
@@ -114,7 +114,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
               })}
             />
             {errors.confirmPassword && (
-              <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>
+              <p className="mt-1 text-sm text-danger">{errors.confirmPassword.message}</p>
             )}
           </div>
 

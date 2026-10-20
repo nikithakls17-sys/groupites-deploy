@@ -3,11 +3,12 @@ import axios from 'axios';
 import { FEED_CATEGORIES } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import { ICON } from '../components/icons';
 
 const buttonClass =
   'rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft';
 
-// Big coloured category cards. Clicking one opens that category's feed.
+// Category cards. Clicking one opens that category's feed.
 // Each card shows how many posts it has within the chosen distance.
 // By default only the categories picked on the Interests page are shown;
 // "Explore more" (exploring=true, kept in App.jsx) shows them all.
@@ -108,21 +109,22 @@ export default function Cards({
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((cat) => {
             const count = counts?.[cat.name];
+            const Icon = cat.icon;
             return (
               <button
                 key={cat.name}
                 type="button"
                 onClick={() => onOpenCategory(cat.name)}
-                className={`flex min-h-44 flex-col justify-between rounded-2xl ${cat.color} p-6 text-left shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-accent`}
+                className="flex min-h-44 flex-col justify-between rounded-2xl border border-line bg-surface p-6 text-left transition hover:-translate-y-0.5 hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div>
-                  <span className="text-4xl" aria-hidden="true">
-                    {cat.icon}
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-soft text-primary">
+                    <Icon {...ICON} />
                   </span>
-                  <h2 className="mt-3">{cat.name}</h2>
-                  <p className="mt-1 opacity-85">{cat.blurb}</p>
+                  <h2 className="mt-4 text-h3 text-ink">{cat.name}</h2>
+                  <p className="mt-1 text-muted">{cat.blurb}</p>
                 </div>
-                <p className="mt-4 text-xs font-medium opacity-90">
+                <p className="mt-4 text-xs text-muted">
                   {count === undefined
                     ? ' '
                     : `${count} ${count === 1 ? 'post' : 'posts'}${distance === 'any' ? '' : ' near you'}`}

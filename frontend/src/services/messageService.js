@@ -42,7 +42,7 @@ function seedConversation(me, other) {
     mockMessage(me, other, 'Hi! Yes, we usually go Saturday mornings. Interested?', minutesAgo(172)),
     mockMessage(other, me, "Definitely. What trail are you thinking of this week?", minutesAgo(165)),
     mockMessage(me, other, 'Probably Knob Noster State Park, around 8am.', minutesAgo(30)),
-    mockMessage(other, me, 'Sounds great, count me in 👍', minutesAgo(5)),
+    mockMessage(other, me, 'Sounds great, count me in!', minutesAgo(5)),
   ];
 }
 

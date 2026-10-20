@@ -5,6 +5,8 @@ import { Country, State, City } from 'country-state-city';
 import { locateMe } from '../utils/geolocation';
 import { resizeImage } from '../utils/images';
 import Avatar from '../components/Avatar';
+import { MapPin } from 'lucide-react';
+import { ICON } from '../components/icons';
 
 const ADD_NEW = '__add_new__';
 const customCode = (name) => `CUSTOM:${name.toUpperCase().replace(/\s+/g, '-')}`;
@@ -113,7 +115,7 @@ function LocationCombo({ label, value, options, onSelect, onAddOption, disabled,
           <option value={ADD_NEW}>+ Add new {label.toLowerCase()}...</option>
         </select>
       )}
-      {error && <p className="mt-1 text-sm text-red-600">{error.message}</p>}
+      {error && <p className="mt-1 text-sm text-danger">{error.message}</p>}
     </div>
   );
 }
@@ -153,7 +155,7 @@ function AvatarPicker({ value, name, onChange }) {
           </button>
         )}
       </div>
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
     </div>
   );
 }
@@ -396,7 +398,7 @@ export default function ProfilePage({ onUnauthorized }) {
   }
   if (loadState === 'error') {
     return (
-      <div className="p-8 text-sm text-red-600">
+      <div className="p-8 text-sm text-danger">
         Could not load your profile. Make sure the backend is running, then refresh.
       </div>
     );
@@ -434,7 +436,7 @@ export default function ProfilePage({ onUnauthorized }) {
             {saveState === 'error' && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/30 dark:text-red-300"
+                className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
               >
                 {saveError || 'Something went wrong saving your profile. Please try again.'}
               </div>
@@ -465,7 +467,7 @@ export default function ProfilePage({ onUnauthorized }) {
                 })}
               />
               {errors.name && (
-                <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
+                <p className="mt-1 text-sm text-danger">{errors.name.message}</p>
               )}
             </div>
 
@@ -479,9 +481,10 @@ export default function ProfilePage({ onUnauthorized }) {
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={locating}
-                  className="text-sm font-medium text-link hover:text-link-hover disabled:opacity-50"
+                  className="flex items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover disabled:opacity-50"
                 >
-                  {locating ? 'Locating…' : '📍 Use my current location'}
+                  <MapPin {...ICON} size={18} />
+                  {locating ? 'Locating…' : 'Use my current location'}
                 </button>
               </div>
               {locateError && (
@@ -577,7 +580,7 @@ export default function ProfilePage({ onUnauthorized }) {
                 placeholder="Tell other members a little about yourself..."
                 {...register('bio', { required: 'Please tell us a bit about yourself' })}
               />
-              {errors.bio && <p className="mt-1 text-sm text-red-600">{errors.bio.message}</p>}
+              {errors.bio && <p className="mt-1 text-sm text-danger">{errors.bio.message}</p>}
             </div>
 
             {/* Actions */}

@@ -3,6 +3,8 @@ import axios from 'axios';
 import ChatWindow from '../components/ChatWindow';
 import { getSocket } from '../services/socket';
 import { authHeaders } from '../utils/auth';
+import { ArrowLeft } from 'lucide-react';
+import { ICON } from '../components/icons';
 
 // Time for today's messages, otherwise the date
 function formatWhen(iso) {
@@ -49,7 +51,7 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
 
   if (error) {
     return (
-      <p className="mt-6 text-sm text-red-600">
+      <p className="mt-6 text-sm text-danger">
         {error}{' '}
         <button type="button" onClick={() => setReloads((n) => n + 1)} className="font-medium underline">
           Try again
@@ -111,9 +113,10 @@ export default function Messages({ chatUser, onOpenChat, onCloseChat, onUnauthor
           <button
             type="button"
             onClick={onCloseChat}
-            className="text-sm text-muted hover:text-ink"
+            className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"
           >
-            ← All messages
+            <ArrowLeft {...ICON} size={18} />
+            All messages
           </button>
           <div className="mt-4">
             <ChatWindow key={chatUser.id} otherUser={chatUser} onUnauthorized={onUnauthorized} />

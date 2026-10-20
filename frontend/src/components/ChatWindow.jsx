@@ -106,10 +106,10 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {loading && <p className="text-center text-base text-muted">Loading messages…</p>}
-        {!loading && error && <p className="text-center text-sm text-red-600">{error}</p>}
+        {!loading && error && <p className="text-center text-sm text-danger">{error}</p>}
         {!loading && !error && messages.length === 0 && (
           <p className="text-center text-base text-muted">
-            No messages yet. Say hi 👋
+            No messages yet. Say hi!
           </p>
         )}
 
@@ -131,7 +131,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
                   </div>
                   <p
                     className={`mt-1 text-xs ${mine ? 'text-right' : 'text-left'} ${
-                      m.status === 'failed' ? 'text-red-600' : 'text-muted'
+                      m.status === 'failed' ? 'text-danger' : 'text-muted'
                     }`}
                   >
                     {m.status === 'failed'

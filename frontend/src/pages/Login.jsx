@@ -37,7 +37,7 @@ export default function Login({ onLoginSuccess, onShowSignUp }) {
           {serverError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-900/30 dark:text-red-300"
+              className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
             >
               {serverError}
             </div>
@@ -54,7 +54,7 @@ export default function Login({ onLoginSuccess, onShowSignUp }) {
               className={inputClass}
               {...register('email', { required: 'Email is required' })}
             />
-            {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
+            {errors.email && <p className="mt-1 text-sm text-danger">{errors.email.message}</p>}
           </div>
 
           <div>
@@ -69,7 +69,7 @@ export default function Login({ onLoginSuccess, onShowSignUp }) {
               {...register('password', { required: 'Password is required' })}
             />
             {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+              <p className="mt-1 text-sm text-danger">{errors.password.message}</p>
             )}
           </div>
 
