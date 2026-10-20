@@ -30,7 +30,7 @@ export default function ChatTest({ userId, onUnauthorized }) {
         {name ? (
           <ChatWindow key={userId} otherUser={{ id: userId, name }} onUnauthorized={onUnauthorized} />
         ) : (
-          <p className="text-sm text-muted">Loading chat…</p>
+          <p className="text-base text-muted">Loading chat…</p>
         )}
       </div>
     </div>

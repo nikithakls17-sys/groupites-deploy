@@ -5,6 +5,7 @@ import Cards from './pages/Cards';
 import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
+import Interests from './pages/Interests';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import ChatTest from './pages/ChatTest';
@@ -17,19 +18,36 @@ import { disconnectSocket } from './services/socket';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests'];
+
+// Address bar path for each page. Feed and user profiles hang off /cards
+// because they need state (which category / which user) a URL doesn't carry.
+const PAGE_PATHS = {
+  home: '/',
+  login: '/login',
+  signup: '/signup',
+  cards: '/cards',
+  feed: '/cards',
+  user: '/cards',
+  messages: '/messages',
+  profile: '/profile',
+  interests: '/interests',
+};
+const pageFromPath = (path) =>
+  Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
 
 // TEMPORARY test route: /chat/:userId opens ChatWindow directly (remove once Raja's Messages page is in)
 const chatPathMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
 const initialChatUserId = chatPathMatch ? decodeURIComponent(chatPathMatch[1]) : null;
 
 function App() {
-  const [page, setPage] = useState('home');
+  const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
   const [chatTestUserId, setChatTestUserId] = useState(initialChatUserId);
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
+  const [exploring, setExploring] = useState(false); // Cards: all categories instead of just my interests
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.localStorage.getItem('groupites-token'));
@@ -45,6 +63,19 @@ function App() {
     document.documentElement.classList.toggle('dark', darkMode);
     window.localStorage.setItem('groupites-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
+
+  // Keep the address bar in step with the page, and let Back/Forward change pages
+  useEffect(() => {
+    if (chatTestUserId) return;
+    const path = PAGE_PATHS[page] || '/';
+    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+  }, [page, chatTestUserId]);
+
+  useEffect(() => {
+    const onPopState = () => setPage(pageFromPath(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const handleLoginSuccess = (token) => {
     window.localStorage.setItem('groupites-token', token);
@@ -78,6 +109,9 @@ function App() {
           <Cards
             distance={distance}
             onDistanceChange={setDistance}
+            exploring={exploring}
+            onExploringChange={setExploring}
+            onEditInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
               setPage('feed');
@@ -123,6 +157,8 @@ function App() {
             onUnauthorized={handleUnauthorized}
           />
         );
+      case 'interests':
+        return <Interests onDone={() => setPage('cards')} onUnauthorized={handleUnauthorized} />;
       case 'login':
         return <Login onLoginSuccess={handleLoginSuccess} onShowSignUp={() => setPage('signup')} />;
       case 'signup':

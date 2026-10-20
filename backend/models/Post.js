@@ -1,21 +1,9 @@
 const mongoose = require('mongoose');
 
-// Feed categories shown as cards on the frontend (keep in sync with
-// FEED_CATEGORIES in frontend/src/data/taxonomy.js)
-const CATEGORIES = [
-  'Tech',
-  'Arts & Crafts',
-  'Music',
-  'Sports & Fitness',
-  'Business & Leadership',
-  'Writing & Communication',
-  'Food & Cooking',
-  'Entertainment',
-  'Performing Arts',
-  'Outdoors',
-  'Reading & Learning',
-  'Travel & Culture',
-];
+// Feed categories, grouped for the Interests page. The list lives in
+// shared/categories.json so the frontend reads the very same names.
+const { groups } = require('../../shared/categories.json');
+const CATEGORIES = groups.flatMap((g) => g.categories.map((c) => c.name));
 
 const postSchema = new mongoose.Schema(
   {

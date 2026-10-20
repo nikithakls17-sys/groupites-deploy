@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Dev only: forward /api calls and the Socket.io connection to the Express backend (backend/.env PORT)
   server: {
+    // shared/categories.json lives next to frontend/, outside Vite's root
+    fs: { allow: ['..'] },
     proxy: {
       '/api': 'http://localhost:5000',
       '/socket.io': { target: 'http://localhost:5000', ws: true },

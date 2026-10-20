@@ -3,9 +3,9 @@ import { useForm, Controller } from 'react-hook-form';
 import axios from 'axios';
 import { Country, State, City } from 'country-state-city';
 import { locateMe } from '../utils/geolocation';
-import { SKILL_CATEGORIES, INTEREST_CATEGORIES } from '../data/taxonomy';
+import { resizeImage } from '../utils/images';
+import Avatar from '../components/Avatar';
 
-const MIN_SKILLS = 3;
 const ADD_NEW = '__add_new__';
 const customCode = (name) => `CUSTOM:${name.toUpperCase().replace(/\s+/g, '-')}`;
 
@@ -14,9 +14,8 @@ const DEFAULT_VALUES = {
   country: '',
   state: '',
   city: '',
-  skills: [],
-  interests: [],
   bio: '',
+  avatar: '',
 };
 
 // Keep only the form fields from an API response (drops id, email, etc.)
@@ -119,108 +118,42 @@ function LocationCombo({ label, value, options, onSelect, onAddOption, disabled,
   );
 }
 
-function ChipMultiSelect({ label, value = [], onChange, categories, error, hint }) {
-  const [draft, setDraft] = useState('');
-  const allSuggestions = useMemo(() => Object.values(categories).flat(), [categories]);
+// Profile picture: shrunk to 256px in the browser and saved with the profile
+function AvatarPicker({ value, name, onChange }) {
+  const [error, setError] = useState('');
 
-  const toggle = (item) => {
-    onChange(value.includes(item) ? value.filter((v) => v !== item) : [...value, item]);
-  };
-
-  const addCustom = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    if (!value.some((v) => v.toLowerCase() === trimmed.toLowerCase())) {
-      onChange([...value, trimmed]);
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // picking the same file again should still fire onChange
+    if (!file) return;
+    setError('');
+    try {
+      onChange(await resizeImage(file, 256, 0.85));
+    } catch (err) {
+      setError(err.message);
     }
-    setDraft('');
   };
-
-  const customChips = value.filter(
-    (v) => !allSuggestions.some((s) => s.toLowerCase() === v.toLowerCase())
-  );
 
   return (
     <div>
-      <label className="block text-sm font-medium text-ink">
-        {label}
-      </label>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
-
-      <div className="mt-2 space-y-3">
-        {Object.entries(categories).map(([category, items]) => (
-          <div key={category}>
-            <p className="text-xs font-semibold text-muted">
-              {category}
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {items.map((item) => {
-                const selected = value.includes(item);
-                return (
-                  <button
-                    type="button"
-                    key={item}
-                    onClick={() => toggle(item)}
-                    className={
-                      selected
-                        ? 'rounded-full bg-soft px-3 py-1.5 text-sm font-medium text-on-soft'
-                        : 'rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft'
-                    }
-                  >
-                    {selected ? `${item} ✓` : item}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      <span className="block text-sm font-medium text-ink">Profile picture</span>
+      <div className="mt-2 flex items-center gap-4">
+        <Avatar src={value} name={name} className="h-16 w-16 text-2xl" />
+        <label className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm font-medium tracking-button text-ink hover:bg-soft">
+          {value ? 'Change picture' : 'Upload picture'}
+          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFile} className="sr-only" />
+        </label>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="text-sm font-medium text-link hover:text-link-hover"
+          >
+            Remove
+          </button>
+        )}
       </div>
-
-      {customChips.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {customChips.map((v) => (
-            <span
-              key={v}
-              className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1.5 text-sm font-medium text-on-soft"
-            >
-              {v}
-              <button
-                type="button"
-                onClick={() => toggle(v)}
-                aria-label={`Remove ${v}`}
-                className="text-on-soft/70 hover:text-on-soft"
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="mt-3 flex gap-2">
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              addCustom();
-            }
-          }}
-          placeholder={`Add another ${label.toLowerCase().replace(/s$/, '')}...`}
-          className="block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-        />
-        <button
-          type="button"
-          onClick={addCustom}
-          className="shrink-0 rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-soft"
-        >
-          Add
-        </button>
-      </div>
-
-      {error && <p className="mt-1 text-sm text-red-600">{error.message}</p>}
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
     </div>
   );
 }
@@ -244,6 +177,7 @@ export default function ProfilePage({ onUnauthorized }) {
     handleSubmit,
     setValue,
     reset,
+    watch,
     formState: { errors },
   } = useForm({
     defaultValues: DEFAULT_VALUES,
@@ -475,14 +409,13 @@ export default function ProfilePage({ onUnauthorized }) {
           {/* Header */}
           <div className="bg-primary px-6 py-8 sm:px-10">
             <div className="flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-on-primary/20 text-3xl font-semibold text-on-primary ring-4 ring-on-primary/30">
-                {/* Avatar placeholder */}
-                <span aria-hidden="true">🙂</span>
+              <div className="rounded-full ring-4 ring-on-primary/30">
+                <Avatar src={watch('avatar')} name={watch('name')} />
               </div>
               <div className="text-on-primary">
                 <h1>My Profile</h1>
                 <p className="text-on-primary/80">
-                  Update your skills and interests so Groupites can match you better.
+                  Your name, location, bio and picture. Pick what you're into on the Interests page.
                 </p>
               </div>
             </div>
@@ -506,6 +439,15 @@ export default function ProfilePage({ onUnauthorized }) {
                 {saveError || 'Something went wrong saving your profile. Please try again.'}
               </div>
             )}
+
+            {/* Picture */}
+            <Controller
+              name="avatar"
+              control={control}
+              render={({ field }) => (
+                <AvatarPicker value={field.value} name={watch('name')} onChange={field.onChange} />
+              )}
+            />
 
             {/* Name */}
             <div>
@@ -622,41 +564,6 @@ export default function ProfilePage({ onUnauthorized }) {
                 only if yours truly isn't listed.
               </p>
             </div>
-
-            {/* Skills */}
-            <Controller
-              name="skills"
-              control={control}
-              rules={{
-                validate: (v) =>
-                  (v && v.length >= MIN_SKILLS) || `Select or add at least ${MIN_SKILLS} skills`,
-              }}
-              render={({ field, fieldState }) => (
-                <ChipMultiSelect
-                  label="Skills"
-                  value={field.value}
-                  onChange={field.onChange}
-                  categories={SKILL_CATEGORIES}
-                  error={fieldState.error}
-                  hint={`Choose at least ${MIN_SKILLS} (${field.value?.length || 0}/${MIN_SKILLS} selected).`}
-                />
-              )}
-            />
-
-            {/* Interests */}
-            <Controller
-              name="interests"
-              control={control}
-              render={({ field }) => (
-                <ChipMultiSelect
-                  label="Interests"
-                  value={field.value}
-                  onChange={field.onChange}
-                  categories={INTEREST_CATEGORIES}
-                  hint="Optional — feel free to skip this section."
-                />
-              )}
-            />
 
             {/* Bio */}
             <div>

@@ -1,22 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { authHeaders } from '../utils/auth';
-
-function Chips({ title, items, chipClass }) {
-  if (!items?.length) return null;
-  return (
-    <div className="mt-6">
-      <h2 className="text-h3 text-ink">{title}</h2>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {items.map((item) => (
-          <span key={item} className={`rounded-full px-3 py-1 text-xs font-medium ${chipClass}`}>
-            {item}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
+import Avatar from '../components/Avatar';
 
 // Read-only view of another member's profile, opened from a feed post.
 // App.jsx renders it with key={userId}, so state starts fresh per user.
@@ -56,26 +41,19 @@ export default function UserProfile({ userId, onBack, onUnauthorized }) {
 
         <div className="mt-4 rounded-2xl bg-surface p-8 shadow-sm ring-1 ring-line">
           {error && <p className="text-sm text-red-600">{error}</p>}
-          {!user && !error && <p className="text-sm text-muted">Loading profile…</p>}
+          {!user && !error && <p className="text-base text-muted">Loading profile…</p>}
           {user && (
             <>
-              <h1 className="text-ink">
-                {user.name || 'Unnamed user'}
-              </h1>
-              {place && <p className="mt-1 text-base text-muted">📍 {place}</p>}
+              <div className="flex items-center gap-4">
+                <Avatar src={user.avatar} name={user.name} />
+                <div>
+                  <h1 className="text-ink">{user.name || 'Unnamed user'}</h1>
+                  {place && <p className="mt-1 text-xs text-muted">📍 {place}</p>}
+                </div>
+              </div>
               {user.bio && (
                 <p className="mt-4 whitespace-pre-wrap text-ink">{user.bio}</p>
               )}
-              <Chips
-                title="Skills"
-                items={user.skills}
-                chipClass="bg-soft text-on-soft"
-              />
-              <Chips
-                title="Interests"
-                items={user.interests}
-                chipClass="bg-surface text-ink ring-1 ring-line"
-              />
             </>
           )}
         </div>

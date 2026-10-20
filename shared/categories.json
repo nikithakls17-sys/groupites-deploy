@@ -1,0 +1,44 @@
+{
+  "groups": [
+    {
+      "name": "Creative",
+      "categories": [
+        { "name": "Arts & Crafts", "blurb": "Painting, ceramics, photography, making things", "keywords": ["art", "ceramics", "photography", "painting", "crafts", "knitting", "design"] },
+        { "name": "Music", "blurb": "Jam sessions, bands and production", "keywords": ["music", "band", "guitar", "piano", "singing", "dj"] },
+        { "name": "Performing Arts", "blurb": "Dance, theater and acting", "keywords": ["dance", "theater", "theatre", "acting", "improv"] },
+        { "name": "Writing & Communication", "blurb": "Stories, blogs and public speaking", "keywords": ["writing", "blog", "poetry", "speaking", "journalism"] }
+      ]
+    },
+    {
+      "name": "Sports and fitness",
+      "categories": [
+        { "name": "Sports & Fitness", "blurb": "Pickup games, gym, running and workouts", "keywords": ["gym", "running", "cricket", "soccer", "basketball", "yoga", "workout"] },
+        { "name": "Outdoors", "blurb": "Hiking, camping and gardening", "keywords": ["hiking", "camping", "gardening", "fishing", "nature"] }
+      ]
+    },
+    {
+      "name": "Tech",
+      "categories": [
+        { "name": "Tech", "blurb": "Code, AI, XR, gadgets and side projects", "keywords": ["coding", "programming", "ai", "xr", "vr", "ar", "robotics", "apps"] },
+        { "name": "Gaming", "blurb": "Video games, esports and game nights", "keywords": ["gaming", "games", "esports", "console", "pc"] }
+      ]
+    },
+    {
+      "name": "Study",
+      "categories": [
+        { "name": "Study Groups", "blurb": "Study partners, exam prep and homework help", "keywords": ["study", "exams", "homework", "class", "tutoring"] },
+        { "name": "Reading & Learning", "blurb": "Books, podcasts and languages", "keywords": ["reading", "books", "languages", "podcasts", "book club"] },
+        { "name": "Business & Leadership", "blurb": "Career, startups, marketing and clubs", "keywords": ["career", "startup", "marketing", "leadership", "networking"] }
+      ]
+    },
+    {
+      "name": "Social",
+      "categories": [
+        { "name": "Food & Cooking", "blurb": "Recipes, baking and food spots", "keywords": ["food", "cooking", "baking", "restaurants"] },
+        { "name": "Travel & Culture", "blurb": "Trips, history and new places", "keywords": ["travel", "culture", "history", "trips"] },
+        { "name": "Volunteering", "blurb": "Community service and giving back", "keywords": ["volunteering", "volunteer", "charity", "community"] },
+        { "name": "Entertainment", "blurb": "Movies, shows, anime and fun", "keywords": ["movies", "tv", "anime", "board games"] }
+      ]
+    }
+  ]
+}

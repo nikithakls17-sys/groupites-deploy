@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { CATEGORIES } = require('../models/Post');
 
 const router = express.Router();
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -48,17 +49,10 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio skills interests city state country lat lng';
-const PUBLIC_FIELDS = 'name bio skills interests city state country'; // what other users can see
-const MIN_SKILLS = 3; // matches ProfilePage.jsx
-
-// Trim, drop empties, and dedupe case-insensitively
-const cleanTags = (tags) => {
-  const seen = new Set();
-  return (Array.isArray(tags) ? tags : [])
-    .map((t) => String(t).trim())
-    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
-};
+const PROFILE_FIELDS = 'name email bio city state country lat lng avatar categories';
+const PUBLIC_FIELDS = 'name bio city state country avatar'; // what other users can see
+const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
+const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
 
 // GET /api/users/me -> the logged-in user's profile
 router.get('/me', auth, async (req, res) => {
@@ -78,21 +72,20 @@ const toCoord = (value, max) => {
   return value !== null && value !== '' && Number.isFinite(n) && Math.abs(n) <= max ? n : null;
 };
 
-// PUT /api/users/me  { name, bio, skills[], interests[], city, state, country, lat, lng }
+// PUT /api/users/me  { name, bio, city, state, country, lat, lng, avatar }
+// Interests are saved separately with PUT /api/users/me/categories
 router.put('/me', auth, async (req, res) => {
   try {
-    const { name = '', bio = '', city = '', state = '', country = '' } = req.body;
+    const { name = '', bio = '', city = '', state = '', country = '', avatar = '' } = req.body;
     let lat = toCoord(req.body.lat, 90);
     let lng = toCoord(req.body.lng, 180);
     if (lat === null || lng === null) lat = lng = null; // half a coordinate is useless
-    const skills = cleanTags(req.body.skills);
-    const interests = cleanTags(req.body.interests);
 
     if (String(name).trim().length < 3) {
       return res.status(400).json({ message: 'Name must be at least 3 characters' });
     }
-    if (skills.length < MIN_SKILLS) {
-      return res.status(400).json({ message: `Add at least ${MIN_SKILLS} skills` });
+    if (avatar && (typeof avatar !== 'string' || avatar.length > MAX_AVATAR_CHARS || !AVATAR_DATA_URL.test(avatar))) {
+      return res.status(400).json({ message: 'Profile picture must be a PNG, JPEG or WebP image' });
     }
 
     // Only these fields are editable here; email/password are never touched
@@ -106,8 +99,7 @@ router.put('/me', auth, async (req, res) => {
         country: String(country).trim(),
         lat,
         lng,
-        skills,
-        interests,
+        avatar,
       },
       { returnDocument: 'after', runValidators: true }
     )
@@ -119,6 +111,26 @@ router.put('/me', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save profile' });
+  }
+});
+
+// PUT /api/users/me/categories  { categories: ["Tech", ...] } -> the saved list
+router.put('/me/categories', auth, async (req, res) => {
+  try {
+    const picked = Array.isArray(req.body.categories) ? req.body.categories : [];
+    if (picked.some((c) => !CATEGORIES.includes(c))) {
+      return res.status(400).json({ message: 'Unknown category' });
+    }
+    const categories = CATEGORIES.filter((c) => picked.includes(c)); // dedupe, keep list order
+
+    const user = await User.findByIdAndUpdate(req.user.id, { categories }, { returnDocument: 'after' })
+      .select('categories')
+      .lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ categories: user.categories });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save interests' });
   }
 });
 

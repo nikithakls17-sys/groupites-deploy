@@ -4,11 +4,42 @@ import { FEED_CATEGORIES } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 
+const buttonClass =
+  'rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft';
+
 // Big coloured category cards. Clicking one opens that category's feed.
 // Each card shows how many posts it has within the chosen distance.
-export default function Cards({ distance, onDistanceChange, onOpenCategory, onUnauthorized }) {
+// By default only the categories picked on the Interests page are shown;
+// "Explore more" (exploring=true, kept in App.jsx) shows them all.
+export default function Cards({
+  distance,
+  onDistanceChange,
+  exploring,
+  onExploringChange,
+  onEditInterests,
+  onOpenCategory,
+  onUnauthorized,
+}) {
   const [counts, setCounts] = useState(null);
   const [locationError, setLocationError] = useState('');
+  const [myCategories, setMyCategories] = useState(null); // null until loaded
+
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get('/api/users/me', { headers: authHeaders() })
+      .then((res) => {
+        if (!cancelled) setMyCategories(res.data.categories || []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        setMyCategories([]); // can't tell: fall back to the "pick your interests" prompt
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onUnauthorized]);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,6 +61,15 @@ export default function Cards({ distance, onDistanceChange, onOpenCategory, onUn
     };
   }, [distance, onUnauthorized]);
 
+  // Wait for the user's interests before showing anything, so cards don't flash
+  const visible =
+    myCategories === null
+      ? []
+      : exploring
+        ? FEED_CATEGORIES
+        : FEED_CATEGORIES.filter((c) => myCategories.includes(c.name));
+  const showPrompt = myCategories !== null && !exploring && myCategories.length === 0;
+
   return (
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
@@ -38,13 +78,35 @@ export default function Cards({ distance, onDistanceChange, onOpenCategory, onUn
           Pick a card to see what people are working on and share your own projects.
         </p>
 
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button type="button" onClick={onEditInterests} className={buttonClass}>
+            Edit interests
+          </button>
+          <button type="button" onClick={() => onExploringChange(!exploring)} className={buttonClass}>
+            {exploring ? 'My interests' : 'Explore more'}
+          </button>
+        </div>
+
         <div className="mt-6">
           <DistanceFilter value={distance} onChange={onDistanceChange} />
           {locationError && <NoLocationNotice message={locationError} />}
         </div>
 
+        {showPrompt && (
+          <div className="mt-8 rounded-2xl bg-surface p-8 text-center shadow-sm ring-1 ring-line">
+            <p className="font-medium text-ink">Pick your interests to see posts you&apos;ll like</p>
+            <button
+              type="button"
+              onClick={onEditInterests}
+              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+            >
+              Pick interests
+            </button>
+          </div>
+        )}
+
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEED_CATEGORIES.map((cat) => {
+          {visible.map((cat) => {
             const count = counts?.[cat.name];
             return (
               <button
