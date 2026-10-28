@@ -22,7 +22,7 @@ app.use('/api/posts', require('./routes/posts'));
 app.use('/api/posts', require('./routes/postEdits')); // keep after posts.js (see file)
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/likes', require('./routes/likes'));
-app.use('/api/categories', require('./routes/categories'));
+app.use('/api/tags', require('./routes/tags'));
 
 mongoose
   .connect(process.env.MONGO_URI)
