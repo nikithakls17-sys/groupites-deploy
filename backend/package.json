@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
      "seed": "node scripts/seed.js",
+     "seed:tags": "node scripts/seed-tags.js",
      "test:socket": "node scripts/test-socket.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
