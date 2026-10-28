@@ -15,15 +15,16 @@ const cleanList = (names) => CATEGORIES.filter((c) => names.includes(c));
 
 const tidy = (text) => String(text).trim().replace(/\s+/g, ' ');
 
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Whole words only, so "painting" doesn't match "ai"
+const mentions = (text, keyword) => new RegExp(`\\b${escapeRegex(keyword)}\\b`, 'i').test(text);
+
 function checkWithKeywords(text) {
-  const lower = text.toLowerCase();
   const label = tidy(text);
   return {
     valid: true,
     canonical: label.charAt(0).toUpperCase() + label.slice(1),
-    cards: CATEGORY_INFO.filter((c) => [c.name, ...c.keywords].some((k) => lower.includes(k.toLowerCase()))).map(
-      (c) => c.name
-    ),
+    cards: CATEGORY_INFO.filter((c) => [c.name, ...c.keywords].some((k) => mentions(text, k))).map((c) => c.name),
     source: 'keywords',
   };
 }
