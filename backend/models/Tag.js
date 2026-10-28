@@ -9,11 +9,21 @@ const tagSchema = new mongoose.Schema(
     name: { type: String, required: true, unique: true }, // normalised: lowercase, single spaces
     label: { type: String, required: true }, // how it is shown, e.g. "React"
     categories: { type: [String], default: [] },
+    // Other spellings people typed that were merged into this tag ("reactjs" -> React), normalised
+    aliases: { type: [String], default: [] },
     source: { type: String, enum: ['seed', 'ai', 'keywords'], required: true },
   },
   { timestamps: true }
 );
 
+tagSchema.index({ aliases: 1 });
+
 tagSchema.statics.normalise = (text) => String(text || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+// The tag a text means, by its name or any merged spelling; null if nobody has added it yet
+tagSchema.statics.lookup = function (text) {
+  const name = this.normalise(text);
+  return this.findOne({ $or: [{ name }, { aliases: name }] }).lean();
+};
 
 module.exports = mongoose.model('Tag', tagSchema);
