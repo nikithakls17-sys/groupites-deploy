@@ -5,7 +5,8 @@ import { Country, State, City } from 'country-state-city';
 import { locateMe } from '../utils/geolocation';
 import { resizeImage } from '../utils/images';
 import Avatar from '../components/Avatar';
-import { MapPin } from 'lucide-react';
+import TagChips from '../components/TagChips';
+import { MapPin, Pencil } from 'lucide-react';
 import { ICON } from '../components/icons';
 
 const ADD_NEW = '__add_new__';
@@ -160,8 +161,9 @@ function AvatarPicker({ value, name, onChange }) {
   );
 }
 
-export default function ProfilePage({ onUnauthorized }) {
+export default function ProfilePage({ onEditInterests, onUnauthorized }) {
   const [loadState, setLoadState] = useState('loading'); // loading | ready | error
+  const [interests, setInterests] = useState([]); // skills & interests, edited on the Interests page
   const [savedProfile, setSavedProfile] = useState(DEFAULT_VALUES);
   const [saveState, setSaveState] = useState('idle'); // idle | saving | success | error
   const [saveError, setSaveError] = useState('');
@@ -241,6 +243,7 @@ export default function ProfilePage({ onUnauthorized }) {
       .then((res) => {
         if (cancelled) return;
         applyProfile(res.data);
+        setInterests(res.data.interests || []);
         setLoadState('ready');
       })
       .catch((err) => {
@@ -417,7 +420,7 @@ export default function ProfilePage({ onUnauthorized }) {
               <div className="text-on-primary">
                 <h1>My Profile</h1>
                 <p className="text-on-primary/80">
-                  Your name, location, bio and picture. Pick what you're into on the Interests page.
+                  Your picture, name, location, bio and skills &amp; interests.
                 </p>
               </div>
             </div>
@@ -581,6 +584,28 @@ export default function ProfilePage({ onUnauthorized }) {
                 {...register('bio', { required: 'Please tell us a bit about yourself' })}
               />
               {errors.bio && <p className="mt-1 text-sm text-danger">{errors.bio.message}</p>}
+            </div>
+
+            {/* Skills & interests: read-only here, edited on the Interests page */}
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="block text-sm font-medium text-ink">Skills &amp; Interests</span>
+                <button
+                  type="button"
+                  onClick={onEditInterests}
+                  className="flex items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover"
+                >
+                  <Pencil {...ICON} size={16} />
+                  Edit
+                </button>
+              </div>
+              <div className="mt-2">
+                {interests.length > 0 ? (
+                  <TagChips tags={interests} />
+                ) : (
+                  <p className="text-sm text-muted">None yet. Add some so people with the same skills can find you.</p>
+                )}
+              </div>
             </div>
 
             {/* Actions */}

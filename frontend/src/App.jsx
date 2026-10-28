@@ -189,7 +189,7 @@ function App() {
               <div className="p-8 text-base text-muted">Loading profile…</div>
             }
           >
-            <Profile onUnauthorized={handleUnauthorized} />
+            <Profile onEditInterests={() => setPage('interests')} onUnauthorized={handleUnauthorized} />
           </Suspense>
         );
       default:
