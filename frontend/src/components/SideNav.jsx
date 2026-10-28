@@ -42,7 +42,7 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
               active={['cards', 'feed', 'user'].includes(page)}
               onClick={() => go('cards')}
             />
-            <NavLink label="Interests" icon={Sparkles} active={page === 'interests'} onClick={() => go('interests')} />
+            <NavLink label="Skills & Interests" icon={Sparkles} active={page === 'interests'} onClick={() => go('interests')} />
             <NavLink label="Messages" icon={MessageCircle} active={page === 'messages'} onClick={() => go('messages')} />
             <NavLink label="Profile" icon={User} active={page === 'profile'} onClick={() => go('profile')} />
             <NavLink label="Settings" icon={Settings} active={page === 'settings'} onClick={() => go('settings')} />

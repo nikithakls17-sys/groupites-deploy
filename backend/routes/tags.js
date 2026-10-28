@@ -93,6 +93,23 @@ router.get('/mine', auth, async (req, res) => {
   }
 });
 
+// GET /api/tags/my-cards -> { cards: ["Tech", ...] }
+// My Cards: every card the user's skills & interests fall under, in card order
+router.get('/my-cards', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('interests').lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const tags = await Promise.all(
+      user.interests.map(async (i) => (await resolveTag(i, { validate: false })).tag)
+    );
+    const covered = new Set(tags.flatMap((t) => t.categories));
+    res.json({ cards: CARD_NAMES.filter((c) => covered.has(c)) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load your cards' });
+  }
+});
+
 // POST /api/tags/mine  { text: "reactjs" } -> { tag: { label, categories }, isNew, merged }
 // Picking a tag from the shared list just adds it to the user. A typed one the list doesn't
 // know is checked by the AI: rejected if it isn't real, merged into an existing tag if it's

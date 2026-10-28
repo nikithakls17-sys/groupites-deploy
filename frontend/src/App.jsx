@@ -52,7 +52,6 @@ function App() {
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
-  const [exploring, setExploring] = useState(false); // Cards: all categories instead of just my interests
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.localStorage.getItem('groupites-token'));
@@ -122,8 +121,6 @@ function App() {
           <Cards
             distance={distance}
             onDistanceChange={setDistance}
-            exploring={exploring}
-            onExploringChange={setExploring}
             onEditInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
