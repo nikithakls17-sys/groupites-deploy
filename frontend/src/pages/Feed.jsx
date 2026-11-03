@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ArrowLeft, CircleCheck, Globe, Heart, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
+import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import PostActivity from '../components/PostActivity';
 import { ICON } from '../components/icons';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
@@ -14,18 +16,6 @@ const POST_MODES = [
   { value: 'in-person', label: 'In Person', icon: MapPin },
   { value: 'online', label: 'Online', icon: Globe },
 ];
-
-function timeAgo(date) {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const units = [
-    ['d', 86400],
-    ['h', 3600],
-    ['m', 60],
-  ];
-  const [label, size] = units.find(([, s]) => seconds >= s);
-  return `${Math.floor(seconds / size)}${label} ago`;
-}
 
 // Writes a new post, or edits one when `post` is passed
 function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
@@ -284,6 +274,8 @@ function PostCard({
   onToggleLike,
   onUpdated,
   onDeleted,
+  activity,
+  onActivityChange,
   onUnauthorized,
 }) {
   const [editing, setEditing] = useState(false);
@@ -372,6 +364,13 @@ function PostCard({
           ))}
         </div>
       )}
+      <PostActivity
+        postId={post.id}
+        activity={activity}
+        onChange={onActivityChange}
+        onOpenProfile={onOpenProfile}
+        onUnauthorized={onUnauthorized}
+      />
       {isMine && (
         <OwnerActions
           post={post}
@@ -410,6 +409,13 @@ export default function Feed({
   const [likesLoadError, setLikesLoadError] = useState('');
   const [likeError, setLikeError] = useState(null); // { postId, message } shown under the post that was clicked
   const likeRequests = useRef(new Set()); // user ids with a like/unlike in flight
+
+  // Reactions and comment counts by post id; a post not in here yet is still loading
+  const [activity, setActivity] = useState({});
+  const [activityError, setActivityError] = useState('');
+  const changeActivity = useCallback((postId, changes) => {
+    setActivity((prev) => ({ ...prev, [postId]: { ...prev[postId], ...changes } }));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -464,7 +470,25 @@ export default function Feed({
     axios
       .get('/api/posts', { params: { category, distance }, headers: authHeaders() })
       .then((res) => {
-        if (!cancelled) setResult({ key, posts: res.data, loadError: '', locationError: '' });
+        if (cancelled) return;
+        setResult({ key, posts: res.data, loadError: '', locationError: '' });
+        if (res.data.length === 0) return;
+        // Separate from the posts, so the feed still shows if this part fails
+        axios
+          .get('/api/posts/activity', {
+            params: { ids: res.data.map((p) => p.id).join(',') },
+            headers: authHeaders(),
+          })
+          .then((activityRes) => {
+            if (cancelled) return;
+            setActivity((prev) => ({ ...prev, ...activityRes.data }));
+            setActivityError('');
+          })
+          .catch((err) => {
+            if (cancelled) return;
+            if (err.response?.status === 401) return onUnauthorized?.();
+            setActivityError('Could not load reactions and comments. Refresh to try again.');
+          });
       })
       .catch((err) => {
         if (cancelled) return;
@@ -508,7 +532,10 @@ export default function Feed({
           <Composer
             category={category}
             onUnauthorized={onUnauthorized}
-            onPosted={(post) => setResult((prev) => ({ ...prev, posts: [post, ...prev.posts] }))}
+            onPosted={(post) => {
+              setResult((prev) => ({ ...prev, posts: [post, ...prev.posts] }));
+              changeActivity(post.id, { reactions: {}, myReaction: null, comments: 0 });
+            }}
           />
         </div>
 
@@ -516,6 +543,7 @@ export default function Feed({
           {posts === null && <p className="text-muted">Loading posts…</p>}
           {loadError && <p className="text-sm text-danger">{loadError}</p>}
           {likesLoadError && <p className="text-sm text-danger">{likesLoadError}</p>}
+          {activityError && <p className="text-sm text-danger">{activityError}</p>}
           {posts?.length === 0 && !loadError && !locationError && (
             <p className="text-muted">
               {distance === 'any'
@@ -533,6 +561,8 @@ export default function Feed({
               liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
               likeError={likeError?.postId === post.id ? likeError.message : ''}
               onToggleLike={toggleLike}
+              activity={activity[post.id] || null}
+              onActivityChange={changeActivity}
               onUpdated={(updated) =>
                 setResult((prev) => ({
                   ...prev,

@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
+const Comment = require('../models/Comment');
+const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 
@@ -147,13 +149,14 @@ router.post('/:id/close', auth, async (req, res) => {
   }
 });
 
-// DELETE /api/posts/:id
+// DELETE /api/posts/:id -> its comments and reactions go with it
 router.delete('/:id', auth, async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;
 
     await post.deleteOne();
+    await Promise.all([Comment.deleteMany({ post: post._id }), Reaction.deleteMany({ post: post._id })]);
     res.json({ message: 'Post deleted', id: post._id });
   } catch (err) {
     console.error(err);
