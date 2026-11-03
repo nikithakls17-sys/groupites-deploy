@@ -5,7 +5,7 @@ const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 
-// Get / edit / delete a single post. Mounted on /api/posts AFTER routes/posts.js,
+// Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
 const router = express.Router();
 const { CATEGORIES } = Post;
@@ -25,6 +25,7 @@ function toPost(post, viewer) {
     category: post.category,
     text: post.text,
     images: post.images,
+    closed: Boolean(post.closed),
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     author: a && {
@@ -39,7 +40,7 @@ function toPost(post, viewer) {
   };
 }
 
-// Loads the post for an edit/delete and checks the logged-in user wrote it.
+// Loads the post for an edit/delete/close and checks the logged-in user wrote it.
 // Sends the error response itself and returns null when they can't.
 async function loadOwnPost(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) {
@@ -119,6 +120,23 @@ router.put('/:id', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not update post' });
+  }
+});
+
+// POST /api/posts/:id/close -> marks the post done (members found or event over)
+router.post('/:id/close', auth, async (req, res) => {
+  try {
+    const post = await loadOwnPost(req, res);
+    if (!post) return;
+
+    post.closed = true;
+    await post.save();
+    const updated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
+    const viewer = await User.findById(req.user.id).select('lat lng').lean();
+    res.json(toPost(updated, viewer));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not close post' });
   }
 });
 

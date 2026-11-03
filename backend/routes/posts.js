@@ -39,6 +39,7 @@ function toPost(post, viewer) {
     category: post.category,
     text: post.text,
     images: post.images,
+    closed: Boolean(post.closed),
     createdAt: post.createdAt,
     author: a && {
       id: a._id,

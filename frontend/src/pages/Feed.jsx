@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, Heart, ImagePlus, MessageCircle, Star, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Heart, ImagePlus, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
@@ -22,9 +22,10 @@ function timeAgo(date) {
   return `${Math.floor(seconds / size)}${label} ago`;
 }
 
-function Composer({ category, onPosted, onUnauthorized }) {
-  const [text, setText] = useState('');
-  const [images, setImages] = useState([]);
+// Writes a new post, or edits one when `post` is passed
+function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
+  const [text, setText] = useState(post?.text || '');
+  const [images, setImages] = useState(post?.images || []);
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
@@ -50,28 +51,36 @@ function Composer({ category, onPosted, onUnauthorized }) {
     setPosting(true);
     setError('');
     try {
+      if (post) {
+        const changes = images === post.images ? { text } : { text, images };
+        const res = await axios.put(`/api/posts/${post.id}`, changes, { headers: authHeaders() });
+        onPosted(res.data);
+        return;
+      }
       const res = await axios.post('/api/posts', { category, text, images }, { headers: authHeaders() });
       onPosted(res.data);
       setText('');
       setImages([]);
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
-      setError(err.response?.data?.message || 'Could not post. Please try again.');
+      setError(err.response?.data?.message || `Could not ${post ? 'save' : 'post'}. Please try again.`);
     } finally {
       setPosting(false);
     }
   };
+
+  const textId = post ? `post-text-${post.id}` : 'post-text';
 
   return (
     <form
       onSubmit={submit}
       className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line"
     >
-      <label htmlFor="post-text" className="sr-only">
+      <label htmlFor={textId} className="sr-only">
         Your post
       </label>
       <textarea
-        id="post-text"
+        id={textId}
         rows={3}
         maxLength={MAX_TEXT}
         value={text}
@@ -121,13 +130,24 @@ function Composer({ category, onPosted, onUnauthorized }) {
           <ImagePlus {...ICON} />
           Add pictures
         </button>
-        <button
-          type="submit"
-          disabled={posting}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
-        >
-          {posting ? 'Posting…' : 'Post'}
-        </button>
+        <div className="flex items-center gap-2">
+          {post && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-soft"
+            >
+              Cancel
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={posting}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+          >
+            {post ? (posting ? 'Saving…' : 'Save') : posting ? 'Posting…' : 'Post'}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -153,7 +173,94 @@ function LikeButton({ liked, onClick }) {
   );
 }
 
-function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, onToggleLike }) {
+const ACTION_BUTTON =
+  'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50';
+
+// Edit / Delete / Close, shown only on my own posts. Delete and Close ask first.
+function OwnerActions({ post, onEdit, onUpdated, onDeleted, onUnauthorized }) {
+  const [confirming, setConfirming] = useState(null); // 'delete' | 'close' | null
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const confirmAction = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      if (confirming === 'delete') {
+        await axios.delete(`/api/posts/${post.id}`, { headers: authHeaders() });
+        onDeleted(post.id);
+      } else {
+        const res = await axios.post(`/api/posts/${post.id}/close`, null, { headers: authHeaders() });
+        onUpdated(res.data);
+        setConfirming(null);
+      }
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setError(err.response?.data?.message || `Could not ${confirming} the post. Please try again.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      {confirming ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-ink">
+            {confirming === 'delete'
+              ? 'Delete this post for good?'
+              : 'Close this post? It marks the post as done, and you can’t reopen it.'}
+          </p>
+          <div className="flex gap-1">
+            <button type="button" onClick={() => setConfirming(null)} disabled={busy} className={ACTION_BUTTON}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmAction}
+              disabled={busy}
+              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            >
+              {confirming === 'delete' ? 'Delete post' : 'Close post'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-1">
+          <button type="button" onClick={onEdit} className={ACTION_BUTTON}>
+            <Pencil {...ICON} size={18} />
+            Edit
+          </button>
+          <button type="button" onClick={() => setConfirming('delete')} className={ACTION_BUTTON}>
+            <Trash2 {...ICON} size={18} />
+            Delete
+          </button>
+          {!post.closed && (
+            <button type="button" onClick={() => setConfirming('close')} className={ACTION_BUTTON}>
+              <CircleCheck {...ICON} size={18} />
+              Close
+            </button>
+          )}
+        </div>
+      )}
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
+
+function PostCard({
+  post,
+  onOpenProfile,
+  onMessage,
+  isMine,
+  liked,
+  likeError,
+  onToggleLike,
+  onUpdated,
+  onDeleted,
+  onUnauthorized,
+}) {
+  const [editing, setEditing] = useState(false);
   const { author } = post;
   const place = author ? [author.city, author.state].filter(Boolean).join(', ') : '';
   const details = [
@@ -161,6 +268,21 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
     author?.milesAway != null ? `${author.milesAway} mi away` : '',
     timeAgo(post.createdAt),
   ].filter(Boolean);
+
+  if (editing) {
+    return (
+      <Composer
+        category={post.category}
+        post={post}
+        onCancel={() => setEditing(false)}
+        onUnauthorized={onUnauthorized}
+        onPosted={(updated) => {
+          onUpdated(updated);
+          setEditing(false);
+        }}
+      />
+    );
+  }
 
   return (
     <article className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
@@ -178,6 +300,11 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
             <span className="font-medium text-muted">Deleted user</span>
           )}
           <p className="text-xs text-muted">{details.join(' · ')}</p>
+          {post.closed && (
+            <span className="mt-1 inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
+              Closed
+            </span>
+          )}
         </div>
         {/* You can't like or message yourself (the API rejects both), so no buttons on your own posts */}
         {author && !isMine && (
@@ -209,6 +336,15 @@ function PostCard({ post, onOpenProfile, onMessage, isMine, liked, likeError, on
             />
           ))}
         </div>
+      )}
+      {isMine && (
+        <OwnerActions
+          post={post}
+          onEdit={() => setEditing(true)}
+          onUpdated={onUpdated}
+          onDeleted={onDeleted}
+          onUnauthorized={onUnauthorized}
+        />
       )}
     </article>
   );
@@ -362,6 +498,16 @@ export default function Feed({
               liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
               likeError={likeError?.postId === post.id ? likeError.message : ''}
               onToggleLike={toggleLike}
+              onUpdated={(updated) =>
+                setResult((prev) => ({
+                  ...prev,
+                  posts: prev.posts.map((p) => (p.id === updated.id ? updated : p)),
+                }))
+              }
+              onDeleted={(id) =>
+                setResult((prev) => ({ ...prev, posts: prev.posts.filter((p) => p.id !== id) }))
+              }
+              onUnauthorized={onUnauthorized}
             />
           ))}
         </div>

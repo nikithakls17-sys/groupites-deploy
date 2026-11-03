@@ -12,6 +12,8 @@ const postSchema = new mongoose.Schema(
     text: { type: String, default: '', maxlength: 2000 },
     // Pictures stored as data URLs (resized in the browser before upload)
     images: { type: [String], default: [] },
+    // The author marked this post done (members found or event over)
+    closed: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
