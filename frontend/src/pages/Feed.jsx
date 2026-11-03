@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, CircleCheck, Heart, ImagePlus, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Globe, Heart, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
@@ -9,6 +9,11 @@ import { ICON } from '../components/icons';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
 const MAX_TEXT = 2000;
+// Values match MODES in backend/models/Post.js
+const POST_MODES = [
+  { value: 'in-person', label: 'In Person', icon: MapPin },
+  { value: 'online', label: 'Online', icon: Globe },
+];
 
 function timeAgo(date) {
   const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
@@ -26,6 +31,7 @@ function timeAgo(date) {
 function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   const [text, setText] = useState(post?.text || '');
   const [images, setImages] = useState(post?.images || []);
+  const [mode, setMode] = useState(post?.mode || 'in-person');
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
@@ -52,15 +58,16 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
     setError('');
     try {
       if (post) {
-        const changes = images === post.images ? { text } : { text, images };
+        const changes = images === post.images ? { text, mode } : { text, mode, images };
         const res = await axios.put(`/api/posts/${post.id}`, changes, { headers: authHeaders() });
         onPosted(res.data);
         return;
       }
-      const res = await axios.post('/api/posts', { category, text, images }, { headers: authHeaders() });
+      const res = await axios.post('/api/posts', { category, text, images, mode }, { headers: authHeaders() });
       onPosted(res.data);
       setText('');
       setImages([]);
+      setMode('in-person');
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
       setError(err.response?.data?.message || `Could not ${post ? 'save' : 'post'}. Please try again.`);
@@ -106,6 +113,25 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
           ))}
         </div>
       )}
+
+      <div role="group" aria-label="How this happens" className="mt-3 flex flex-wrap gap-2">
+        {POST_MODES.map(({ value, label, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setMode(value)}
+            aria-pressed={mode === value}
+            className={
+              mode === value
+                ? 'flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-on-accent'
+                : 'flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft'
+            }
+          >
+            <Icon {...ICON} size={16} />
+            {label}
+          </button>
+        ))}
+      </div>
 
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
@@ -263,9 +289,12 @@ function PostCard({
   const [editing, setEditing] = useState(false);
   const { author } = post;
   const place = author ? [author.city, author.state].filter(Boolean).join(', ') : '';
+  const isOnline = post.mode === 'online';
+  const { label: modeLabel, icon: ModeIcon } = POST_MODES.find((m) => m.value === post.mode) || POST_MODES[0];
+  // Where someone lives only matters for in-person posts
   const details = [
-    place,
-    author?.milesAway != null ? `${author.milesAway} mi away` : '',
+    isOnline ? '' : place,
+    !isOnline && author?.milesAway != null ? `${author.milesAway} mi away` : '',
     timeAgo(post.createdAt),
   ].filter(Boolean);
 
@@ -300,11 +329,17 @@ function PostCard({
             <span className="font-medium text-muted">Deleted user</span>
           )}
           <p className="text-xs text-muted">{details.join(' · ')}</p>
-          {post.closed && (
-            <span className="mt-1 inline-block rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
-              Closed
+          <div className="mt-1 flex flex-wrap gap-1">
+            <span className="flex items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
+              <ModeIcon {...ICON} size={14} />
+              {modeLabel}
             </span>
-          )}
+            {post.closed && (
+              <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
+                Closed
+              </span>
+            )}
+          </div>
         </div>
         {/* You can't like or message yourself (the API rejects both), so no buttons on your own posts */}
         {author && !isMine && (

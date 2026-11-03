@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 // shared/categories.json so the frontend reads the very same names.
 const { groups } = require('../../shared/categories.json');
 const CATEGORIES = groups.flatMap((g) => g.categories.map((c) => c.name));
+const MODES = ['in-person', 'online'];
 
 const postSchema = new mongoose.Schema(
   {
@@ -14,6 +15,7 @@ const postSchema = new mongoose.Schema(
     images: { type: [String], default: [] },
     // The author marked this post done (members found or event over)
     closed: { type: Boolean, default: false },
+    mode: { type: String, enum: MODES, default: 'in-person' },
   },
   { timestamps: true }
 );
@@ -22,3 +24,4 @@ postSchema.index({ category: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Post', postSchema);
 module.exports.CATEGORIES = CATEGORIES;
+module.exports.MODES = MODES;

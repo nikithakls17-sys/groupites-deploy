@@ -8,7 +8,7 @@ const { milesBetween, hasCoords } = require('../utils/distance');
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
 const router = express.Router();
-const { CATEGORIES } = Post;
+const { CATEGORIES, MODES } = Post;
 
 // Same limits as POST /api/posts in routes/posts.js
 const MAX_TEXT = 2000;
@@ -26,6 +26,7 @@ function toPost(post, viewer) {
     text: post.text,
     images: post.images,
     closed: Boolean(post.closed),
+    mode: post.mode || 'in-person', // older posts have no mode
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     author: a && {
@@ -76,19 +77,25 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
-// PUT /api/posts/:id  { category?, text?, images? } -> only the fields sent change
+// PUT /api/posts/:id  { category?, text?, images?, mode? } -> only the fields sent change
 router.put('/:id', auth, async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;
 
-    const { category, text, images } = req.body;
+    const { category, text, images, mode } = req.body;
 
     if (category !== undefined) {
       if (!CATEGORIES.includes(category)) {
         return res.status(400).json({ message: 'Unknown category' });
       }
       post.category = category;
+    }
+    if (mode !== undefined) {
+      if (!MODES.includes(mode)) {
+        return res.status(400).json({ message: 'Choose Online or In Person' });
+      }
+      post.mode = mode;
     }
     if (text !== undefined) {
       const trimmed = String(text).trim();

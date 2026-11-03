@@ -5,7 +5,7 @@ const auth = require('../middleware/auth');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 
 const router = express.Router();
-const { CATEGORIES } = Post;
+const { CATEGORIES, MODES } = Post;
 
 const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
@@ -31,6 +31,10 @@ async function loadViewer(req, res) {
   return { viewer, filter };
 }
 
+// Online posts aren't tied to a place, so distance filters always let them through
+const inRange = (viewer, post, filter) =>
+  post.mode === 'online' || withinDistance(viewer, post.author, filter);
+
 // What the frontend sees for each post's author (no email, no raw coords)
 function toPost(post, viewer) {
   const a = post.author;
@@ -40,6 +44,7 @@ function toPost(post, viewer) {
     text: post.text,
     images: post.images,
     closed: Boolean(post.closed),
+    mode: post.mode || 'in-person', // older posts have no mode
     createdAt: post.createdAt,
     author: a && {
       id: a._id,
@@ -59,10 +64,10 @@ router.get('/categories', auth, async (req, res) => {
     const ctx = await loadViewer(req, res);
     if (!ctx) return;
 
-    const posts = await Post.find().select('category author').populate('author', AUTHOR_FIELDS).lean();
+    const posts = await Post.find().select('category author mode').populate('author', AUTHOR_FIELDS).lean();
     const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
     posts.forEach((p) => {
-      if (p.category in counts && withinDistance(ctx.viewer, p.author, ctx.filter)) counts[p.category] += 1;
+      if (p.category in counts && inRange(ctx.viewer, p, ctx.filter)) counts[p.category] += 1;
     });
     res.json(counts);
   } catch (err) {
@@ -89,7 +94,7 @@ router.get('/', auth, async (req, res) => {
 
     res.json(
       posts
-        .filter((p) => withinDistance(ctx.viewer, p.author, ctx.filter))
+        .filter((p) => inRange(ctx.viewer, p, ctx.filter))
         .map((p) => toPost(p, ctx.viewer))
     );
   } catch (err) {
@@ -98,15 +103,19 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// POST /api/posts  { category, text, images: [dataUrl, ...] }
+// POST /api/posts  { category, text, images: [dataUrl, ...], mode? }
 router.post('/', auth, async (req, res) => {
   try {
     const { category } = req.body;
     const text = String(req.body.text || '').trim();
     const images = Array.isArray(req.body.images) ? req.body.images : [];
+    const mode = req.body.mode ?? 'in-person';
 
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ message: 'Unknown category' });
+    }
+    if (!MODES.includes(mode)) {
+      return res.status(400).json({ message: 'Choose Online or In Person' });
     }
     if (!text && images.length === 0) {
       return res.status(400).json({ message: 'Write something or add a picture' });
@@ -121,7 +130,7 @@ router.post('/', auth, async (req, res) => {
       return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
     }
 
-    const created = await Post.create({ author: req.user.id, category, text, images });
+    const created = await Post.create({ author: req.user.id, category, text, images, mode });
     const post = await Post.findById(created._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.status(201).json(toPost(post, viewer));
