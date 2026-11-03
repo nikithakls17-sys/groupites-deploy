@@ -4,7 +4,9 @@ import axios from 'axios';
 import { Country, State, City } from 'country-state-city';
 import { locateMe } from '../utils/geolocation';
 import { resizeImage } from '../utils/images';
+import { getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
+import Certifications from '../components/Certifications';
 import { MapPin } from 'lucide-react';
 import { ICON } from '../components/icons';
 
@@ -603,6 +605,13 @@ export default function ProfilePage({ onUnauthorized }) {
             </div>
           </form>
         </div>
+
+        <Certifications
+          userId={getCurrentUserId()}
+          editable
+          onUnauthorized={onUnauthorized}
+          className="mt-6 rounded-2xl bg-surface px-6 py-8 shadow-sm ring-1 ring-line sm:px-10"
+        />
       </div>
     </div>
   );

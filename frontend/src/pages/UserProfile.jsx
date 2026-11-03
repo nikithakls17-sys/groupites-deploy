@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { authHeaders } from '../utils/auth';
 import Avatar from '../components/Avatar';
+import Certifications from '../components/Certifications';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { ICON } from '../components/icons';
 
@@ -62,6 +63,11 @@ export default function UserProfile({ userId, onBack, onUnauthorized }) {
               {user.bio && (
                 <p className="mt-4 whitespace-pre-wrap text-ink">{user.bio}</p>
               )}
+              <Certifications
+                userId={userId}
+                onUnauthorized={onUnauthorized}
+                className="mt-6 border-t border-line pt-5"
+              />
             </>
           )}
         </div>
