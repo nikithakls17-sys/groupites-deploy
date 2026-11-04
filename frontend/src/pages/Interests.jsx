@@ -1,195 +1,251 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Check } from 'lucide-react';
-import { CATEGORY_GROUPS } from '../data/taxonomy';
+import { Check, LayoutGrid, Loader2, Plus, Sparkles, Tag, X } from 'lucide-react';
+import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
 
-const matches = (cat, query) => {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [cat.name, cat.blurb, ...cat.keywords].some((text) => text.toLowerCase().includes(q));
-};
+// Same normalising as the backend's Tag.normalise, to tell which tags are already mine
+const normalise = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase();
 
-// Small box under the chips: saves an idea for a new category
-function SuggestCategory({ onUnauthorized }) {
-  const [text, setText] = useState('');
-  const [status, setStatus] = useState({ state: 'idle', message: '' }); // idle | sending | sent | error
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    setStatus({ state: 'sending', message: '' });
-    try {
-      await axios.post('/api/categories/suggestions', { text }, { headers: authHeaders() });
-      setText('');
-      setStatus({ state: 'sent', message: 'Thanks! We saved your suggestion.' });
-    } catch (err) {
-      if (err.response?.status === 401) return onUnauthorized?.();
-      setStatus({ state: 'error', message: err.response?.data?.message || 'Could not send that. Please try again.' });
-    }
-  };
-
+// Heading for a card in the shared list; card null holds tags no card fits yet
+function CardHeading({ card }) {
+  const Icon = (card && getFeedCategory(card)?.icon) || Tag;
   return (
-    <form onSubmit={submit} className="mt-8 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
-      <label htmlFor="suggest" className="block text-sm font-medium text-ink">
-        Suggest a category
-      </label>
-      <p className="mt-1 text-xs text-muted">Missing something? Tell us and we&apos;ll look at adding it.</p>
-      <div className="mt-3 flex gap-2">
-        <input
-          id="suggest"
-          type="text"
-          value={text}
-          maxLength={60}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="e.g. Chess"
-          className="block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-        />
-        <button
-          type="submit"
-          disabled={!text.trim() || status.state === 'sending'}
-          className="shrink-0 rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
-        >
-          {status.state === 'sending' ? 'Sending…' : 'Suggest'}
-        </button>
-      </div>
-      {status.state === 'sent' && <p className="mt-2 text-sm text-ink">{status.message}</p>}
-      {status.state === 'error' && <p className="mt-2 text-sm text-danger">{status.message}</p>}
-    </form>
+    <h3 className="flex items-center gap-2 text-sm font-medium text-ink">
+      <Icon {...ICON} size={18} />
+      {card || 'Other'}
+    </h3>
   );
 }
 
-// Pick the post categories you care about. The Cards page shows only these by default.
+// The shared list of skills & interests, grouped by card. Tapping one adds it.
+// Kept separate (groups in, picks out) so a search bar can filter `groups` later.
+function TagList({ groups, mine, pending, onPick }) {
+  return (
+    <div className="space-y-5">
+      {groups.map((group) => (
+        <section key={group.card || 'other'}>
+          <CardHeading card={group.card} />
+          <div className="mt-2 flex flex-wrap gap-2">
+            {group.tags.map((tag) => {
+              const on = mine.has(normalise(tag.label));
+              const busy = pending === tag.label;
+              return (
+                <button
+                  key={tag.label}
+                  type="button"
+                  onClick={() => onPick(tag.label)}
+                  disabled={on || Boolean(pending)}
+                  aria-pressed={on}
+                  className={
+                    on
+                      ? 'flex items-center gap-1.5 rounded-full border border-primary bg-soft px-3 py-1.5 text-sm font-medium text-on-soft'
+                      : 'flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-60'
+                  }
+                >
+                  {on ? (
+                    <Check {...ICON} size={16} />
+                  ) : busy ? (
+                    <Loader2 {...ICON} size={16} className="animate-spin" />
+                  ) : (
+                    <Plus {...ICON} size={16} />
+                  )}
+                  {tag.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// The user's skills & interests (tags). Cards page shows the cards these fall under.
 export default function Interests({ onDone, onUnauthorized }) {
-  const [saved, setSaved] = useState(null); // categories as stored on the server; null while loading
-  const [selected, setSelected] = useState([]);
-  const [query, setQuery] = useState('');
+  const [myTags, setMyTags] = useState(null); // [{ label, categories }]; null while loading
+  const [groups, setGroups] = useState(null); // shared list from GET /api/tags
   const [loadError, setLoadError] = useState('');
-  const [saveState, setSaveState] = useState({ state: 'idle', message: '' }); // idle | saving | saved | error
+  const [pending, setPending] = useState(''); // label being added from the list
+  const [listError, setListError] = useState('');
+  const [text, setText] = useState('');
+  const [status, setStatus] = useState({ state: 'idle', message: '' }); // idle | checking | added | error
+
+  const loadShared = () =>
+    axios.get('/api/tags', { headers: authHeaders() }).then((res) => setGroups(res.data));
 
   useEffect(() => {
     let cancelled = false;
-    axios
-      .get('/api/users/me', { headers: authHeaders() })
-      .then((res) => {
+    Promise.all([
+      axios.get('/api/tags/mine', { headers: authHeaders() }),
+      axios.get('/api/tags', { headers: authHeaders() }),
+    ])
+      .then(([mine, shared]) => {
         if (cancelled) return;
-        setSaved(res.data.categories || []);
-        setSelected(res.data.categories || []);
+        setMyTags(mine.data);
+        setGroups(shared.data);
       })
       .catch((err) => {
         if (cancelled) return;
         if (err.response?.status === 401) return onUnauthorized?.();
-        setLoadError('Could not load your interests. Refresh to try again.');
+        setLoadError('Could not load skills & interests. Refresh to try again.');
       });
     return () => {
       cancelled = true;
     };
   }, [onUnauthorized]);
 
-  const toggle = (name) => {
-    setSelected((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
-    setSaveState({ state: 'idle', message: '' });
+  const mine = new Set((myTags || []).map((t) => normalise(t.label)));
+
+  // POST a tag (picked or typed); returns the server's answer
+  const addTag = async (value) => {
+    const res = await axios.post('/api/tags/mine', { text: value }, { headers: authHeaders() });
+    setMyTags((prev) => [...prev, res.data.tag]);
+    if (res.data.isNew) loadShared().catch(() => {}); // it's on the shared list for everyone now
+    return res.data;
   };
 
-  const save = async () => {
-    setSaveState({ state: 'saving', message: '' });
+  const pick = async (label) => {
+    setPending(label);
+    setListError('');
     try {
-      const res = await axios.put('/api/users/me/categories', { categories: selected }, { headers: authHeaders() });
-      setSaved(res.data.categories);
-      setSelected(res.data.categories);
-      setSaveState({ state: 'saved', message: 'Interests saved.' });
+      await addTag(label);
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
-      setSaveState({ state: 'error', message: err.response?.data?.message || 'Could not save. Please try again.' });
+      setListError(err.response?.data?.message || `Could not add ${label}. Please try again.`);
+    } finally {
+      setPending('');
     }
   };
 
-  const unchanged = saved !== null && saved.length === selected.length && saved.every((c) => selected.includes(c));
-  const groups = CATEGORY_GROUPS.map((g) => ({ ...g, categories: g.categories.filter((c) => matches(c, query)) })).filter(
-    (g) => g.categories.length > 0
-  );
+  const submitTyped = async (e) => {
+    e.preventDefault();
+    const typed = text.trim();
+    if (!typed) return;
+    setStatus({ state: 'checking', message: '' });
+    try {
+      const { tag, merged } = await addTag(typed);
+      const where = tag.categories.length ? ` under ${tag.categories.join(', ')}` : '';
+      setText('');
+      setStatus({
+        state: 'added',
+        message: tag.categories.length
+          ? `Added${merged ? ' as' : ''} ${tag.label}${where}.`
+          : `Added ${tag.label}. It doesn't fit a card yet, so it's under Other.`,
+      });
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setStatus({ state: 'error', message: err.response?.data?.message || 'Could not add that. Please try again.' });
+    }
+  };
+
+  const remove = async (tag) => {
+    setMyTags((prev) => prev.filter((t) => t !== tag)); // show it gone; put it back if the server says no
+    try {
+      await axios.delete(`/api/tags/mine/${encodeURIComponent(tag.label)}`, { headers: authHeaders() });
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setMyTags((prev) => [...prev, tag]);
+      setListError(`Could not remove ${tag.label}. Please try again.`);
+    }
+  };
+
+  const loaded = myTags !== null && groups !== null;
 
   return (
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
-        <h1 className="text-ink">Interests</h1>
-        <p className="mt-1 text-muted">Pick what you&apos;re into. Your Cards page shows posts from these first.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-ink">Skills &amp; Interests</h1>
+            <p className="mt-1 text-muted">Add what you do and love. Your cards are picked from these.</p>
+          </div>
+          <button
+            type="button"
+            onClick={onDone}
+            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+          >
+            <LayoutGrid {...ICON} size={18} />
+            See my cards
+          </button>
+        </div>
 
         {loadError && <p className="mt-6 text-sm text-danger">{loadError}</p>}
-        {saved === null && !loadError && <p className="mt-6 text-base text-muted">Loading interests…</p>}
+        {!loaded && !loadError && <p className="mt-6 text-base text-muted">Loading skills &amp; interests…</p>}
 
-        {saved !== null && (
+        {loaded && (
           <>
-            <label htmlFor="interest-search" className="sr-only">
-              Search categories
-            </label>
-            <input
-              id="interest-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search, e.g. cricket, coding, ceramics"
-              className="mt-6 block w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-
-            <div className="mt-6 space-y-6 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-line">
-              {groups.length === 0 && <p className="text-muted">No categories match “{query}”. You can suggest it below.</p>}
-              {groups.map((group) => (
-                <section key={group.name}>
-                  <h2 className="text-h3 text-ink">{group.name}</h2>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {group.categories.map((cat) => {
-                      const on = selected.includes(cat.name);
-                      const Icon = cat.icon;
-                      return (
-                        <button
-                          key={cat.name}
-                          type="button"
-                          onClick={() => toggle(cat.name)}
-                          aria-pressed={on}
-                          title={cat.blurb}
-                          className={
-                            on
-                              ? 'flex items-center gap-2 rounded-full border border-primary bg-soft px-3 py-1.5 text-sm font-medium text-on-soft'
-                              : 'flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft'
-                          }
-                        >
-                          <Icon {...ICON} size={18} />
-                          {cat.name}
-                          {on && <Check {...ICON} size={18} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-              {saveState.state === 'saved' && <p className="text-sm text-ink">{saveState.message}</p>}
-              {saveState.state === 'error' && <p className="text-sm text-danger">{saveState.message}</p>}
-              <span className="text-xs text-muted">{selected.length} selected</span>
-              {saveState.state === 'saved' && (
-                <button
-                  type="button"
-                  onClick={onDone}
-                  className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-soft"
-                >
-                  See my cards
-                </button>
+            {/* My skills & interests */}
+            <section className="mt-6 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-line">
+              <h2 className="text-h3 text-ink">My skills &amp; interests</h2>
+              {myTags.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">None yet. Pick some from the list below.</p>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {myTags.map((t) => (
+                    <span
+                      key={t.label}
+                      className="flex items-center gap-1 rounded-full bg-soft py-1 pl-3 pr-1 text-sm font-medium text-on-soft"
+                    >
+                      {t.label}
+                      <button
+                        type="button"
+                        onClick={() => remove(t)}
+                        aria-label={`Remove ${t.label}`}
+                        className="rounded-full p-1 hover:bg-surface"
+                      >
+                        <X {...ICON} size={14} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
               )}
-              <button
-                type="button"
-                onClick={save}
-                disabled={unchanged || saveState.state === 'saving'}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saveState.state === 'saving' ? 'Saving…' : 'Save interests'}
-              </button>
-            </div>
+              {listError && <p className="mt-3 text-sm text-danger">{listError}</p>}
+            </section>
 
-            <SuggestCategory onUnauthorized={onUnauthorized} />
+            {/* Shared list */}
+            <section className="mt-6 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-line">
+              <h2 className="text-h3 text-ink">Pick from the list</h2>
+              <p className="mb-4 mt-1 text-xs text-muted">Tap a skill or interest to add it.</p>
+              <TagList groups={groups} mine={mine} pending={pending} onPick={pick} />
+            </section>
+
+            {/* Typed tags, checked by AI */}
+            <form onSubmit={submitTyped} className="mt-6 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-line">
+              <label htmlFor="add-tag" className="flex items-center gap-2 text-h3 text-ink">
+                <Sparkles {...ICON} size={20} />
+                Don&apos;t see yours? Add it
+              </label>
+              <p className="mt-1 text-xs text-muted">
+                Type any skill or interest. We check it and sort it under the right card.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <input
+                  id="add-tag"
+                  type="text"
+                  value={text}
+                  maxLength={40}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="e.g. Pottery"
+                  disabled={status.state === 'checking'}
+                  className="block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={!text.trim() || status.state === 'checking'}
+                  className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                >
+                  {status.state === 'checking' && <Loader2 {...ICON} size={16} className="animate-spin" />}
+                  {status.state === 'checking' ? 'Checking…' : 'Add'}
+                </button>
+              </div>
+              {status.message && (
+                <p className={`mt-2 text-sm ${status.state === 'error' ? 'text-danger' : 'text-ink'}`}>
+                  {status.message}
+                </p>
+              )}
+            </form>
           </>
         )}
       </div>

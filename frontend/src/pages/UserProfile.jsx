@@ -3,6 +3,7 @@ import axios from 'axios';
 import { authHeaders } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import Certifications from '../components/Certifications';
+import TagChips from '../components/TagChips';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { ICON } from '../components/icons';
 
@@ -62,6 +63,14 @@ export default function UserProfile({ userId, onBack, onUnauthorized }) {
               </div>
               {user.bio && (
                 <p className="mt-4 whitespace-pre-wrap text-ink">{user.bio}</p>
+              )}
+              {user.interests?.length > 0 && (
+                <div className="mt-6">
+                  <h2 className="text-sm font-medium text-ink">Skills &amp; Interests</h2>
+                  <div className="mt-2">
+                    <TagChips tags={user.interests} />
+                  </div>
+                </div>
               )}
               <Certifications
                 userId={userId}
