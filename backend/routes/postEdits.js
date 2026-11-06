@@ -17,7 +17,7 @@ const MAX_TEXT = 2000;
 const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
 const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const AUTHOR_FIELDS = 'name city state country lat lng';
+const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Same shape as the posts in routes/posts.js, so the frontend can treat them alike
 function toPost(post, viewer) {
@@ -37,6 +37,7 @@ function toPost(post, viewer) {
       city: a.city,
       state: a.state,
       country: a.country,
+      interests: a.interests || [], // skills & interests, so the feed search can match them
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },

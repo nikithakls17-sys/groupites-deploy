@@ -10,7 +10,7 @@ const { CATEGORIES, MODES } = Post;
 const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
 const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const AUTHOR_FIELDS = 'name city state country lat lng';
+const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Loads the viewer and checks they can use the requested distance filter.
 // Sends the error response itself and returns null when they can't.
@@ -52,6 +52,7 @@ function toPost(post, viewer) {
       city: a.city,
       state: a.state,
       country: a.country,
+      interests: a.interests || [], // skills & interests, so the feed search can match them
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },

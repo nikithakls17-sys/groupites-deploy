@@ -7,6 +7,8 @@ import { resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import PostActivity from '../components/PostActivity';
+import SearchBox from '../components/SearchBox';
+import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
@@ -264,6 +266,14 @@ function OwnerActions({ post, onEdit, onUpdated, onDeleted, onUnauthorized }) {
   );
 }
 
+// Everything a feed search looks through: the post's words, who wrote it, and their skills & interests
+const postSearchText = (post) =>
+  [post.text, post.author?.name, ...(post.author?.interests || [])].filter(Boolean).join(' ');
+
+// The author's skills & interests that contain one of the searched words, shown on the post
+const matchingTags = (post, words) =>
+  (post.author?.interests || []).filter((tag) => words.some((w) => tag.toLowerCase().includes(w)));
+
 function PostCard({
   post,
   onOpenProfile,
@@ -277,6 +287,7 @@ function PostCard({
   activity,
   onActivityChange,
   onUnauthorized,
+  tagHits = [],
 }) {
   const [editing, setEditing] = useState(false);
   const { author } = post;
@@ -349,6 +360,15 @@ function PostCard({
         )}
       </div>
       {likeError && <p className="mt-2 text-sm text-danger">{likeError}</p>}
+      {tagHits.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {tagHits.map((tag) => (
+            <span key={tag} className="rounded-full bg-soft px-2.5 py-0.5 text-xs font-medium text-on-soft">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
       {post.text && (
         <p className="mt-3 whitespace-pre-wrap text-ink">{post.text}</p>
       )}
@@ -403,6 +423,10 @@ export default function Feed({
   const meta = getFeedCategory(category);
   const CategoryIcon = meta?.icon || Star;
   const me = getCurrentUserId();
+
+  const [query, setQuery] = useState('');
+  const words = searchWords(query);
+  const shown = posts && words.length ? posts.filter((p) => matchesAll(words, postSearchText(p))) : posts;
 
   // Ids of users I've liked; null until loaded
   const [likedIds, setLikedIds] = useState(null);
@@ -539,6 +563,23 @@ export default function Feed({
           />
         </div>
 
+        <div className="mt-6">
+          <SearchBox
+            id="feed-search"
+            label={`Search ${category} posts`}
+            value={query}
+            onChange={setQuery}
+            placeholder="Search posts by keyword, person, or skill & interest"
+          />
+          {words.length > 0 && posts?.length > 0 && (
+            <p className="mt-2 text-xs text-muted">
+              {shown.length === 0
+                ? `No posts match "${query.trim()}".`
+                : `${shown.length} of ${posts.length} post${posts.length === 1 ? '' : 's'} match.`}
+            </p>
+          )}
+        </div>
+
         <div className="mt-6 space-y-4">
           {posts === null && <p className="text-muted">Loading posts…</p>}
           {loadError && <p className="text-sm text-danger">{loadError}</p>}
@@ -551,10 +592,11 @@ export default function Feed({
                 : 'No posts near you yet. Try a bigger distance, or be the first to post!'}
             </p>
           )}
-          {posts?.map((post) => (
+          {shown?.map((post) => (
             <PostCard
               key={post.id}
               post={post}
+              tagHits={words.length ? matchingTags(post, words) : []}
               onOpenProfile={onOpenProfile}
               onMessage={onMessage}
               isMine={post.author?.id === me}
