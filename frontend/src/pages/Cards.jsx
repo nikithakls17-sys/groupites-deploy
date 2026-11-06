@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Sparkles } from 'lucide-react';
+import { ChevronUp, Compass, Sparkles } from 'lucide-react';
 import { FEED_CATEGORIES } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
@@ -37,12 +37,13 @@ export function CardTile({ cat, count, distance, onOpen }) {
 const gridClass = 'mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3';
 
 // Category cards. "My Cards" are the cards the user's skills & interests fall under
-// (worked out by the backend); "Explore more cards" shows all the others.
+// (worked out by the backend); the "Explore more cards" button reveals all the others.
 // Each card shows how many posts it has within the chosen distance.
 export default function Cards({ distance, onDistanceChange, onEditInterests, onOpenCategory, onUnauthorized }) {
   const [counts, setCounts] = useState(null);
   const [locationError, setLocationError] = useState('');
   const [myCards, setMyCards] = useState(null); // card names; null until loaded
+  const [exploring, setExploring] = useState(false); // the other cards stay hidden until asked for
 
   useEffect(() => {
     let cancelled = false;
@@ -133,8 +134,23 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
 
             {others.length > 0 && (
               <section className="mt-12">
-                <h2 className="text-h3 text-ink">Explore more cards</h2>
-                <div className={gridClass}>{others.map(tile)}</div>
+                {exploring ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-h3 text-ink">Explore more cards</h2>
+                      <button type="button" onClick={() => setExploring(false)} className={buttonClass}>
+                        <ChevronUp {...ICON} size={18} />
+                        Hide
+                      </button>
+                    </div>
+                    <div className={gridClass}>{others.map(tile)}</div>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setExploring(true)} className={`${buttonClass} mx-auto`}>
+                    <Compass {...ICON} size={18} />
+                    Explore more cards ({others.length})
+                  </button>
+                )}
               </section>
             )}
           </>
