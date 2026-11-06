@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, CircleCheck, Globe, Heart, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Globe, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import LikeButton from '../components/LikeButton';
 import PostActivity from '../components/PostActivity';
 import SearchBox from '../components/SearchBox';
 import { matchesAll, searchWords } from '../utils/search';
@@ -168,26 +169,6 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
         </div>
       </div>
     </form>
-  );
-}
-
-// liked: true/false, or null while my likes are still loading (button disabled)
-function LikeButton({ liked, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={liked === null}
-      aria-pressed={Boolean(liked)}
-      className={
-        liked
-          ? 'flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover'
-          : 'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50'
-      }
-    >
-      <Heart {...ICON} fill={liked ? 'currentColor' : 'none'} />
-      {liked ? 'Liked' : 'Like'}
-    </button>
   );
 }
 

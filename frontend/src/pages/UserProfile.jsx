@@ -1,17 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { authHeaders } from '../utils/auth';
+import { authHeaders, getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import Certifications from '../components/Certifications';
+import LikeButton from '../components/LikeButton';
 import TagChips from '../components/TagChips';
-import { ArrowLeft, MapPin } from 'lucide-react';
+import { ArrowLeft, MapPin, MessageCircle } from 'lucide-react';
 import { ICON } from '../components/icons';
 
-// Read-only view of another member's profile, opened from a feed post.
-// App.jsx renders it with key={userId}, so state starts fresh per user.
-export default function UserProfile({ userId, onBack, onUnauthorized }) {
+// View of another member's profile, opened from a feed post or a search result,
+// with Message and Like buttons. App.jsx renders it with key={userId}, so state starts fresh per user.
+export default function UserProfile({ userId, onBack, backLabel = 'Back to feed', onMessage, onUnauthorized }) {
   const [user, setUser] = useState(null);
   const [error, setError] = useState('');
+  const isMe = userId === getCurrentUserId();
+  const [liked, setLiked] = useState(null); // null until my likes load
+  const [likeError, setLikeError] = useState('');
+  const likeBusy = useRef(false);
+
+  // Whether I've already liked them, so the button starts in the right state
+  useEffect(() => {
+    if (isMe) return;
+    let cancelled = false;
+    axios
+      .get('/api/likes', { headers: authHeaders() })
+      .then((res) => {
+        if (!cancelled) setLiked(res.data.includes(userId));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        setLikeError('Could not load your likes.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, isMe, onUnauthorized]);
+
+  const toggleLike = async () => {
+    if (likeBusy.current) return; // ignore double clicks until the server answers
+    likeBusy.current = true;
+    const wasLiked = liked;
+    setLiked(!wasLiked); // show it straight away, undo if the server says no
+    setLikeError('');
+    try {
+      if (wasLiked) await axios.delete(`/api/likes/${userId}`, { headers: authHeaders() });
+      else await axios.post(`/api/likes/${userId}`, null, { headers: authHeaders() });
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setLiked(wasLiked);
+      setLikeError(err.response?.data?.message || 'Could not update your like. Please try again.');
+    } finally {
+      likeBusy.current = false;
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +83,7 @@ export default function UserProfile({ userId, onBack, onUnauthorized }) {
           className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"
         >
           <ArrowLeft {...ICON} size={18} />
-          Back to feed
+          {backLabel}
         </button>
 
         <div className="mt-4 rounded-2xl bg-surface p-8 shadow-sm ring-1 ring-line">
@@ -61,6 +103,20 @@ export default function UserProfile({ userId, onBack, onUnauthorized }) {
                   )}
                 </div>
               </div>
+              {!isMe && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onMessage?.({ id: userId, name: user.name })}
+                    className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover"
+                  >
+                    <MessageCircle {...ICON} />
+                    Message
+                  </button>
+                  <LikeButton liked={liked} onClick={toggleLike} />
+                </div>
+              )}
+              {likeError && <p className="mt-2 text-sm text-danger">{likeError}</p>}
               {user.bio && (
                 <p className="mt-4 whitespace-pre-wrap text-ink">{user.bio}</p>
               )}

@@ -147,6 +147,10 @@ function App() {
             key={viewedUserId}
             userId={viewedUserId}
             onBack={() => setPage('feed')}
+            onMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
             onUnauthorized={handleUnauthorized}
           />
         );
