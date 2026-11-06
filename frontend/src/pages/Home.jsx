@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { ArrowRight, LayoutGrid, MapPin, MessageCircle, Sparkles } from 'lucide-react';
-import { FEED_CATEGORIES } from '../data/taxonomy';
+import { LayoutGrid, MapPin, MessageCircle, Plus, Sparkles, Star } from 'lucide-react';
+import { FEED_CATEGORIES, getFeedCategory } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
+import { timeAgo } from '../utils/time';
 import Avatar from '../components/Avatar';
-import { CardTile } from './Cards';
 import { ICON } from '../components/icons';
 
-const MAX_HOME_CARDS = 6; // the rest are on the Cards page
+// Lazy-loaded: the map library is only downloaded for logged-in people who reach this page
+const NearbyMap = lazy(() => import('../components/NearbyMap'));
 
 const STEPS = [
   {
@@ -96,30 +97,171 @@ function Landing({ onSignUp, onLogin }) {
   );
 }
 
-// Logged in: a greeting with shortcuts, then the user's own cards
-function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenCategory, onUnauthorized }) {
-  const [me, setMe] = useState(null); // null until loaded; {} if it couldn't load
-  const [myCards, setMyCards] = useState(null); // card names; null until loaded
-  const [cardsError, setCardsError] = useState('');
-  const [counts, setCounts] = useState(null);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// My own posts, open and closed, newest first, a few at a time (backend/routes/myPosts.js).
+// Each one opens in its card's feed.
+function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
+  const [posts, setPosts] = useState(null); // null until loaded
+  const [nextCursor, setNextCursor] = useState(null); // where "Show more" carries on from
+  const [activity, setActivity] = useState({}); // reaction and comment counts by post id
+  const [error, setError] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  // The counts are extra: if they fail, the posts still show without them
+  const loadActivity = useCallback((page, isCancelled = () => false) => {
+    if (page.length === 0) return;
+    axios
+      .get('/api/posts/activity', { params: { ids: page.map((p) => p.id).join(',') }, headers: authHeaders() })
+      .then((res) => {
+        if (!isCancelled()) setActivity((prev) => ({ ...prev, ...res.data }));
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    const options = { headers: authHeaders() };
-    Promise.allSettled([
-      axios.get('/api/users/me', options),
-      axios.get('/api/tags/my-cards', options),
-      axios.get('/api/posts/categories', options), // every distance, unlike the Cards page filter
-    ]).then(([meRes, cardsRes, countsRes]) => {
-      if (cancelled) return;
-      const failed = [meRes, cardsRes, countsRes].filter((r) => r.status === 'rejected');
-      if (failed.some((r) => r.reason.response?.status === 401)) return onUnauthorized?.();
+    axios
+      .get('/api/posts/mine', { headers: authHeaders() })
+      .then((res) => {
+        if (cancelled) return;
+        setPosts(res.data.posts);
+        setNextCursor(res.data.nextCursor);
+        loadActivity(res.data.posts, () => cancelled);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        setError('Could not load your posts. Refresh to try again.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onUnauthorized, loadActivity]);
 
-      setMe(meRes.status === 'fulfilled' ? meRes.value.data : {}); // the greeting works without a name
-      if (cardsRes.status === 'fulfilled') setMyCards(cardsRes.value.data.cards);
-      else setCardsError('Could not load your cards. Refresh to try again.');
-      if (countsRes.status === 'fulfilled') setCounts(countsRes.value.data); // tiles still show without counts
-    });
+  const showMore = async () => {
+    if (loadingMore || !nextCursor) return;
+    setLoadingMore(true);
+    setError('');
+    try {
+      const res = await axios.get('/api/posts/mine', { params: { cursor: nextCursor }, headers: authHeaders() });
+      setPosts((prev) => [...prev, ...res.data.posts.filter((p) => !prev.some((shown) => shown.id === p.id))]);
+      setNextCursor(res.data.nextCursor);
+      loadActivity(res.data.posts);
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setError('Could not load more of your posts. Please try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  return (
+    <section className="mt-10">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-h3 text-ink">My Posts</h2>
+        <button
+          type="button"
+          onClick={onOpenCards}
+          className="flex items-center gap-1 text-sm font-medium text-link hover:text-link-hover"
+        >
+          <Plus {...ICON} size={16} />
+          New post
+        </button>
+      </div>
+
+      {posts === null && !error && <p className="mt-4 text-base text-muted">Loading your posts…</p>}
+
+      {posts?.length === 0 && (
+        <div className="mt-4 rounded-2xl bg-surface p-8 text-center shadow-sm ring-1 ring-line">
+          <p className="font-medium text-ink">You haven't posted anything yet</p>
+          <p className="mt-1 text-muted">Pick a card to share what you're working on or find people to join you.</p>
+          <button
+            type="button"
+            onClick={onOpenCards}
+            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+          >
+            Browse cards
+          </button>
+        </div>
+      )}
+
+      {posts?.length > 0 && (
+        <ul className="mt-4 space-y-3">
+          {posts.map((post) => {
+            const CardIcon = getFeedCategory(post.category)?.icon || Star;
+            const counts = activity[post.id];
+            const reactions = counts ? Object.values(counts.reactions).reduce((sum, n) => sum + n, 0) : 0;
+            return (
+              <li key={post.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenPost(post)}
+                  className="flex w-full items-start gap-4 rounded-2xl bg-surface p-4 text-left shadow-sm ring-1 ring-line hover:ring-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {post.picture ? (
+                    <img src={post.picture} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                  ) : (
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-soft text-primary">
+                      <CardIcon {...ICON} />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+                      <span className="font-medium text-ink">{post.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{post.mode === 'online' ? 'Online' : 'In Person'}</span>
+                      {post.closed && (
+                        <span className="whitespace-nowrap rounded-full bg-soft px-2 py-0.5 font-medium text-on-soft">Closed</span>
+                      )}
+                    </span>
+                    <span className="mt-1 line-clamp-2 break-words text-ink">{post.snippet || 'Shared a picture'}</span>
+                    <span className="mt-1 block text-xs text-muted">
+                      {timeAgo(post.createdAt)}
+                      {reactions > 0 && ` · ${plural(reactions, 'reaction')}`}
+                      {counts?.comments > 0 && ` · ${plural(counts.comments, 'comment')}`}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {error && <p className="mt-4 text-sm text-danger">{error}</p>}
+      {posts?.length > 0 && nextCursor && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={showMore}
+            disabled={loadingMore}
+            className="rounded-lg border border-line bg-surface px-5 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
+          >
+            {loadingMore ? 'Loading…' : 'Show more'}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Logged in: a greeting with shortcuts, my posts, then a map of posts nearby
+function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenPost, onEditProfile, onUnauthorized }) {
+  const [me, setMe] = useState(null); // null until loaded; {} if it couldn't load
+
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get('/api/users/me', { headers: authHeaders() })
+      .then((res) => {
+        if (!cancelled) setMe(res.data);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        setMe({}); // the greeting works without a name
+      });
     return () => {
       cancelled = true;
     };
@@ -127,7 +269,6 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenCategor
 
   const firstName = me?.name?.trim().split(/\s+/)[0];
   const place = me ? [me.city, me.state].filter(Boolean).join(', ') : '';
-  const mine = FEED_CATEGORIES.filter((c) => myCards?.includes(c.name));
 
   return (
     <>
@@ -166,49 +307,13 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenCategor
         </div>
       </section>
 
+      <MyPosts onOpenCards={onOpenCards} onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />
+
       <section className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-h3 text-ink">My Cards</h2>
-          <button
-            type="button"
-            onClick={onOpenCards}
-            className="flex items-center gap-1 text-sm font-medium text-link hover:text-link-hover"
-          >
-            See all cards
-            <ArrowRight {...ICON} size={16} />
-          </button>
-        </div>
-
-        {cardsError && <p className="mt-4 text-sm text-danger">{cardsError}</p>}
-        {myCards === null && !cardsError && <p className="mt-4 text-base text-muted">Loading cards…</p>}
-
-        {myCards !== null && mine.length === 0 && (
-          <div className="mt-4 rounded-2xl bg-surface p-8 text-center shadow-sm ring-1 ring-line">
-            <p className="font-medium text-ink">Add some skills or interests to see your cards</p>
-            <button
-              type="button"
-              onClick={onOpenInterests}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
-            >
-              Add skills &amp; interests
-            </button>
-          </div>
-        )}
-
-        {mine.length > 0 && (
-          <>
-            <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {mine.slice(0, MAX_HOME_CARDS).map((cat) => (
-                <CardTile key={cat.name} cat={cat} count={counts?.[cat.name]} distance="any" onOpen={onOpenCategory} />
-              ))}
-            </div>
-            {mine.length > MAX_HOME_CARDS && (
-              <p className="mt-3 text-xs text-muted">
-                Showing {MAX_HOME_CARDS} of your {mine.length} cards. See all of them on the Cards page.
-              </p>
-            )}
-          </>
-        )}
+        <h2 className="text-h3 text-ink">Happening near you</h2>
+        <Suspense fallback={<p className="mt-4 text-base text-muted">Loading the map…</p>}>
+          <NearbyMap onOpenPost={onOpenPost} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
+        </Suspense>
       </section>
     </>
   );

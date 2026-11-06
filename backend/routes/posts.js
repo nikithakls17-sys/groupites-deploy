@@ -1,5 +1,4 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const CategoryCount = require('../models/CategoryCount');
@@ -8,6 +7,7 @@ const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
+const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -99,15 +99,6 @@ function matchesSearch(post, words) {
   return words.every((w) => text.includes(w));
 }
 
-// Where the next page starts: the last post's time and id. Posts added or deleted
-// in the meantime can't shift the pages, as they could with "skip the first 10".
-const toCursor = (post) => `${post.createdAt.toISOString()}_${post._id}`;
-function parseCursor(value) {
-  const [time, id] = String(value).split('_');
-  const date = new Date(time);
-  return mongoose.isValidObjectId(id) && !Number.isNaN(date.getTime()) ? { date, id } : null;
-}
-
 // GET /api/posts?category=Tech&distance=city|10|20|...&q=...&cursor=... -> { posts, nextCursor }
 // Newest first, PAGE_SIZE at a time, only posts matching q when it's given. nextCursor is null
 // when there are no more.
@@ -121,10 +112,7 @@ router.get('/', auth, async (req, res) => {
     if (req.query.cursor !== undefined) {
       const cursor = parseCursor(req.query.cursor);
       if (!cursor) return res.status(400).json({ message: 'Invalid cursor' });
-      query.$or = [
-        { createdAt: { $lt: cursor.date } },
-        { createdAt: cursor.date, _id: { $lt: cursor.id } },
-      ];
+      Object.assign(query, olderThan(cursor));
     }
     const ctx = await loadViewer(req, res);
     if (!ctx) return;

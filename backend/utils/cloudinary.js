@@ -80,4 +80,11 @@ async function storeImages(dataUrls) {
   return uploaded;
 }
 
-module.exports = { storeImages, deleteImages, isConfigured };
+// A small thumbnail of a post's first Cloudinary picture, for lists and pop-ups.
+// Pictures stored in MongoDB (older posts, no keys) are skipped: they're too big to send.
+function thumbnailOf(images = []) {
+  const first = images.find((img) => typeof img === 'string' && img.startsWith('https://res.cloudinary.com/'));
+  return first ? first.replace('/image/upload/', '/image/upload/c_fill,w_96,h_96,q_auto,f_auto/') : null;
+}
+
+module.exports = { storeImages, deleteImages, isConfigured, thumbnailOf };

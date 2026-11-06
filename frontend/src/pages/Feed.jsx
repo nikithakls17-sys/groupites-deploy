@@ -399,6 +399,7 @@ export default function Feed({
   onMessage,
   onUnauthorized,
   focusPostId = null, // opened from a search result: scroll to this post and outline it
+  backLabel, // what the Back link says when not the default
 }) {
   const [query, setQuery] = useState('');
   const words = searchWords(query);
@@ -602,7 +603,7 @@ export default function Feed({
         <div className="mx-auto max-w-2xl">
           <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
             <ArrowLeft {...ICON} size={18} />
-            {focusPostId ? 'Back to search' : 'All cards'}
+            {backLabel || (focusPostId ? 'Back to search' : 'All cards')}
           </button>
           <h1 className="mt-3 flex items-center gap-3 text-ink">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-primary">
