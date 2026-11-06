@@ -10,7 +10,6 @@ import Interests from './pages/Interests';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
-import ChatTest from './pages/ChatTest';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
@@ -41,13 +40,8 @@ const PAGE_PATHS = {
 const pageFromPath = (path) =>
   Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
 
-// TEMPORARY test route: /chat/:userId opens ChatWindow directly (remove once Raja's Messages page is in)
-const chatPathMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
-const initialChatUserId = chatPathMatch ? decodeURIComponent(chatPathMatch[1]) : null;
-
 function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
-  const [chatTestUserId, setChatTestUserId] = useState(initialChatUserId);
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
@@ -78,10 +72,9 @@ function App() {
 
   // Keep the address bar in step with the page, and let Back/Forward change pages
   useEffect(() => {
-    if (chatTestUserId) return;
     const path = PAGE_PATHS[page] || '/';
     if (window.location.pathname !== path) window.history.pushState(null, '', path);
-  }, [page, chatTestUserId]);
+  }, [page]);
 
   useEffect(() => {
     const onPopState = () => setPage(pageFromPath(window.location.pathname));
@@ -111,8 +104,6 @@ function App() {
   }, []);
 
   const renderPage = () => {
-    if (chatTestUserId) return <ChatTest userId={chatTestUserId} onUnauthorized={handleUnauthorized} />;
-
     // Logged out: protected pages fall back to the login page
     const current = !isLoggedIn && PROTECTED_PAGES.includes(page) ? 'login' : page;
     switch (current) {
@@ -202,11 +193,6 @@ function App() {
       <SideNav
         page={page}
         setPage={(next) => {
-          // Leaving the temporary /chat/:userId view: drop it so the nav works again
-          if (chatTestUserId) {
-            setChatTestUserId(null);
-            window.history.pushState(null, '', '/');
-          }
           setChatUser(null); // the Messages link opens the conversation list, not the last chat
           setPage(next);
         }}
