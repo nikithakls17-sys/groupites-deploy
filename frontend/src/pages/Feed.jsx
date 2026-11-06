@@ -269,6 +269,7 @@ function PostCard({
   onActivityChange,
   onUnauthorized,
   tagHits = [],
+  focused = false,
 }) {
   const [editing, setEditing] = useState(false);
   const { author } = post;
@@ -298,7 +299,10 @@ function PostCard({
   }
 
   return (
-    <article className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
+    <article
+      id={`post-${post.id}`}
+      className={`scroll-mt-24 rounded-2xl bg-surface p-5 shadow-sm ${focused ? 'ring-2 ring-primary' : 'ring-1 ring-line'}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           {author ? (
@@ -393,6 +397,7 @@ export default function Feed({
   onOpenProfile,
   onMessage,
   onUnauthorized,
+  focusPostId = null, // opened from a search result: scroll to this post and outline it
 }) {
   // Result of the last fetch, tagged with the category/distance it was for,
   // so a stale result reads as "loading" without resetting state in the effect
@@ -408,6 +413,12 @@ export default function Feed({
   const [query, setQuery] = useState('');
   const words = searchWords(query);
   const shown = posts && words.length ? posts.filter((p) => matchesAll(words, postSearchText(p))) : posts;
+
+  // Once the posts are in, bring the one picked in search into view
+  const focusFound = Boolean(focusPostId && posts?.some((p) => p.id === focusPostId));
+  useEffect(() => {
+    if (focusFound) document.getElementById(`post-${focusPostId}`)?.scrollIntoView({ block: 'start' });
+  }, [focusFound, focusPostId]);
 
   // Ids of users I've liked; null until loaded
   const [likedIds, setLikedIds] = useState(null);
@@ -517,7 +528,7 @@ export default function Feed({
         <div className="mx-auto max-w-2xl">
           <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
             <ArrowLeft {...ICON} size={18} />
-            All cards
+            {focusPostId ? 'Back to search' : 'All cards'}
           </button>
           <h1 className="mt-3 flex items-center gap-3 text-ink">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-primary">
@@ -581,6 +592,7 @@ export default function Feed({
               onOpenProfile={onOpenProfile}
               onMessage={onMessage}
               isMine={post.author?.id === me}
+              focused={post.id === focusPostId}
               liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
               likeError={likeError?.postId === post.id ? likeError.message : ''}
               onToggleLike={toggleLike}

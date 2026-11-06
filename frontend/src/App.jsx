@@ -6,6 +6,7 @@ import Cards from './pages/Cards';
 import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
+import Find from './pages/Find';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
@@ -19,7 +20,7 @@ import { applyTheme, getStoredTheme } from './utils/theme';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -31,6 +32,7 @@ const PAGE_PATHS = {
   feed: '/cards',
   user: '/cards',
   messages: '/messages',
+  find: '/find',
   profile: '/profile',
   interests: '/interests',
   settings: '/settings',
@@ -42,6 +44,9 @@ function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
+  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find
+  const [findQuery, setFindQuery] = useState(''); // kept here so Back from a result keeps the search
+  const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -114,6 +119,7 @@ function App() {
             onEditInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
+              setFocusPostId(null);
               setPage('feed');
             }}
             onUnauthorized={handleUnauthorized}
@@ -126,9 +132,11 @@ function App() {
             category={feedCategory}
             distance={distance}
             onDistanceChange={setDistance}
-            onBack={() => setPage('cards')}
+            focusPostId={focusPostId}
+            onBack={() => setPage(focusPostId ? 'find' : 'cards')}
             onOpenProfile={(userId) => {
               setViewedUserId(userId);
+              setProfileFrom('feed');
               setPage('user');
             }}
             onMessage={(user) => {
@@ -144,10 +152,30 @@ function App() {
           <UserProfile
             key={viewedUserId}
             userId={viewedUserId}
-            onBack={() => setPage('feed')}
+            onBack={() => setPage(profileFrom)}
+            backLabel={profileFrom === 'find' ? 'Back to search' : 'Back to feed'}
             onMessage={(user) => {
               setChatUser(user);
               setPage('messages');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'find':
+        return (
+          <Find
+            query={findQuery}
+            onQueryChange={setFindQuery}
+            onOpenPerson={(userId) => {
+              setViewedUserId(userId);
+              setProfileFrom('find');
+              setPage('user');
+            }}
+            onOpenPost={(post) => {
+              setFeedCategory(post.category);
+              setFocusPostId(post.id);
+              setDistance('any'); // a distance filter could hide the post
+              setPage('feed');
             }}
             onUnauthorized={handleUnauthorized}
           />
@@ -202,6 +230,7 @@ function App() {
             onOpenInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
+              setFocusPostId(null);
               setPage('feed');
             }}
             onUnauthorized={handleUnauthorized}

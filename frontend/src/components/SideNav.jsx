@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { House, LayoutGrid, LogIn, LogOut, Menu, MessageCircle, Settings, Sparkles, User } from 'lucide-react';
+import { House, LayoutGrid, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
 function NavLink({ label, icon: Icon, active, onClick }) {
@@ -36,6 +36,7 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
         <NavLink label="Home" icon={House} active={page === 'home'} onClick={() => go('home')} />
         {isLoggedIn ? (
           <>
+            <NavLink label="Find" icon={Search} active={page === 'find'} onClick={() => go('find')} />
             <NavLink
               label="Cards"
               icon={LayoutGrid}
@@ -77,14 +78,26 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
       {/* Mobile top bar: stays at the top while the page scrolls under it */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-sidebar px-4 py-3 sm:hidden">
         <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
-          className="rounded-lg p-2 text-on-sidebar hover:bg-sidebar-hover"
-        >
-          <Menu {...ICON} />
-        </button>
+        <div className="flex items-center gap-1">
+          {isLoggedIn && (
+            <button
+              type="button"
+              onClick={() => go('find')}
+              aria-label="Find posts and people"
+              className="rounded-lg p-2 text-on-sidebar hover:bg-sidebar-hover"
+            >
+              <Search {...ICON} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            className="rounded-lg p-2 text-on-sidebar hover:bg-sidebar-hover"
+          >
+            <Menu {...ICON} />
+          </button>
+        </div>
       </div>
 
       {/* Mobile drawer */}
