@@ -5,6 +5,7 @@ const Interest = require('../models/Interest');
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds } = require('../utils/blocks');
+const { roomOf } = require('../utils/groupChat');
 
 // "Interested" on posts. Mounted on /api/posts BEFORE routes/postEdits.js,
 // so GET /interested here isn't read as GET /:id there.
@@ -83,6 +84,8 @@ router.put('/:id/interested', auth, requireSetup, async (req, res) => {
     } catch (err) {
       if (err.code !== 11000) throw err; // two clicks at once: it was already saved
     }
+    // Into the post's group chat, on every device I'm signed in on
+    req.app.get('io')?.in(`user:${req.user.id}`).socketsJoin(roomOf(post._id));
     res.json(await stateFor(post._id, req.user.id));
   } catch (err) {
     console.error(err);
@@ -96,6 +99,8 @@ router.delete('/:id/interested', auth, async (req, res) => {
     const post = await findPost(req, res);
     if (!post) return;
     await Interest.deleteOne({ post: post._id, user: req.user.id });
+    // Out of the post's group chat
+    req.app.get('io')?.in(`user:${req.user.id}`).socketsLeave(roomOf(post._id));
     res.json(await stateFor(post._id, req.user.id));
   } catch (err) {
     console.error(err);
