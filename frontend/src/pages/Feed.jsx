@@ -313,7 +313,7 @@ function PostCard({
             <button
               type="button"
               onClick={() => onOpenProfile(author.id)}
-              className="font-medium text-ink hover:text-link hover:underline"
+              className="text-left font-medium text-ink hover:text-link hover:underline"
             >
               {author.name || 'Unnamed user'}
             </button>
@@ -322,12 +322,12 @@ function PostCard({
           )}
           <p className="text-xs text-muted">{details.join(' · ')}</p>
           <div className="mt-1 flex flex-wrap gap-1">
-            <span className="flex items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
+            <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
               <ModeIcon {...ICON} size={14} />
               {modeLabel}
             </span>
             {post.closed && (
-              <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
+              <span className="whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
                 Closed
               </span>
             )}
