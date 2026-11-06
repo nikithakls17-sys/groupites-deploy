@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Certification = require('../models/Certification');
+const User = require('../models/User');
 const auth = require('../middleware/auth');
 
 // Optional certifications on a profile. Any logged-in user can read them;
@@ -19,6 +20,7 @@ const toCertification = (c) => ({
   issuer: c.issuer,
   date: c.date,
   link: c.link,
+  skill: c.skill || '', // older certifications may not be linked yet
 });
 
 // True for a real calendar date written as YYYY-MM-DD
@@ -40,8 +42,11 @@ function toWebLink(value) {
   }
 }
 
-// Checks the form fields. Returns { fields } or { error }.
-function readFields(body) {
+// The user's own tag matching `value` (any capitalisation), written the way they saved it
+const matchSkill = (value, skills) => skills.find((s) => s.toLowerCase() === value.toLowerCase()) || null;
+
+// Checks the form fields against the user's skills & interests. Returns { fields } or { error }.
+function readFields(body, skills) {
   const name = clean(body.name);
   const issuer = clean(body.issuer);
   const date = clean(body.date);
@@ -54,11 +59,15 @@ function readFields(body) {
   }
   if (date && !isRealDate(date)) return { error: 'Enter a valid date' };
 
+  if (skills.length === 0) return { error: 'Add a skill on your Skills & Interests page first' };
+  const skill = matchSkill(clean(body.skill), skills);
+  if (!skill) return { error: 'Pick which of your skills this certification is for' };
+
   const link = rawLink ? toWebLink(rawLink) : '';
   if (link === null) return { error: 'The link must be a web address starting with http:// or https://' };
   if (link.length > MAX_LINK) return { error: `Links can be at most ${MAX_LINK} characters` };
 
-  return { fields: { name, issuer, date, link } };
+  return { fields: { name, issuer, date, link, skill } };
 }
 
 // Loads the certification and checks the logged-in user owns it.
@@ -96,10 +105,13 @@ router.get('/user/:userId', auth, async (req, res) => {
   }
 });
 
-// POST /api/certifications  { name, issuer, date?, link? }
+// The logged-in user's skills & interests, which certifications link to
+const mySkills = async (userId) => (await User.findById(userId).select('interests').lean())?.interests || [];
+
+// POST /api/certifications  { name, issuer, skill, date?, link? }
 router.post('/', auth, async (req, res) => {
   try {
-    const { fields, error } = readFields(req.body);
+    const { fields, error } = readFields(req.body, await mySkills(req.user.id));
     if (error) return res.status(400).json({ message: error });
 
     const count = await Certification.countDocuments({ user: req.user.id });
@@ -115,13 +127,13 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
-// PUT /api/certifications/:id  { name, issuer, date?, link? } -> replaces all four fields
+// PUT /api/certifications/:id  { name, issuer, skill, date?, link? } -> replaces all the fields
 router.put('/:id', auth, async (req, res) => {
   try {
     const certification = await loadOwnCertification(req, res);
     if (!certification) return;
 
-    const { fields, error } = readFields(req.body);
+    const { fields, error } = readFields(req.body, await mySkills(req.user.id));
     if (error) return res.status(400).json({ message: error });
 
     certification.set(fields);

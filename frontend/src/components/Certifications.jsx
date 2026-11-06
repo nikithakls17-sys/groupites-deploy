@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
-import { Award, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Award, BadgeCheck, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { authHeaders } from '../utils/auth';
 import { ICON } from './icons';
 
@@ -22,8 +22,9 @@ function formatDate(date) {
 // Same order as the API: newest first, undated last
 const newestFirst = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date));
 
-// Adds a certification, or edits one when `certification` is passed
-function CertificationForm({ certification, onSaved, onCancel, onUnauthorized }) {
+// Adds a certification, or edits one when `certification` is passed.
+// `skills` are my skills & interests; the certification is linked to one of them.
+function CertificationForm({ certification, skills, onSaved, onCancel, onUnauthorized }) {
   const [serverError, setServerError] = useState('');
   const {
     register,
@@ -35,6 +36,7 @@ function CertificationForm({ certification, onSaved, onCancel, onUnauthorized })
       issuer: certification?.issuer || '',
       date: certification?.date || '',
       link: certification?.link || '',
+      skill: skills.includes(certification?.skill) ? certification.skill : '',
     },
   });
 
@@ -86,6 +88,24 @@ function CertificationForm({ certification, onSaved, onCancel, onUnauthorized })
         />
         {errors.issuer && <p className="mt-1 text-sm text-danger">{errors.issuer.message}</p>}
       </div>
+      <div>
+        <label htmlFor="cert-skill" className="block text-sm font-medium text-ink">
+          Skill it shows
+        </label>
+        <select
+          id="cert-skill"
+          className={INPUT}
+          {...register('skill', { validate: (v) => Boolean(v) || 'Pick the skill this certification is for' })}
+        >
+          <option value="">Choose one of your skills…</option>
+          {skills.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        {errors.skill && <p className="mt-1 text-sm text-danger">{errors.skill.message}</p>}
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="cert-date" className="block text-sm font-medium text-ink">
@@ -121,8 +141,16 @@ function CertificationForm({ certification, onSaved, onCancel, onUnauthorized })
 }
 
 // A user's certifications: read-only on someone else's profile (hidden when they
-// have none), with add / edit / delete on your own Profile page.
-export default function Certifications({ userId, editable = false, className = '', onUnauthorized }) {
+// have none), with add / edit / delete on your own Profile page. Each one is linked to
+// a skill; `skills` (my skills & interests) fills that choice when editable.
+export default function Certifications({
+  userId,
+  editable = false,
+  skills = [],
+  onEditSkills,
+  className = '',
+  onUnauthorized,
+}) {
   const [certifications, setCertifications] = useState(null); // null until loaded
   const [loadError, setLoadError] = useState('');
   const [openForm, setOpenForm] = useState(null); // 'new', the id being edited, or null
@@ -197,9 +225,29 @@ export default function Certifications({ userId, editable = false, className = '
       {loadError && <p className="mt-3 text-sm text-danger">{loadError}</p>}
       {editable && !certifications && !loadError && <p className="mt-3 text-base text-muted">Loading…</p>}
 
-      {openForm === 'new' && (
+      {openForm === 'new' && skills.length === 0 && (
+        <div className="mt-4 rounded-xl bg-page p-4 text-sm text-ink ring-1 ring-line">
+          <p>Each certification is linked to one of your skills. Add a skill first.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => setOpenForm(null)} className={ACTION_BUTTON}>
+              Cancel
+            </button>
+            {onEditSkills && (
+              <button type="button" onClick={onEditSkills} className={PRIMARY_BUTTON}>
+                Add skills &amp; interests
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {openForm === 'new' && skills.length > 0 && (
         <div className="mt-4">
-          <CertificationForm onSaved={saved} onCancel={() => setOpenForm(null)} onUnauthorized={onUnauthorized} />
+          <CertificationForm
+            skills={skills}
+            onSaved={saved}
+            onCancel={() => setOpenForm(null)}
+            onUnauthorized={onUnauthorized}
+          />
         </div>
       )}
 
@@ -216,6 +264,7 @@ export default function Certifications({ userId, editable = false, className = '
               <li key={c.id}>
                 <CertificationForm
                   certification={c}
+                  skills={skills}
                   onSaved={saved}
                   onCancel={() => setOpenForm(null)}
                   onUnauthorized={onUnauthorized}
@@ -232,6 +281,15 @@ export default function Certifications({ userId, editable = false, className = '
                     <p className="break-words text-sm text-muted">
                       {[c.issuer, formatDate(c.date)].filter(Boolean).join(' · ')}
                     </p>
+                    {c.skill && (
+                      <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-soft px-2.5 py-0.5 text-xs font-medium text-on-soft">
+                        <BadgeCheck {...ICON} size={14} />
+                        {c.skill}
+                      </p>
+                    )}
+                    {editable && !c.skill && (
+                      <p className="mt-1 text-xs text-muted">Not linked to a skill yet. Edit it to pick one.</p>
+                    )}
                     {c.link && (
                       <a
                         href={c.link}

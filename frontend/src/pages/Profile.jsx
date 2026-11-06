@@ -668,6 +668,8 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
         <Certifications
           userId={getCurrentUserId()}
           editable
+          skills={interests}
+          onEditSkills={onEditInterests}
           onUnauthorized={onUnauthorized}
           className="mt-6 rounded-2xl bg-surface px-6 py-8 shadow-sm ring-1 ring-line sm:px-10"
         />
