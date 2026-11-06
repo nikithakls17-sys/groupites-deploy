@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import axios from 'axios';
-import { Country, State, City } from 'country-state-city';
+import { getCities, getCountries, getStates } from '../utils/places';
 import { locateMe } from '../utils/geolocation';
 import { resizeImage } from '../utils/images';
 import { getCurrentUserId } from '../utils/auth';
@@ -13,6 +13,13 @@ import { ICON } from '../components/icons';
 
 const ADD_NEW = '__add_new__';
 const customCode = (name) => `CUSTOM:${name.toUpperCase().replace(/\s+/g, '-')}`;
+const isCustom = (code) => code.startsWith('CUSTOM:');
+
+// Place lists from the backend; typed-in places (custom codes) have none
+const statesOf = (cCode) => (cCode && !isCustom(cCode) ? getStates(cCode) : Promise.resolve([]));
+const citiesOf = (cCode, sCode) =>
+  cCode && sCode && !isCustom(cCode) && !isCustom(sCode) ? getCities(cCode, sCode) : Promise.resolve([]);
+const PLACES_ERROR = 'Could not load the list of places. You can still type your own.';
 
 const DEFAULT_VALUES = {
   name: '',
@@ -174,6 +181,11 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
   const [customCountries, setCustomCountries] = useState([]);
   const [customStates, setCustomStates] = useState({}); // { [countryCode]: opt[] }
   const [customCities, setCustomCities] = useState({}); // { "countryCode|stateCode": opt[] }
+  // Place lists fetched as the dropdowns need them (see utils/places.js)
+  const [countries, setCountries] = useState([]); // [{ name, code }]
+  const [statesByCountry, setStatesByCountry] = useState({}); // { [countryCode]: [{ name, code, lat, lng }] }
+  const [citiesByState, setCitiesByState] = useState({}); // { "countryCode|stateCode": [{ name, lat, lng }] }
+  const [placesError, setPlacesError] = useState('');
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
 
@@ -192,7 +204,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
   // Fill the form with a saved profile. The dropdowns are keyed by ISO code,
   // so look the codes back up from the stored names (or re-add them as
   // custom options if the user typed their own).
-  const applyProfile = (profile) => {
+  const applyProfile = async (profile) => {
     const values = toFormValues(profile);
     reset(values);
     setSavedProfile(values);
@@ -200,8 +212,8 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
     let cCode = '';
     let sCode = '';
     if (values.country) {
-      const match = Country.getAllCountries().find((c) => c.name === values.country);
-      cCode = match ? match.isoCode : customCode(values.country);
+      const match = (await getCountries()).find((c) => c.name === values.country);
+      cCode = match ? match.code : customCode(values.country);
       if (!match) {
         setCustomCountries((prev) =>
           prev.some((o) => o.code === cCode) ? prev : [...prev, { name: values.country, code: cCode }]
@@ -209,10 +221,8 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
       }
     }
     if (cCode && values.state) {
-      const match = cCode.startsWith('CUSTOM:')
-        ? null
-        : State.getStatesOfCountry(cCode).find((s) => s.name === values.state);
-      sCode = match ? match.isoCode : customCode(values.state);
+      const match = (await statesOf(cCode)).find((s) => s.name === values.state);
+      sCode = match ? match.code : customCode(values.state);
       if (!match) {
         setCustomStates((prev) =>
           (prev[cCode] || []).some((o) => o.code === sCode)
@@ -222,9 +232,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
       }
     }
     if (sCode && values.city) {
-      const known =
-        !sCode.startsWith('CUSTOM:') &&
-        City.getCitiesOfState(cCode, sCode).some((c) => c.name === values.city);
+      const known = (await citiesOf(cCode, sCode)).some((c) => c.name === values.city);
       if (!known) {
         const key = `${cCode}|${sCode}`;
         setCustomCities((prev) =>
@@ -242,9 +250,11 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
     let cancelled = false;
     axios
       .get('/api/users/me', { headers: authHeaders() })
-      .then((res) => {
+      .then(async (res) => {
         if (cancelled) return;
-        applyProfile(res.data);
+        // If the place lists can't load, the form still opens with the saved names
+        await applyProfile(res.data).catch(() => setPlacesError(PLACES_ERROR));
+        if (cancelled) return;
         setInterests(res.data.interests || []);
         setLoadState('ready');
       })
@@ -263,29 +273,59 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const countryOptions = useMemo(() => {
-    const base = Country.getAllCountries().map((c) => ({ name: c.name, code: c.isoCode }));
-    return [...base, ...customCountries].sort((a, b) => a.name.localeCompare(b.name));
-  }, [customCountries]);
+  // Fetch each list when its dropdown needs it
+  useEffect(() => {
+    let cancelled = false;
+    getCountries()
+      .then((list) => !cancelled && setCountries(list))
+      .catch(() => !cancelled && setPlacesError(PLACES_ERROR));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!countryCode || isCustom(countryCode)) return;
+    let cancelled = false;
+    getStates(countryCode)
+      .then((list) => !cancelled && setStatesByCountry((prev) => ({ ...prev, [countryCode]: list })))
+      .catch(() => !cancelled && setPlacesError(PLACES_ERROR));
+    return () => {
+      cancelled = true;
+    };
+  }, [countryCode]);
+
+  useEffect(() => {
+    if (!countryCode || !stateCode || isCustom(countryCode) || isCustom(stateCode)) return;
+    let cancelled = false;
+    const key = `${countryCode}|${stateCode}`;
+    getCities(countryCode, stateCode)
+      .then((list) => !cancelled && setCitiesByState((prev) => ({ ...prev, [key]: list })))
+      .catch(() => !cancelled && setPlacesError(PLACES_ERROR));
+    return () => {
+      cancelled = true;
+    };
+  }, [countryCode, stateCode]);
+
+  const countryOptions = useMemo(
+    () => [...countries, ...customCountries].sort((a, b) => a.name.localeCompare(b.name)),
+    [countries, customCountries]
+  );
 
   const stateOptions = useMemo(() => {
     if (!countryCode) return [];
-    const base = countryCode.startsWith('CUSTOM:')
-      ? []
-      : State.getStatesOfCountry(countryCode).map((s) => ({ name: s.name, code: s.isoCode }));
+    const base = (statesByCountry[countryCode] || []).map((s) => ({ name: s.name, code: s.code }));
     return [...base, ...(customStates[countryCode] || [])].sort((a, b) =>
       a.name.localeCompare(b.name)
     );
-  }, [countryCode, customStates]);
+  }, [countryCode, statesByCountry, customStates]);
 
   const cityOptions = useMemo(() => {
     if (!countryCode || !stateCode) return [];
-    const base = stateCode.startsWith('CUSTOM:')
-      ? []
-      : City.getCitiesOfState(countryCode, stateCode).map((c) => ({ name: c.name, code: c.name }));
     const key = `${countryCode}|${stateCode}`;
+    const base = (citiesByState[key] || []).map((c) => ({ name: c.name, code: c.name }));
     return [...base, ...(customCities[key] || [])].sort((a, b) => a.name.localeCompare(b.name));
-  }, [countryCode, stateCode, customCities]);
+  }, [countryCode, stateCode, citiesByState, customCities]);
 
   const handleUseMyLocation = async () => {
     setLocating(true);
@@ -311,9 +351,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
       setStateCode('');
 
       if (detected.state) {
-        const availableStates = countryMatch.code.startsWith('CUSTOM:')
-          ? []
-          : State.getStatesOfCountry(countryMatch.code).map((s) => ({ name: s.name, code: s.isoCode }));
+        const availableStates = (await statesOf(countryMatch.code)).map((s) => ({ name: s.name, code: s.code }));
         const stateMatch =
           availableStates.find((o) => o.name.toLowerCase() === detected.state.toLowerCase()) || {
             name: detected.state,
@@ -329,12 +367,10 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
         setStateCode(stateMatch.code);
 
         if (detected.city) {
-          const availableCities = stateMatch.code.startsWith('CUSTOM:')
-            ? []
-            : City.getCitiesOfState(countryMatch.code, stateMatch.code).map((c) => ({
-                name: c.name,
-                code: c.name,
-              }));
+          const availableCities = (await citiesOf(countryMatch.code, stateMatch.code)).map((c) => ({
+            name: c.name,
+            code: c.name,
+          }));
           const cityMatch =
             availableCities.find((o) => o.name.toLowerCase() === detected.city.toLowerCase()) || {
               name: detected.city,
@@ -364,23 +400,20 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
 
   // Map coordinates for the chosen city (or its state if the city isn't in
   // the dataset). Saved with the profile so feeds can filter by distance.
-  const coordsFor = (city) => {
-    if (!countryCode || !stateCode || stateCode.startsWith('CUSTOM:')) return { lat: null, lng: null };
+  const coordsFor = async (city) => {
     const place =
-      City.getCitiesOfState(countryCode, stateCode).find((c) => c.name === city) ||
-      State.getStateByCodeAndCountry(stateCode, countryCode);
-    return place?.latitude
-      ? { lat: Number(place.latitude), lng: Number(place.longitude) }
-      : { lat: null, lng: null };
+      (await citiesOf(countryCode, stateCode)).find((c) => c.name === city) ||
+      (await statesOf(countryCode)).find((s) => s.code === stateCode);
+    return typeof place?.lat === 'number' ? { lat: place.lat, lng: place.lng } : { lat: null, lng: null };
   };
 
   const onSave = async (data) => {
     setSaveState('saving');
     setSaveError('');
     try {
-      const payload = { ...toFormValues(data), ...coordsFor(data.city) };
+      const payload = { ...toFormValues(data), ...(await coordsFor(data.city).catch(() => ({ lat: null, lng: null }))) };
       const res = await axios.put('/api/users/me', payload, { headers: authHeaders() });
-      applyProfile(res.data); // the saved version becomes what Cancel goes back to
+      await applyProfile(res.data).catch(() => setPlacesError(PLACES_ERROR)); // the saved version becomes what Cancel goes back to
       setSaveState('success');
     } catch (err) {
       if (err.response?.status === 401) {
@@ -394,7 +427,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
   };
 
   const onCancel = () => {
-    applyProfile(savedProfile);
+    applyProfile(savedProfile).catch(() => setPlacesError(PLACES_ERROR));
     setSaveState('idle');
   };
 
@@ -495,6 +528,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
               {locateError && (
                 <p className="mt-1 text-base text-ink">{locateError}</p>
               )}
+              {placesError && <p className="mt-1 text-sm text-danger">{placesError}</p>}
 
               <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <Controller

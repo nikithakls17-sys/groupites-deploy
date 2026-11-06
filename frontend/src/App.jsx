@@ -14,10 +14,8 @@ import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
 
-// Lazy-loaded: Profile pulls in the country-state-city dataset,
-// which is multiple megabytes. Splitting it into its own chunk means
-// that cost is only paid once someone actually opens their profile,
-// not on every page load.
+// Lazy-loaded so its code only downloads when someone opens their profile.
+// (Its place lists come from /api/places one at a time, see utils/places.js.)
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
