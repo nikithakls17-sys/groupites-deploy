@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { THEMES } from '../utils/theme';
 import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
+import BlockedUsers from '../components/BlockedUsers';
 
 // A tiny mock of the app drawn in the theme's own colours. The data-theme
 // attribute scopes the theme variables to this box only.
@@ -82,6 +83,8 @@ export default function Settings({ theme, onThemeChange, isLoggedIn, onUnauthori
             );
           })}
         </div>
+
+        {isLoggedIn && <BlockedUsers onUnauthorized={onUnauthorized} />}
       </div>
     </div>
   );

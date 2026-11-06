@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { hiddenUserIds, isBlockedBetween } = require('../utils/blocks');
 
 const router = express.Router();
 
@@ -28,6 +29,9 @@ router.post('/', auth, async (req, res) => {
     if (!(await User.exists({ _id: recipientId }))) {
       return res.status(404).json({ message: 'Recipient not found' });
     }
+    if (await isBlockedBetween(req.user.id, recipientId)) {
+      return res.status(403).json({ message: 'You can’t message this person.' });
+    }
 
     const msg = await Message.create({ sender: req.user.id, recipient: recipientId, text });
 
@@ -49,8 +53,16 @@ router.post('/', auth, async (req, res) => {
 router.get('/conversations', auth, async (req, res) => {
   try {
     const me = new mongoose.Types.ObjectId(req.user.id);
+    const hidden = (await hiddenUserIds(req.user.id)).map((id) => new mongoose.Types.ObjectId(id));
     const rows = await Message.aggregate([
-      { $match: { $or: [{ sender: me }, { recipient: me }] } },
+      {
+        $match: {
+          $or: [
+            { sender: me, recipient: { $nin: hidden } },
+            { recipient: me, sender: { $nin: hidden } },
+          ],
+        },
+      },
       { $sort: { createdAt: -1 } },
       {
         $group: {

@@ -6,23 +6,21 @@ import Cards from './pages/Cards';
 import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
+import Find from './pages/Find';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
-import ChatTest from './pages/ChatTest';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
 
-// Lazy-loaded: Profile pulls in the country-state-city dataset,
-// which is multiple megabytes. Splitting it into its own chunk means
-// that cost is only paid once someone actually opens their profile,
-// not on every page load.
+// Lazy-loaded so its code only downloads when someone opens their profile.
+// (Its place lists come from /api/places one at a time, see utils/places.js.)
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -34,6 +32,7 @@ const PAGE_PATHS = {
   feed: '/cards',
   user: '/cards',
   messages: '/messages',
+  find: '/find',
   profile: '/profile',
   interests: '/interests',
   settings: '/settings',
@@ -41,15 +40,13 @@ const PAGE_PATHS = {
 const pageFromPath = (path) =>
   Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
 
-// TEMPORARY test route: /chat/:userId opens ChatWindow directly (remove once Raja's Messages page is in)
-const chatPathMatch = window.location.pathname.match(/^\/chat\/([^/]+)\/?$/);
-const initialChatUserId = chatPathMatch ? decodeURIComponent(chatPathMatch[1]) : null;
-
 function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
-  const [chatTestUserId, setChatTestUserId] = useState(initialChatUserId);
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
+  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find
+  const [findQuery, setFindQuery] = useState(''); // kept here so Back from a result keeps the search
+  const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -78,10 +75,9 @@ function App() {
 
   // Keep the address bar in step with the page, and let Back/Forward change pages
   useEffect(() => {
-    if (chatTestUserId) return;
     const path = PAGE_PATHS[page] || '/';
     if (window.location.pathname !== path) window.history.pushState(null, '', path);
-  }, [page, chatTestUserId]);
+  }, [page]);
 
   useEffect(() => {
     const onPopState = () => setPage(pageFromPath(window.location.pathname));
@@ -112,8 +108,6 @@ function App() {
   }, []);
 
   const renderPage = () => {
-    if (chatTestUserId) return <ChatTest userId={chatTestUserId} onUnauthorized={handleUnauthorized} />;
-
     // Logged out: protected pages fall back to the login page
     const current = !isLoggedIn && PROTECTED_PAGES.includes(page) ? 'login' : page;
     switch (current) {
@@ -125,6 +119,7 @@ function App() {
             onEditInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
+              setFocusPostId(null);
               setPage('feed');
             }}
             onUnauthorized={handleUnauthorized}
@@ -137,9 +132,11 @@ function App() {
             category={feedCategory}
             distance={distance}
             onDistanceChange={setDistance}
-            onBack={() => setPage('cards')}
+            focusPostId={focusPostId}
+            onBack={() => setPage(focusPostId ? 'find' : 'cards')}
             onOpenProfile={(userId) => {
               setViewedUserId(userId);
+              setProfileFrom('feed');
               setPage('user');
             }}
             onMessage={(user) => {
@@ -155,7 +152,31 @@ function App() {
           <UserProfile
             key={viewedUserId}
             userId={viewedUserId}
-            onBack={() => setPage('feed')}
+            onBack={() => setPage(profileFrom)}
+            backLabel={profileFrom === 'find' ? 'Back to search' : 'Back to feed'}
+            onMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'find':
+        return (
+          <Find
+            query={findQuery}
+            onQueryChange={setFindQuery}
+            onOpenPerson={(userId) => {
+              setViewedUserId(userId);
+              setProfileFrom('find');
+              setPage('user');
+            }}
+            onOpenPost={(post) => {
+              setFeedCategory(post.category);
+              setFocusPostId(post.id);
+              setDistance('any'); // a distance filter could hide the post
+              setPage('feed');
+            }}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -209,6 +230,7 @@ function App() {
             onOpenInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
+              setFocusPostId(null);
               setPage('feed');
             }}
             onUnauthorized={handleUnauthorized}
@@ -223,11 +245,6 @@ function App() {
       <SideNav
         page={page}
         setPage={(next) => {
-          // Leaving the temporary /chat/:userId view: drop it so the nav works again
-          if (chatTestUserId) {
-            setChatTestUserId(null);
-            window.history.pushState(null, '', '/');
-          }
           setChatUser(null); // the Messages link opens the conversation list, not the last chat
           setPage(next);
         }}

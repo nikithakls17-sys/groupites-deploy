@@ -4,10 +4,14 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const auth = require('./middleware/auth');
+const { ALLOWED_ORIGINS, blockOtherOrigins } = require('./utils/allowedOrigins');
 const initSocket = require('./socket');
+const CategoryCount = require('./models/CategoryCount');
 
 const app = express();
-app.use(cors());
+// Only the Groupites frontend may call the API (see utils/allowedOrigins.js)
+app.use(blockOtherOrigins);
+app.use(cors({ origin: ALLOWED_ORIGINS }));
 app.use(express.json({ limit: '10mb' })); // posts can carry a few resized pictures
 
 app.get('/', (req, res) => res.send('Groupites API is running'));
@@ -23,13 +27,18 @@ app.use('/api/posts', require('./routes/postActivity')); // keep before postEdit
 app.use('/api/posts', require('./routes/postEdits')); // keep after posts.js (see file)
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/likes', require('./routes/likes'));
+app.use('/api/blocks', require('./routes/blocks'));
+app.use('/api/reports', require('./routes/reports'));
+app.use('/api/search', require('./routes/search'));
 app.use('/api/tags', require('./routes/tags'));
 app.use('/api/certifications', require('./routes/certifications'));
+app.use('/api/places', require('./routes/places'));
 
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB connected');
+    await CategoryCount.rebuild(); // start from the real numbers
     const server = http.createServer(app);
     app.set('io', initSocket(server));
     server.listen(process.env.PORT, () =>

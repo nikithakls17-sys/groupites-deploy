@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const loginLimiter = require('../utils/loginLimiter');
 
 const router = express.Router();
 const SALT_ROUNDS = 10; // matches scripts/seed.js
@@ -54,12 +55,24 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
+    // Too many wrong passwords for this email or from this IP: make them wait
+    const waitMs = loginLimiter.retryAfter(email, req.ip);
+    if (waitMs > 0) {
+      const minutes = Math.ceil(waitMs / 60000);
+      res.set('Retry-After', String(Math.ceil(waitMs / 1000)));
+      return res.status(429).json({
+        message: `Too many failed logins. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`,
+      });
+    }
+
     const user = await User.findOne({ email });
     const ok = user && (await bcrypt.compare(password, user.password));
     if (!ok) {
+      loginLimiter.recordFailure(email, req.ip);
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
+    loginLimiter.recordSuccess(email);
     res.json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
     console.error(err);

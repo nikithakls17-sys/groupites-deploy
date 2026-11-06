@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, CircleCheck, Globe, Heart, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Globe, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import LikeButton from '../components/LikeButton';
 import PostActivity from '../components/PostActivity';
+import SearchBox from '../components/SearchBox';
+import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
+const SEARCH_DELAY_MS = 300; // how long after typing stops the feed search asks the server
 const MAX_TEXT = 2000;
 // Values match MODES in backend/models/Post.js
 const POST_MODES = [
@@ -169,26 +173,6 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   );
 }
 
-// liked: true/false, or null while my likes are still loading (button disabled)
-function LikeButton({ liked, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={liked === null}
-      aria-pressed={Boolean(liked)}
-      className={
-        liked
-          ? 'flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover'
-          : 'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50'
-      }
-    >
-      <Heart {...ICON} fill={liked ? 'currentColor' : 'none'} />
-      {liked ? 'Liked' : 'Like'}
-    </button>
-  );
-}
-
 const ACTION_BUTTON =
   'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50';
 
@@ -264,6 +248,14 @@ function OwnerActions({ post, onEdit, onUpdated, onDeleted, onUnauthorized }) {
   );
 }
 
+// Everything a feed search looks through: the post's words, who wrote it, and their skills & interests
+const postSearchText = (post) =>
+  [post.text, post.author?.name, ...(post.author?.interests || [])].filter(Boolean).join(' ');
+
+// The author's skills & interests that contain one of the searched words, shown on the post
+const matchingTags = (post, words) =>
+  (post.author?.interests || []).filter((tag) => words.some((w) => tag.toLowerCase().includes(w)));
+
 function PostCard({
   post,
   onOpenProfile,
@@ -277,6 +269,8 @@ function PostCard({
   activity,
   onActivityChange,
   onUnauthorized,
+  tagHits = [],
+  focused = false,
 }) {
   const [editing, setEditing] = useState(false);
   const { author } = post;
@@ -306,7 +300,10 @@ function PostCard({
   }
 
   return (
-    <article className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
+    <article
+      id={`post-${post.id}`}
+      className={`scroll-mt-24 rounded-2xl bg-surface p-5 shadow-sm ${focused ? 'ring-2 ring-primary' : 'ring-1 ring-line'}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           {author ? (
@@ -349,6 +346,15 @@ function PostCard({
         )}
       </div>
       {likeError && <p className="mt-2 text-sm text-danger">{likeError}</p>}
+      {tagHits.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {tagHits.map((tag) => (
+            <span key={tag} className="rounded-full bg-soft px-2.5 py-0.5 text-xs font-medium text-on-soft">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
       {post.text && (
         <p className="mt-3 whitespace-pre-wrap text-ink">{post.text}</p>
       )}
@@ -392,10 +398,21 @@ export default function Feed({
   onOpenProfile,
   onMessage,
   onUnauthorized,
+  focusPostId = null, // opened from a search result: scroll to this post and outline it
 }) {
-  // Result of the last fetch, tagged with the category/distance it was for,
+  const [query, setQuery] = useState('');
+  const words = searchWords(query);
+  // The search the server runs, a moment after typing stops, so it also covers posts
+  // not loaded yet. Until then the words below filter the posts already shown.
+  const [searched, setSearched] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSearched(searchWords(query).join(' ')), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  // Result of the last fetch, tagged with the category/distance/search it was for,
   // so a stale result reads as "loading" without resetting state in the effect
-  const requestKey = `${category}|${distance}`;
+  const requestKey = `${category}|${distance}|${searched}`;
   // nextCursor: where "Load more" carries on from; null when there are no more posts
   const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: '', locationError: '' });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -406,6 +423,14 @@ export default function Feed({
   const meta = getFeedCategory(category);
   const CategoryIcon = meta?.icon || Star;
   const me = getCurrentUserId();
+
+  const shown = posts && words.length ? posts.filter((p) => matchesAll(words, postSearchText(p))) : posts;
+
+  // Once the posts are in, bring the one picked in search into view
+  const focusFound = Boolean(focusPostId && posts?.some((p) => p.id === focusPostId));
+  useEffect(() => {
+    if (focusFound) document.getElementById(`post-${focusPostId}`)?.scrollIntoView({ block: 'start' });
+  }, [focusFound, focusPostId]);
 
   // Ids of users I've liked; null until loaded
   const [likedIds, setLikedIds] = useState(null);
@@ -492,9 +517,9 @@ export default function Feed({
 
   useEffect(() => {
     let cancelled = false;
-    const key = `${category}|${distance}`;
+    const key = `${category}|${distance}|${searched}`;
     axios
-      .get('/api/posts', { params: { category, distance }, headers: authHeaders() })
+      .get('/api/posts', { params: { category, distance, q: searched || undefined }, headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
         const { posts, nextCursor } = res.data;
@@ -517,7 +542,32 @@ export default function Feed({
     return () => {
       cancelled = true;
     };
-  }, [category, distance, onUnauthorized, loadActivity]);
+  }, [category, distance, searched, onUnauthorized, loadActivity]);
+
+  // A post picked in Find can be older than the first page: fetch it on its own and put it first
+  // (Load more skips it later, as it's already shown)
+  const focusFetched = useRef(null);
+  const focusMissing = Boolean(focusPostId && posts && !searched && !focusFound);
+  useEffect(() => {
+    if (!focusMissing || focusFetched.current === `${requestKey}|${focusPostId}`) return;
+    focusFetched.current = `${requestKey}|${focusPostId}`;
+    const key = requestKey;
+    axios
+      .get(`/api/posts/${focusPostId}`, { headers: authHeaders() })
+      .then((res) => {
+        if (res.data.category !== category) return;
+        setResult((prev) =>
+          prev.key !== key || prev.posts.some((p) => p.id === res.data.id)
+            ? prev
+            : { ...prev, posts: [res.data, ...prev.posts] }
+        );
+        loadActivity([res.data]);
+      })
+      .catch((err) => {
+        if (err.response?.status === 401) onUnauthorized?.();
+        // Otherwise it was deleted since the search: the feed still shows as normal
+      });
+  }, [focusMissing, focusPostId, requestKey, category, loadActivity, onUnauthorized]);
 
   // The next PAGE_SIZE posts (backend/routes/posts.js), added under the ones already shown
   const loadMore = async () => {
@@ -527,7 +577,7 @@ export default function Feed({
     setMoreError('');
     try {
       const res = await axios.get('/api/posts', {
-        params: { category, distance, cursor: result.nextCursor },
+        params: { category, distance, q: searched || undefined, cursor: result.nextCursor },
         headers: authHeaders(),
       });
       const { posts, nextCursor } = res.data;
@@ -552,7 +602,7 @@ export default function Feed({
         <div className="mx-auto max-w-2xl">
           <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
             <ArrowLeft {...ICON} size={18} />
-            All cards
+            {focusPostId ? 'Back to search' : 'All cards'}
           </button>
           <h1 className="mt-3 flex items-center gap-3 text-ink">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-primary">
@@ -579,25 +629,45 @@ export default function Feed({
           />
         </div>
 
+        <div className="mt-6">
+          <SearchBox
+            id="feed-search"
+            label={`Search ${category} posts`}
+            value={query}
+            onChange={setQuery}
+            placeholder="Search posts by keyword, person, or skill & interest"
+          />
+          {words.length > 0 && posts && (
+            <p className="mt-2 text-xs text-muted">
+              {shown.length === 0
+                ? `No posts match "${query.trim()}".`
+                : `${shown.length} post${shown.length === 1 ? '' : 's'} match${shown.length === 1 ? 'es' : ''}` +
+                  (result.nextCursor ? ' so far. Load more to search older posts.' : '.')}
+            </p>
+          )}
+        </div>
+
         <div className="mt-6 space-y-4">
-          {posts === null && <p className="text-muted">Loading posts…</p>}
+          {posts === null && <p className="text-muted">{searched ? 'Searching…' : 'Loading posts…'}</p>}
           {loadError && <p className="text-sm text-danger">{loadError}</p>}
           {likesLoadError && <p className="text-sm text-danger">{likesLoadError}</p>}
           {activityError && <p className="text-sm text-danger">{activityError}</p>}
-          {posts?.length === 0 && !loadError && !locationError && (
+          {posts?.length === 0 && !searched && !loadError && !locationError && (
             <p className="text-muted">
               {distance === 'any'
                 ? 'No posts yet. Be the first to share something!'
                 : 'No posts near you yet. Try a bigger distance, or be the first to post!'}
             </p>
           )}
-          {posts?.map((post) => (
+          {shown?.map((post) => (
             <PostCard
               key={post.id}
               post={post}
+              tagHits={words.length ? matchingTags(post, words) : []}
               onOpenProfile={onOpenProfile}
               onMessage={onMessage}
               isMine={post.author?.id === me}
+              focused={post.id === focusPostId}
               liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
               likeError={likeError?.postId === post.id ? likeError.message : ''}
               onToggleLike={toggleLike}

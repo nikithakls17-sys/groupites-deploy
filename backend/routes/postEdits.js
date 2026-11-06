@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
+const CategoryCount = require('../models/CategoryCount');
 const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
@@ -18,7 +19,7 @@ const MAX_TEXT = 2000;
 const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
 const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const AUTHOR_FIELDS = 'name city state country lat lng';
+const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Same shape as the posts in routes/posts.js, so the frontend can treat them alike
 function toPost(post, viewer) {
@@ -38,6 +39,7 @@ function toPost(post, viewer) {
       city: a.city,
       state: a.state,
       country: a.country,
+      interests: a.interests || [], // skills & interests, so the feed search can match them
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },
@@ -89,6 +91,7 @@ router.put('/:id', auth, async (req, res) => {
     if (!post) return;
 
     const { category, text, images, mode } = req.body;
+    const oldCategory = post.category;
     let added = []; // new pictures uploaded by this edit
     let removed = []; // pictures this edit dropped
 
@@ -154,6 +157,7 @@ router.put('/:id', auth, async (req, res) => {
       await deleteImages(added);
       throw err;
     }
+    await CategoryCount.move(oldCategory, post.category);
     await deleteImages(removed);
     const updated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
@@ -188,6 +192,7 @@ router.delete('/:id', auth, async (req, res) => {
     if (!post) return;
 
     await post.deleteOne();
+    await CategoryCount.bump(post.category, -1);
     await Promise.all([
       Comment.deleteMany({ post: post._id }),
       Reaction.deleteMany({ post: post._id }),

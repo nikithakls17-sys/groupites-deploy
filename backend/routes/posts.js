@@ -2,7 +2,9 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
+const CategoryCount = require('../models/CategoryCount');
 const auth = require('../middleware/auth');
+const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
 
@@ -14,7 +16,7 @@ const FILTER_BATCH = 50; // posts read at a time while skipping ones outside the
 const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
 const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const AUTHOR_FIELDS = 'name city state country lat lng';
+const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Loads the viewer and checks they can use the requested distance filter.
 // Sends the error response itself and returns null when they can't.
@@ -56,6 +58,7 @@ function toPost(post, viewer) {
       city: a.city,
       state: a.state,
       country: a.country,
+      interests: a.interests || [], // skills & interests, so the feed search can match them
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },
@@ -68,6 +71,10 @@ router.get('/categories', auth, async (req, res) => {
     const ctx = await loadViewer(req, res);
     if (!ctx) return;
 
+    // No distance filter: the stored counts are the answer
+    if (ctx.filter.kind === 'any') return res.json(await CategoryCount.asObject(CATEGORIES));
+
+    // Distance filters depend on where the viewer lives, so those are counted per request
     const posts = await Post.find().select('category author mode').populate('author', AUTHOR_FIELDS).lean();
     const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
     posts.forEach((p) => {
@@ -80,6 +87,17 @@ router.get('/categories', auth, async (req, res) => {
   }
 });
 
+// The feed's search box: every word, in any order, somewhere in the post's text, its author's
+// name or their skills & interests. Same rule as the page uses (frontend/src/utils/search.js),
+// run here so it also finds posts that aren't loaded yet.
+const MAX_SEARCH_WORDS = 6;
+const searchWordsOf = (q) =>
+  String(q || '').slice(0, 100).trim().toLowerCase().split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_WORDS);
+function matchesSearch(post, words) {
+  const text = [post.text, post.author?.name, ...(post.author?.interests || [])].filter(Boolean).join(' ').toLowerCase();
+  return words.every((w) => text.includes(w));
+}
+
 // Where the next page starts: the last post's time and id. Posts added or deleted
 // in the meantime can't shift the pages, as they could with "skip the first 10".
 const toCursor = (post) => `${post.createdAt.toISOString()}_${post._id}`;
@@ -89,15 +107,16 @@ function parseCursor(value) {
   return mongoose.isValidObjectId(id) && !Number.isNaN(date.getTime()) ? { date, id } : null;
 }
 
-// GET /api/posts?category=Tech&distance=city|10|20|...&cursor=... -> { posts, nextCursor }
-// Newest first, PAGE_SIZE at a time. nextCursor is null when there are no more.
+// GET /api/posts?category=Tech&distance=city|10|20|...&q=...&cursor=... -> { posts, nextCursor }
+// Newest first, PAGE_SIZE at a time, only posts matching q when it's given. nextCursor is null
+// when there are no more.
 router.get('/', auth, async (req, res) => {
   try {
     const { category } = req.query;
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ message: 'Unknown category' });
     }
-    const query = { category };
+    const query = { category, author: { $nin: await hiddenUserIds(req.user.id) } }; // not people I blocked or who blocked me
     if (req.query.cursor !== undefined) {
       const cursor = parseCursor(req.query.cursor);
       if (!cursor) return res.status(400).json({ message: 'Invalid cursor' });
@@ -109,9 +128,11 @@ router.get('/', auth, async (req, res) => {
     const ctx = await loadViewer(req, res);
     if (!ctx) return;
 
-    // One extra post tells us whether there's another page. With a distance filter some posts
-    // get skipped, so keep reading until we have enough or run out.
-    const batchSize = ctx.filter.kind === 'any' ? PAGE_SIZE + 1 : FILTER_BATCH;
+    // One extra post tells us whether there's another page. A distance filter or a search skips
+    // some posts, so keep reading until we have enough or run out.
+    const words = searchWordsOf(req.query.q);
+    const keep = (p) => inRange(ctx.viewer, p, ctx.filter) && matchesSearch(p, words);
+    const batchSize = ctx.filter.kind === 'any' && words.length === 0 ? PAGE_SIZE + 1 : FILTER_BATCH;
     const found = [];
     for (let skip = 0; found.length <= PAGE_SIZE; skip += batchSize) {
       const batch = await Post.find(query)
@@ -120,7 +141,7 @@ router.get('/', auth, async (req, res) => {
         .limit(batchSize)
         .populate('author', AUTHOR_FIELDS)
         .lean();
-      found.push(...batch.filter((p) => inRange(ctx.viewer, p, ctx.filter)));
+      found.push(...batch.filter(keep));
       if (batch.length < batchSize) break;
     }
 
@@ -177,6 +198,7 @@ router.post('/', auth, async (req, res) => {
       await deleteImages(stored);
       throw err;
     }
+    await CategoryCount.bump(category, 1);
     const post = await Post.findById(created._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.status(201).json(toPost(post, viewer));

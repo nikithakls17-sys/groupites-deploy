@@ -3,6 +3,8 @@ import axios from 'axios';
 import { Check, LayoutGrid, Loader2, Plus, Sparkles, Tag, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
+import SearchBox from '../components/SearchBox';
+import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 
 // Same normalising as the backend's Tag.normalise, to tell which tags are already mine
@@ -20,7 +22,7 @@ function CardHeading({ card }) {
 }
 
 // The shared list of skills & interests, grouped by card. Tapping one adds it.
-// Kept separate (groups in, picks out) so a search bar can filter `groups` later.
+// The search bar above it filters `groups` before they get here.
 function TagList({ groups, mine, pending, onPick }) {
   return (
     <div className="space-y-5">
@@ -71,6 +73,7 @@ export default function Interests({ onDone, onUnauthorized }) {
   const [listError, setListError] = useState('');
   const [text, setText] = useState('');
   const [status, setStatus] = useState({ state: 'idle', message: '' }); // idle | checking | added | error
+  const [query, setQuery] = useState(''); // search over the shared list
 
   const loadShared = () =>
     axios.get('/api/tags', { headers: authHeaders() }).then((res) => setGroups(res.data));
@@ -153,6 +156,15 @@ export default function Interests({ onDone, onUnauthorized }) {
 
   const loaded = myTags !== null && groups !== null;
 
+  // Shared list narrowed by the search: a tag matches on its own name or its card's name
+  const words = searchWords(query);
+  const shownGroups =
+    groups && words.length
+      ? groups
+          .map((g) => ({ ...g, tags: g.tags.filter((t) => matchesAll(words, `${t.label} ${g.card || 'Other'}`)) }))
+          .filter((g) => g.tags.length > 0)
+      : groups;
+
   return (
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
@@ -208,7 +220,34 @@ export default function Interests({ onDone, onUnauthorized }) {
             <section className="mt-6 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-line">
               <h2 className="text-h3 text-ink">Pick from the list</h2>
               <p className="mb-4 mt-1 text-xs text-muted">Tap a skill or interest to add it.</p>
-              <TagList groups={groups} mine={mine} pending={pending} onPick={pick} />
+              <div className="mb-5">
+                <SearchBox
+                  id="tag-search"
+                  label="Search skills & interests"
+                  value={query}
+                  onChange={setQuery}
+                  placeholder="Search skills & interests, e.g. guitar"
+                />
+              </div>
+              {shownGroups.length > 0 || words.length === 0 ? (
+                <TagList groups={shownGroups} mine={mine} pending={pending} onPick={pick} />
+              ) : (
+                <div className="text-sm text-muted">
+                  <p>Nothing on the list matches &ldquo;{query.trim()}&rdquo;.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setText(query.trim().slice(0, 40));
+                      setStatus({ state: 'idle', message: '' });
+                      document.getElementById('add-tag')?.focus();
+                    }}
+                    className="mt-2 flex items-center gap-1.5 font-medium text-link hover:underline"
+                  >
+                    <Plus {...ICON} size={16} />
+                    Add &ldquo;{query.trim()}&rdquo; as a new one
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* Typed tags, checked by AI */}
