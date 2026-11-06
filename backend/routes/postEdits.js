@@ -6,6 +6,7 @@ const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
+const { storeImages, deleteImages } = require('../utils/cloudinary');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
@@ -80,12 +81,16 @@ router.get('/:id', auth, async (req, res) => {
 });
 
 // PUT /api/posts/:id  { category?, text?, images?, mode? } -> only the fields sent change
+// images: the post's current picture addresses to keep, plus data URLs for new ones (uploaded
+// to Cloudinary). Pictures left out are removed from Cloudinary.
 router.put('/:id', auth, async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;
 
     const { category, text, images, mode } = req.body;
+    let added = []; // new pictures uploaded by this edit
+    let removed = []; // pictures this edit dropped
 
     if (category !== undefined) {
       if (!CATEGORIES.includes(category)) {
@@ -113,16 +118,43 @@ router.put('/:id', auth, async (req, res) => {
       if (images.length > MAX_IMAGES) {
         return res.status(400).json({ message: `Add at most ${MAX_IMAGES} pictures` });
       }
-      if (images.some((img) => typeof img !== 'string' || img.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL.test(img))) {
+      const kept = new Set(post.images);
+      const isNewPicture = (img) => !kept.has(img);
+      if (
+        images.some(
+          (img) =>
+            typeof img !== 'string' ||
+            (isNewPicture(img) && (img.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL.test(img)))
+        )
+      ) {
         return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
       }
-      post.images = images;
+      if (!post.text && images.length === 0) {
+        return res.status(400).json({ message: 'Write something or add a picture' });
+      }
+
+      try {
+        added = await storeImages(images.filter(isNewPicture));
+      } catch (err) {
+        console.error(err);
+        return res.status(502).json({ message: 'Could not upload your pictures. Please try again.' });
+      }
+      let next = 0;
+      const updatedImages = images.map((img) => (isNewPicture(img) ? added[next++] : img));
+      removed = post.images.filter((img) => !updatedImages.includes(img));
+      post.images = updatedImages;
     }
     if (!post.text && post.images.length === 0) {
       return res.status(400).json({ message: 'Write something or add a picture' });
     }
 
-    await post.save();
+    try {
+      await post.save();
+    } catch (err) {
+      await deleteImages(added);
+      throw err;
+    }
+    await deleteImages(removed);
     const updated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.json(toPost(updated, viewer));
@@ -149,14 +181,18 @@ router.post('/:id/close', auth, async (req, res) => {
   }
 });
 
-// DELETE /api/posts/:id -> its comments and reactions go with it
+// DELETE /api/posts/:id -> its comments, reactions and Cloudinary pictures go with it
 router.delete('/:id', auth, async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;
 
     await post.deleteOne();
-    await Promise.all([Comment.deleteMany({ post: post._id }), Reaction.deleteMany({ post: post._id })]);
+    await Promise.all([
+      Comment.deleteMany({ post: post._id }),
+      Reaction.deleteMany({ post: post._id }),
+      deleteImages(post.images),
+    ]);
     res.json({ message: 'Post deleted', id: post._id });
   } catch (err) {
     console.error(err);

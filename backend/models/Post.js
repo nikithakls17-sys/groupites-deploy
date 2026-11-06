@@ -11,7 +11,8 @@ const postSchema = new mongoose.Schema(
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     category: { type: String, required: true, enum: CATEGORIES },
     text: { type: String, default: '', maxlength: 2000 },
-    // Pictures stored as data URLs (resized in the browser before upload)
+    // Picture addresses on Cloudinary (resized in the browser before upload). Older posts, and
+    // backends without Cloudinary keys, hold the pictures themselves as data URLs.
     images: { type: [String], default: [] },
     // The author marked this post done (members found or event over)
     closed: { type: Boolean, default: false },

@@ -396,7 +396,10 @@ export default function Feed({
   // Result of the last fetch, tagged with the category/distance it was for,
   // so a stale result reads as "loading" without resetting state in the effect
   const requestKey = `${category}|${distance}`;
-  const [result, setResult] = useState({ key: null, posts: [], loadError: '', locationError: '' });
+  // nextCursor: where "Load more" carries on from; null when there are no more posts
+  const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: '', locationError: '' });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState('');
   const loading = result.key !== requestKey;
   const posts = loading ? null : result.posts;
   const { loadError, locationError } = loading ? {} : result;
@@ -416,6 +419,29 @@ export default function Feed({
   const changeActivity = useCallback((postId, changes) => {
     setActivity((prev) => ({ ...prev, [postId]: { ...prev[postId], ...changes } }));
   }, []);
+
+  // Separate from the posts, so the feed still shows if this part fails
+  const loadActivity = useCallback(
+    (posts, isCancelled = () => false) => {
+      if (posts.length === 0) return;
+      axios
+        .get('/api/posts/activity', {
+          params: { ids: posts.map((p) => p.id).join(',') },
+          headers: authHeaders(),
+        })
+        .then((res) => {
+          if (isCancelled()) return;
+          setActivity((prev) => ({ ...prev, ...res.data }));
+          setActivityError('');
+        })
+        .catch((err) => {
+          if (isCancelled()) return;
+          if (err.response?.status === 401) return onUnauthorized?.();
+          setActivityError('Could not load reactions and comments. Refresh to try again.');
+        });
+    },
+    [onUnauthorized]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -471,24 +497,10 @@ export default function Feed({
       .get('/api/posts', { params: { category, distance }, headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
-        setResult({ key, posts: res.data, loadError: '', locationError: '' });
-        if (res.data.length === 0) return;
-        // Separate from the posts, so the feed still shows if this part fails
-        axios
-          .get('/api/posts/activity', {
-            params: { ids: res.data.map((p) => p.id).join(',') },
-            headers: authHeaders(),
-          })
-          .then((activityRes) => {
-            if (cancelled) return;
-            setActivity((prev) => ({ ...prev, ...activityRes.data }));
-            setActivityError('');
-          })
-          .catch((err) => {
-            if (cancelled) return;
-            if (err.response?.status === 401) return onUnauthorized?.();
-            setActivityError('Could not load reactions and comments. Refresh to try again.');
-          });
+        const { posts, nextCursor } = res.data;
+        setResult({ key, posts, nextCursor, loadError: '', locationError: '' });
+        setMoreError('');
+        loadActivity(posts, () => cancelled);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -497,6 +509,7 @@ export default function Feed({
         setResult({
           key,
           posts: [],
+          nextCursor: null,
           loadError: noLocation ? '' : 'Could not load posts. Please try again.',
           locationError: noLocation ? err.response.data.message : '',
         });
@@ -504,7 +517,34 @@ export default function Feed({
     return () => {
       cancelled = true;
     };
-  }, [category, distance, onUnauthorized]);
+  }, [category, distance, onUnauthorized, loadActivity]);
+
+  // The next PAGE_SIZE posts (backend/routes/posts.js), added under the ones already shown
+  const loadMore = async () => {
+    if (loadingMore || !result.nextCursor) return;
+    const key = result.key;
+    setLoadingMore(true);
+    setMoreError('');
+    try {
+      const res = await axios.get('/api/posts', {
+        params: { category, distance, cursor: result.nextCursor },
+        headers: authHeaders(),
+      });
+      const { posts, nextCursor } = res.data;
+      // Ignore the answer if the category or distance changed while it was loading
+      setResult((prev) => {
+        if (prev.key !== key) return prev;
+        const shown = new Set(prev.posts.map((p) => p.id));
+        return { ...prev, posts: [...prev.posts, ...posts.filter((p) => !shown.has(p.id))], nextCursor };
+      });
+      loadActivity(posts);
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setMoreError('Could not load more posts. Please try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-page">
@@ -575,6 +615,19 @@ export default function Feed({
               onUnauthorized={onUnauthorized}
             />
           ))}
+          {moreError && <p className="text-sm text-danger">{moreError}</p>}
+          {posts?.length > 0 && result.nextCursor && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={loadMore}
+                disabled={loadingMore}
+                className="rounded-lg border border-line bg-surface px-5 py-2 text-sm font-medium text-ink hover:bg-soft disabled:opacity-50"
+              >
+                {loadingMore ? 'Loading…' : 'Load more'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

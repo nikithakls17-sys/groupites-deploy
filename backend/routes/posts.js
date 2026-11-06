@@ -1,12 +1,16 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
+const { storeImages, deleteImages } = require('../utils/cloudinary');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
 
+const PAGE_SIZE = 10; // posts per "Load more"
+const FILTER_BATCH = 50; // posts read at a time while skipping ones outside the distance filter
 const MAX_IMAGES = 4;
 const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
 const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -76,27 +80,55 @@ router.get('/categories', auth, async (req, res) => {
   }
 });
 
-// GET /api/posts?category=Tech&distance=city|10|20|... -> newest first
+// Where the next page starts: the last post's time and id. Posts added or deleted
+// in the meantime can't shift the pages, as they could with "skip the first 10".
+const toCursor = (post) => `${post.createdAt.toISOString()}_${post._id}`;
+function parseCursor(value) {
+  const [time, id] = String(value).split('_');
+  const date = new Date(time);
+  return mongoose.isValidObjectId(id) && !Number.isNaN(date.getTime()) ? { date, id } : null;
+}
+
+// GET /api/posts?category=Tech&distance=city|10|20|...&cursor=... -> { posts, nextCursor }
+// Newest first, PAGE_SIZE at a time. nextCursor is null when there are no more.
 router.get('/', auth, async (req, res) => {
   try {
     const { category } = req.query;
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ message: 'Unknown category' });
     }
+    const query = { category };
+    if (req.query.cursor !== undefined) {
+      const cursor = parseCursor(req.query.cursor);
+      if (!cursor) return res.status(400).json({ message: 'Invalid cursor' });
+      query.$or = [
+        { createdAt: { $lt: cursor.date } },
+        { createdAt: cursor.date, _id: { $lt: cursor.id } },
+      ];
+    }
     const ctx = await loadViewer(req, res);
     if (!ctx) return;
 
-    const posts = await Post.find({ category })
-      .sort({ createdAt: -1 })
-      .limit(200)
-      .populate('author', AUTHOR_FIELDS)
-      .lean();
+    // One extra post tells us whether there's another page. With a distance filter some posts
+    // get skipped, so keep reading until we have enough or run out.
+    const batchSize = ctx.filter.kind === 'any' ? PAGE_SIZE + 1 : FILTER_BATCH;
+    const found = [];
+    for (let skip = 0; found.length <= PAGE_SIZE; skip += batchSize) {
+      const batch = await Post.find(query)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(batchSize)
+        .populate('author', AUTHOR_FIELDS)
+        .lean();
+      found.push(...batch.filter((p) => inRange(ctx.viewer, p, ctx.filter)));
+      if (batch.length < batchSize) break;
+    }
 
-    res.json(
-      posts
-        .filter((p) => inRange(ctx.viewer, p, ctx.filter))
-        .map((p) => toPost(p, ctx.viewer))
-    );
+    const page = found.slice(0, PAGE_SIZE);
+    res.json({
+      posts: page.map((p) => toPost(p, ctx.viewer)),
+      nextCursor: found.length > PAGE_SIZE ? toCursor(page[page.length - 1]) : null,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load posts' });
@@ -104,6 +136,7 @@ router.get('/', auth, async (req, res) => {
 });
 
 // POST /api/posts  { category, text, images: [dataUrl, ...], mode? }
+// The pictures are uploaded to Cloudinary and the post keeps their addresses (utils/cloudinary.js)
 router.post('/', auth, async (req, res) => {
   try {
     const { category } = req.body;
@@ -130,7 +163,20 @@ router.post('/', auth, async (req, res) => {
       return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
     }
 
-    const created = await Post.create({ author: req.user.id, category, text, images, mode });
+    let stored;
+    try {
+      stored = await storeImages(images);
+    } catch (err) {
+      console.error(err);
+      return res.status(502).json({ message: 'Could not upload your pictures. Please try again.' });
+    }
+    let created;
+    try {
+      created = await Post.create({ author: req.user.id, category, text, images: stored, mode });
+    } catch (err) {
+      await deleteImages(stored);
+      throw err;
+    }
     const post = await Post.findById(created._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.status(201).json(toPost(post, viewer));
