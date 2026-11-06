@@ -3,6 +3,7 @@ const Post = require('../models/Post');
 const User = require('../models/User');
 const CategoryCount = require('../models/CategoryCount');
 const auth = require('../middleware/auth');
+const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 
 const router = express.Router();
@@ -92,7 +93,8 @@ router.get('/', auth, async (req, res) => {
     const ctx = await loadViewer(req, res);
     if (!ctx) return;
 
-    const posts = await Post.find({ category })
+    const hidden = await hiddenUserIds(req.user.id);
+    const posts = await Post.find({ category, author: { $nin: hidden } })
       .sort({ createdAt: -1 })
       .limit(200)
       .populate('author', AUTHOR_FIELDS)

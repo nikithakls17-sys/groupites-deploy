@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const Block = require('../models/Block');
+const { hiddenUserIds } = require('../utils/blocks');
 const { CATEGORIES } = require('../models/Post');
 const THEMES = require('../../shared/themes.json').themes.map((t) => t.id);
 
@@ -15,7 +17,8 @@ router.get('/search', auth, async (req, res) => {
     const conditions = [];
 
     if (mongoose.isValidObjectId(req.user.id)) {
-      conditions.push({ _id: { $ne: req.user.id } }); // hide yourself
+      // hide yourself and anyone blocked either way
+      conditions.push({ _id: { $nin: [req.user.id, ...(await hiddenUserIds(req.user.id))] } });
     }
 
     // Interest/skill terms: match ANY, in skills or interests
@@ -159,9 +162,15 @@ router.get('/:id', auth, async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ message: 'User not found' });
     }
+    // Someone who blocked me looks like they don't exist
+    if (await Block.exists({ blocker: req.params.id, blocked: req.user.id })) {
+      return res.status(404).json({ message: 'User not found' });
+    }
     const user = await User.findById(req.params.id).select(PUBLIC_FIELDS).lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ id: user._id, ...user, _id: undefined });
+    // So the profile can offer Unblock instead of Block
+    const blockedByMe = Boolean(await Block.exists({ blocker: req.user.id, blocked: req.params.id }));
+    res.json({ id: user._id, ...user, _id: undefined, blockedByMe });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load profile' });
