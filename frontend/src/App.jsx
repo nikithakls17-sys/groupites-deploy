@@ -7,6 +7,7 @@ import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Find from './pages/Find';
+import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
@@ -45,7 +46,7 @@ function App() {
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
   const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find
-  const [findQuery, setFindQuery] = useState(''); // kept here so Back from a result keeps the search
+  const [findSearch, setFindSearch] = useState(EMPTY_SEARCH); // kept here so Back from a result keeps the search
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
@@ -164,8 +165,9 @@ function App() {
       case 'find':
         return (
           <Find
-            query={findQuery}
-            onQueryChange={setFindQuery}
+            search={findSearch}
+            onSearchChange={setFindSearch}
+            onEditProfile={() => setPage('profile')}
             onOpenPerson={(userId) => {
               setViewedUserId(userId);
               setProfileFrom('find');
