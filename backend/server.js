@@ -29,6 +29,7 @@ app.use('/api/messages', require('./routes/messages'));
 app.use('/api/likes', require('./routes/likes'));
 app.use('/api/blocks', require('./routes/blocks'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/search', require('./routes/search'));
 app.use('/api/tags', require('./routes/tags'));
 app.use('/api/certifications', require('./routes/certifications'));
 app.use('/api/places', require('./routes/places'));
