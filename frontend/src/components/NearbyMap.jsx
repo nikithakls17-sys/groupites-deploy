@@ -43,7 +43,7 @@ function PlacePosts({ place, onOpenPost }) {
                 <span className="block text-xs text-muted">
                   {post.author.name || 'Unnamed user'} · {post.category} · {timeAgo(post.createdAt)}
                 </span>
-                <span className="line-clamp-2 block text-sm text-ink">{post.snippet || 'Shared a picture'}</span>
+                <span className="line-clamp-2 text-sm text-ink">{post.snippet || 'Shared a picture'}</span>
               </span>
             </button>
           </li>

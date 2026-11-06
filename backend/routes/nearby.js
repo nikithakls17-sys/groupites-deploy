@@ -4,6 +4,7 @@ const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords } = require('../utils/distance');
+const { thumbnailOf } = require('../utils/cloudinary');
 
 // The "Happening near you" map on Home: open, in-person posts by people whose city is within
 // RADIUS_MILES of mine, one pin per city. Only city centres are stored (never where anyone
@@ -16,11 +17,6 @@ const MAX_POSTS = 50;
 const SNIPPET_CHARS = 140;
 const MILES_PER_DEGREE = 69.1; // of latitude; a degree of longitude shrinks towards the poles
 
-// A small Cloudinary thumbnail of the post's first picture; pictures stored in MongoDB are skipped (too big)
-const thumbnailOf = (images = []) => {
-  const first = images.find((img) => typeof img === 'string' && img.startsWith('https://res.cloudinary.com/'));
-  return first ? first.replace('/image/upload/', '/image/upload/c_fill,w_96,h_96,q_auto,f_auto/') : null;
-};
 const round2 = (n) => Math.round(n * 100) / 100;
 const placeKey = (u) => [u.city, u.state, u.country].map((s) => (s || '').trim().toLowerCase()).join('|');
 

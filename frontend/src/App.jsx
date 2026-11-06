@@ -231,11 +231,6 @@ function App() {
             onOpenCards={() => setPage('cards')}
             onOpenMessages={() => setPage('messages')}
             onOpenInterests={() => setPage('interests')}
-            onOpenCategory={(category) => {
-              setFeedCategory(category);
-              setFocusPostId(null);
-              setPage('feed');
-            }}
             onOpenPost={(post) => {
               setFeedCategory(post.category);
               setFocusPostId(post.id);
