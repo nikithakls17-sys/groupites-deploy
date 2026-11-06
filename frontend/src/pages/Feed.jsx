@@ -615,21 +615,8 @@ export default function Feed({
       </header>
 
       <div className="mx-auto max-w-2xl px-4 py-8 sm:px-0">
-        <DistanceFilter value={distance} onChange={onDistanceChange} />
-        {locationError && <NoLocationNotice message={locationError} />}
-
-        <div className="mt-6">
-          <Composer
-            category={category}
-            onUnauthorized={onUnauthorized}
-            onPosted={(post) => {
-              setResult((prev) => ({ ...prev, posts: [post, ...prev.posts] }));
-              changeActivity(post.id, { reactions: {}, myReaction: null, comments: 0 });
-            }}
-          />
-        </div>
-
-        <div className="mt-6">
+        {/* Search first, then where, then the post box */}
+        <div>
           <SearchBox
             id="feed-search"
             label={`Search ${category} posts`}
@@ -645,6 +632,22 @@ export default function Feed({
                   (result.nextCursor ? ' so far. Load more to search older posts.' : '.')}
             </p>
           )}
+        </div>
+
+        <div className="mt-4">
+          <DistanceFilter value={distance} onChange={onDistanceChange} />
+          {locationError && <NoLocationNotice message={locationError} />}
+        </div>
+
+        <div className="mt-6">
+          <Composer
+            category={category}
+            onUnauthorized={onUnauthorized}
+            onPosted={(post) => {
+              setResult((prev) => ({ ...prev, posts: [post, ...prev.posts] }));
+              changeActivity(post.id, { reactions: {}, myReaction: null, comments: 0 });
+            }}
+          />
         </div>
 
         <div className="mt-6 space-y-4">
