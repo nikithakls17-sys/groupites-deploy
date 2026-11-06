@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import axios from 'axios';
 import { ArrowRight, LayoutGrid, MapPin, MessageCircle, Sparkles } from 'lucide-react';
 import { FEED_CATEGORIES } from '../data/taxonomy';
@@ -6,6 +6,9 @@ import { authHeaders } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import { CardTile } from './Cards';
 import { ICON } from '../components/icons';
+
+// Lazy-loaded: the map library is only downloaded for logged-in people who reach this page
+const NearbyMap = lazy(() => import('../components/NearbyMap'));
 
 const MAX_HOME_CARDS = 6; // the rest are on the Cards page
 
@@ -96,8 +99,16 @@ function Landing({ onSignUp, onLogin }) {
   );
 }
 
-// Logged in: a greeting with shortcuts, then the user's own cards
-function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenCategory, onUnauthorized }) {
+// Logged in: a greeting with shortcuts, the user's own cards, then a map of posts nearby
+function Dashboard({
+  onOpenCards,
+  onOpenMessages,
+  onOpenInterests,
+  onOpenCategory,
+  onOpenPost,
+  onEditProfile,
+  onUnauthorized,
+}) {
   const [me, setMe] = useState(null); // null until loaded; {} if it couldn't load
   const [myCards, setMyCards] = useState(null); // card names; null until loaded
   const [cardsError, setCardsError] = useState('');
@@ -209,6 +220,13 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenCategor
             )}
           </>
         )}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-h3 text-ink">Happening near you</h2>
+        <Suspense fallback={<p className="mt-4 text-base text-muted">Loading the map…</p>}>
+          <NearbyMap onOpenPost={onOpenPost} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
+        </Suspense>
       </section>
     </>
   );

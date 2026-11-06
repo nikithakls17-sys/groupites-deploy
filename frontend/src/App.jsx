@@ -47,6 +47,7 @@ function App() {
   const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find
   const [findQuery, setFindQuery] = useState(''); // kept here so Back from a result keeps the search
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
+  const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map)
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -133,7 +134,8 @@ function App() {
             distance={distance}
             onDistanceChange={setDistance}
             focusPostId={focusPostId}
-            onBack={() => setPage(focusPostId ? 'find' : 'cards')}
+            backLabel={focusPostId && postFrom === 'home' ? 'Back to home' : undefined}
+            onBack={() => setPage(focusPostId ? postFrom : 'cards')}
             onOpenProfile={(userId) => {
               setViewedUserId(userId);
               setProfileFrom('feed');
@@ -174,6 +176,7 @@ function App() {
             onOpenPost={(post) => {
               setFeedCategory(post.category);
               setFocusPostId(post.id);
+              setPostFrom('find');
               setDistance('any'); // a distance filter could hide the post
               setPage('feed');
             }}
@@ -233,6 +236,14 @@ function App() {
               setFocusPostId(null);
               setPage('feed');
             }}
+            onOpenPost={(post) => {
+              setFeedCategory(post.category);
+              setFocusPostId(post.id);
+              setPostFrom('home');
+              setDistance('any'); // a distance filter could hide the post
+              setPage('feed');
+            }}
+            onEditProfile={() => setPage('profile')}
             onUnauthorized={handleUnauthorized}
           />
         );

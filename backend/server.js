@@ -33,6 +33,7 @@ app.use('/api/search', require('./routes/search'));
 app.use('/api/tags', require('./routes/tags'));
 app.use('/api/certifications', require('./routes/certifications'));
 app.use('/api/places', require('./routes/places'));
+app.use('/api/nearby', require('./routes/nearby'));
 
 mongoose
   .connect(process.env.MONGO_URI)

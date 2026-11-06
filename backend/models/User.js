@@ -20,4 +20,7 @@ const userSchema = new mongoose.Schema({
   lng: { type: Number, default: null },
 });
 
+// The nearby map looks people up in a box of latitude and longitude around a city
+userSchema.index({ lat: 1, lng: 1 });
+
 module.exports = mongoose.model('User', userSchema);
