@@ -8,6 +8,7 @@ const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
+  const { readPeopleRange } = require('../utils/peopleRange');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
@@ -31,6 +32,8 @@ function toPost(post, viewer) {
     images: post.images,
     closed: Boolean(post.closed),
     mode: post.mode || 'in-person', // older posts have no mode
+    peopleNeededMin: post.peopleNeededMin ?? null,
+    peopleNeededMax: post.peopleNeededMax ?? null,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     author: a && {
@@ -106,6 +109,12 @@ router.put('/:id', auth, async (req, res) => {
         return res.status(400).json({ message: 'Choose Online or In Person' });
       }
       post.mode = mode;
+    }
+    if (req.body.peopleNeededMin !== undefined || req.body.peopleNeededMax !== undefined) {
+      const people = readPeopleRange(req.body);
+      if (people.error) return res.status(400).json({ message: people.error });
+      post.peopleNeededMin = people.min;
+      post.peopleNeededMax = people.max;
     }
     if (text !== undefined) {
       const trimmed = String(text).trim();

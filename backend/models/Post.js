@@ -17,6 +17,8 @@ const postSchema = new mongoose.Schema(
     // The author marked this post done (members found or event over)
     closed: { type: Boolean, default: false },
     mode: { type: String, enum: MODES, default: 'in-person' },
+    peopleNeededMin: { type: Number, min: 1, max: 1000, default: null },
+    peopleNeededMax: { type: Number, min: 1, max: 1000, default: null },
   },
   { timestamps: true }
 );

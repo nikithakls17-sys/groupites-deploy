@@ -8,6 +8,7 @@ const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
+  const { readPeopleRange } = require('../utils/peopleRange');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -52,6 +53,8 @@ function toPost(post, viewer) {
     images: post.images,
     closed: Boolean(post.closed),
     mode: post.mode || 'in-person', // older posts have no mode
+       peopleNeededMin: post.peopleNeededMin ?? null,
+       peopleNeededMax: post.peopleNeededMax ?? null,
     createdAt: post.createdAt,
     author: a && {
       id: a._id,
@@ -158,8 +161,12 @@ router.post('/', auth, requireSetup, async (req, res) => {
       return res.status(400).json({ message: 'Unknown category' });
     }
     if (!MODES.includes(mode)) {
+  
       return res.status(400).json({ message: 'Choose Online or In Person' });
     }
+           const people = readPeopleRange(req.body);
+       if (people.error) return res.status(400).json({ message: people.error });
+
     if (!text && images.length === 0) {
       return res.status(400).json({ message: 'Write something or add a picture' });
     }
@@ -182,7 +189,10 @@ router.post('/', auth, requireSetup, async (req, res) => {
     }
     let created;
     try {
-      created = await Post.create({ author: req.user.id, category, text, images: stored, mode });
+            created = await Post.create({
+        author: req.user.id, category, text, images: stored, mode,
+        peopleNeededMin: people.min, peopleNeededMax: people.max,
+      });
     } catch (err) {
       await deleteImages(stored);
       throw err;
