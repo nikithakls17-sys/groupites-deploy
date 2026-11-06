@@ -8,6 +8,7 @@ import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Find from './pages/Find';
+import Matches from './pages/Matches';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
@@ -22,10 +23,10 @@ import { applyTheme, getStoredTheme } from './utils/theme';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages'];
+const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -38,6 +39,7 @@ const PAGE_PATHS = {
   user: '/cards',
   messages: '/messages',
   find: '/find',
+  matches: '/matches',
   profile: '/profile',
   interests: '/interests',
   settings: '/settings',
@@ -49,7 +51,7 @@ function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
-  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find
+  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | matches
   const [findSearch, setFindSearch] = useState(EMPTY_SEARCH); // kept here so Back from a result keeps the search
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map)
@@ -187,7 +189,24 @@ function App() {
             key={viewedUserId}
             userId={viewedUserId}
             onBack={() => setPage(profileFrom)}
-            backLabel={profileFrom === 'find' ? 'Back to search' : 'Back to feed'}
+            backLabel={
+              profileFrom === 'find' ? 'Back to search' : profileFrom === 'matches' ? 'Back to matches' : 'Back to feed'
+            }
+            onMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'matches':
+        return (
+          <Matches
+            onOpenProfile={(userId) => {
+              setViewedUserId(userId);
+              setProfileFrom('matches');
+              setPage('user');
+            }}
             onMessage={(user) => {
               setChatUser(user);
               setPage('messages');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
+import { Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
 // locked: shown greyed out with a padlock until setup (profile, then skills) is done
@@ -60,6 +60,7 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
               onClick={() => go('cards')}
             />
             <NavLink label="Skills & Interests" icon={Sparkles} active={page === 'interests'} onClick={() => go('interests')} />
+                          <NavLink label="Matches" icon={Heart} active={page === 'matches'} locked={setupLocked} onClick={() => go('matches')} />
             <NavLink
               label="Messages"
               icon={MessageCircle}
