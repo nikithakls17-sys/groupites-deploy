@@ -4,6 +4,7 @@ const Post = require('../models/Post');
 const User = require('../models/User');
 const CategoryCount = require('../models/CategoryCount');
 const auth = require('../middleware/auth');
+const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
@@ -158,7 +159,7 @@ router.get('/', auth, async (req, res) => {
 
 // POST /api/posts  { category, text, images: [dataUrl, ...], mode? }
 // The pictures are uploaded to Cloudinary and the post keeps their addresses (utils/cloudinary.js)
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, requireSetup, async (req, res) => {
   try {
     const { category } = req.body;
     const text = String(req.body.text || '').trim();

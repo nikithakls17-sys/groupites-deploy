@@ -4,6 +4,7 @@ const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
+const { requireSetup } = require('../utils/setup');
 
 // Reactions and comments on posts. Mounted on /api/posts BEFORE routes/postEdits.js,
 // so GET /activity here isn't read as GET /:id there.
@@ -78,7 +79,7 @@ router.get('/activity', auth, async (req, res) => {
 });
 
 // PUT /api/posts/:id/reaction  { kind } -> sets or switches my reaction (never a duplicate)
-router.put('/:id/reaction', auth, async (req, res) => {
+router.put('/:id/reaction', auth, requireSetup, async (req, res) => {
   try {
     const { kind } = req.body;
     if (!REACTIONS.includes(kind)) {
@@ -131,7 +132,7 @@ router.get('/:id/comments', auth, async (req, res) => {
 });
 
 // POST /api/posts/:id/comments  { text }
-router.post('/:id/comments', auth, async (req, res) => {
+router.post('/:id/comments', auth, requireSetup, async (req, res) => {
   try {
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
     if (!text) {

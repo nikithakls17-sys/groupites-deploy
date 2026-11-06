@@ -3,13 +3,14 @@ const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds, isBlockedBetween } = require('../utils/blocks');
 
 const router = express.Router();
 
 // POST /api/messages  { recipientId, text }  -> saved message
 // (Nikitha's frontend sends recipientId; plain "recipient" is accepted too)
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, requireSetup, async (req, res) => {
   try {
     const recipientId = req.body.recipientId || req.body.recipient;
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';

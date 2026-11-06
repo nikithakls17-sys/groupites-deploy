@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { setupStatus } = require('../utils/setup');
 const Block = require('../models/Block');
 const { hiddenUserIds } = require('../utils/blocks');
 const { CATEGORIES } = require('../models/Post');
@@ -63,7 +64,8 @@ router.get('/me', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(PROFILE_FIELDS).lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ id: user._id, ...user, _id: undefined });
+    // setup: which onboarding steps are done (see utils/setup.js)
+    res.json({ id: user._id, ...user, _id: undefined, setup: setupStatus(user) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load profile' });
@@ -116,7 +118,8 @@ router.put('/me', auth, async (req, res) => {
       .lean();
 
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ id: user._id, ...user, _id: undefined });
+    // setup: which onboarding steps are done (see utils/setup.js)
+    res.json({ id: user._id, ...user, _id: undefined, setup: setupStatus(user) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save profile' });
