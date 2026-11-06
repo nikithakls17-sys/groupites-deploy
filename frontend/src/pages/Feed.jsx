@@ -6,6 +6,7 @@ import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import SortPicker from '../components/SortPicker';
 import LikeButton from '../components/LikeButton';
 import PostActivity from '../components/PostActivity';
    import InterestedButton from '../components/InterestedButton';
@@ -451,10 +452,10 @@ export default function Feed({
     const timer = setTimeout(() => setSearched(searchWords(query).join(' ')), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query]);
-
+  const [sort, setSort] = useState('newest');
   // Result of the last fetch, tagged with the category/distance/search it was for,
   // so a stale result reads as "loading" without resetting state in the effect
-  const requestKey = `${category}|${distance}|${searched}`;
+    const requestKey = `${category}|${distance}|${searched}|${sort}`;
   // nextCursor: where "Load more" carries on from; null when there are no more posts
   const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: '', locationError: '' });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -559,9 +560,9 @@ export default function Feed({
 
   useEffect(() => {
     let cancelled = false;
-    const key = `${category}|${distance}|${searched}`;
+           const key = `${category}|${distance}|${searched}|${sort}`;
     axios
-      .get('/api/posts', { params: { category, distance, q: searched || undefined }, headers: authHeaders() })
+      .get('/api/posts', { params: { category, distance, sort, q: searched || undefined }, headers: authHeaders()})
       .then((res) => {
         if (cancelled) return;
         const { posts, nextCursor } = res.data;
@@ -584,8 +585,7 @@ export default function Feed({
     return () => {
       cancelled = true;
     };
-  }, [category, distance, searched, onUnauthorized, loadActivity]);
-
+    }, [category, distance, sort, searched, onUnauthorized, loadActivity]); 
   // A post picked in Find can be older than the first page: fetch it on its own and put it first
   // (Load more skips it later, as it's already shown)
   const focusFetched = useRef(null);
@@ -619,7 +619,7 @@ export default function Feed({
     setMoreError('');
     try {
       const res = await axios.get('/api/posts', {
-        params: { category, distance, q: searched || undefined, cursor: result.nextCursor },
+                params: { category, distance, sort, q: searched || undefined, cursor: result.nextCursor }, 
         headers: authHeaders(),
       });
       const { posts, nextCursor } = res.data;
@@ -678,6 +678,9 @@ export default function Feed({
 
         <div className="mt-4">
           <DistanceFilter value={distance} onChange={onDistanceChange} />
+           <div className="mt-3">
+            <SortPicker value={sort} onChange={setSort} />
+          </div>
           {locationError && <NoLocationNotice message={locationError} />}
         </div>
 

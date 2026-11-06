@@ -8,6 +8,7 @@ const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
+const Interest = require('../models/Interest');
   const { readPeopleRange } = require('../utils/peopleRange');
 
 const router = express.Router();
@@ -101,7 +102,59 @@ function matchesSearch(post, words) {
   const text = [post.text, post.author?.name, ...(post.author?.interests || [])].filter(Boolean).join(' ').toLowerCase();
   return words.every((w) => text.includes(w));
 }
+const SORTS = ['newest', 'interested', 'nearest'];
+const MAX_RANKED = 300; // posts ranked at a time when not sorting by newest
 
+// "Most Interested" and "Nearest" can't page by date, so rank up to MAX_RANKED matching posts
+// and page through them with a cursor like "rank:20".
+async function rankedPage({ query, sort, viewer, keep, cursor }) {
+  let offset = 0;
+  if (cursor !== undefined) {
+    const m = /^rank:(\d{1,4})$/.exec(String(cursor));
+    if (!m) return { status: 400, error: { message: 'Invalid cursor' } };
+    offset = Number(m[1]);
+  }
+  if (sort === 'nearest' && !hasCoords(viewer)) {
+    return {
+      status: 400,
+      error: { code: 'NO_LOCATION', message: 'Add your city on your Profile to sort by nearest.' },
+    };
+  }
+
+  const found = (
+    await Post.find(query)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(MAX_RANKED)
+      .populate('author', AUTHOR_FIELDS)
+      .lean()
+  ).filter(keep); // newest first, which also breaks ties below
+
+  let ranked;
+  if (sort === 'interested') {
+    const rows = await Interest.aggregate([
+      { $match: { post: { $in: found.map((p) => p._id) } } },
+      { $group: { _id: '$post', count: { $sum: 1 } } },
+    ]);
+    const counts = new Map(rows.map((row) => [String(row._id), row.count]));
+    const countOf = (p) => counts.get(String(p._id)) || 0;
+    ranked = [...found].sort((a, b) => countOf(b) - countOf(a));
+  } else {
+    // Closest first; online posts and authors without a location go last
+    const milesOf = (p) =>
+      p.mode === 'online' || !hasCoords(p.author) ? Infinity : milesBetween(viewer, p.author);
+    ranked = [...found].sort((a, b) => {
+      const da = milesOf(a);
+      const db = milesOf(b);
+      return da === db ? 0 : da < db ? -1 : 1;
+    });
+  }
+
+  const next = offset + PAGE_SIZE;
+  return {
+    posts: ranked.slice(offset, next).map((p) => toPost(p, viewer)),
+    nextCursor: next < ranked.length ? `rank:${next}` : null,
+  };
+}
 // GET /api/posts?category=Tech&distance=city|10|20|...&q=...&cursor=... -> { posts, nextCursor }
 // Newest first, PAGE_SIZE at a time, only posts matching q when it's given. nextCursor is null
 // when there are no more.
@@ -111,8 +164,11 @@ router.get('/', auth, async (req, res) => {
     if (!CATEGORIES.includes(category)) {
       return res.status(400).json({ message: 'Unknown category' });
     }
-    const query = { category, author: { $nin: await hiddenUserIds(req.user.id) } }; // not people I blocked or who blocked me
-    if (req.query.cursor !== undefined) {
+        const sort = req.query.sort === undefined ? 'newest' : req.query.sort;
+    if (!SORTS.includes(sort)) return res.status(400).json({ message: 'Unknown sort' });
+    // Closed posts (members found or event over) aren't shown in the feed
+    const query = { category, closed: { $ne: true }, author: { $nin: await hiddenUserIds(req.user.id) } }; // not people I blocked or who blocked me
+        if (sort === 'newest' && req.query.cursor !== undefined) {
       const cursor = parseCursor(req.query.cursor);
       if (!cursor) return res.status(400).json({ message: 'Invalid cursor' });
       Object.assign(query, olderThan(cursor));
@@ -124,6 +180,11 @@ router.get('/', auth, async (req, res) => {
     // some posts, so keep reading until we have enough or run out.
     const words = searchWordsOf(req.query.q);
     const keep = (p) => inRange(ctx.viewer, p, ctx.filter) && matchesSearch(p, words);
+        if (sort !== 'newest') {
+      const ranked = await rankedPage({ query, sort, viewer: ctx.viewer, keep, cursor: req.query.cursor });
+      if (ranked.error) return res.status(ranked.status).json(ranked.error);
+      return res.json({ posts: ranked.posts, nextCursor: ranked.nextCursor });
+    }
     const batchSize = ctx.filter.kind === 'any' && words.length === 0 ? PAGE_SIZE + 1 : FILTER_BATCH;
     const found = [];
     for (let skip = 0; found.length <= PAGE_SIZE; skip += batchSize) {
