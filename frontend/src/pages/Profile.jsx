@@ -171,7 +171,7 @@ function AvatarPicker({ value, name, onChange }) {
   );
 }
 
-export default function ProfilePage({ onEditInterests, onUnauthorized }) {
+export default function ProfilePage({ setupMode = false, onEditInterests, onSaved, onUnauthorized }) {
   const [loadState, setLoadState] = useState('loading'); // loading | ready | error
   const [interests, setInterests] = useState([]); // skills & interests, edited on the Interests page
   const [savedProfile, setSavedProfile] = useState(DEFAULT_VALUES);
@@ -429,6 +429,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
       const res = await axios.put('/api/users/me', payload, { headers: authHeaders() });
       await applyProfile(res.data).catch(() => setPlacesError(PLACES_ERROR)); // the saved version becomes what Cancel goes back to
       setSaveState('success');
+      onSaved?.(res.data); // tells App which setup steps are done now
     } catch (err) {
       if (err.response?.status === 401) {
         onUnauthorized?.();
@@ -698,7 +699,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
                 disabled={saveState === 'saving'}
                 className="inline-flex justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary shadow-sm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {saveState === 'saving' ? 'Saving...' : 'Save changes'}
+                {saveState === 'saving' ? 'Saving...' : setupMode ? 'Save and continue' : 'Save changes'}
               </button>
             </div>
           </form>

@@ -1,8 +1,23 @@
 import { useState } from 'react';
-import { House, LayoutGrid, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
+import { House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
-function NavLink({ label, icon: Icon, active, onClick }) {
+// locked: shown greyed out with a padlock until setup (profile, then skills) is done
+function NavLink({ label, icon: Icon, active, onClick, locked = false }) {
+  if (locked) {
+    return (
+      <button
+        type="button"
+        disabled
+        title="Finish your profile and skills & interests first"
+        className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-on-sidebar opacity-50"
+      >
+        <Icon {...ICON} />
+        <span className="flex-1">{label}</span>
+        <Lock {...ICON} size={14} />
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -19,7 +34,7 @@ function NavLink({ label, icon: Icon, active, onClick }) {
   );
 }
 
-export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
+export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, onLogout }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const go = (key) => {
@@ -36,15 +51,22 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
         <NavLink label="Home" icon={House} active={page === 'home'} onClick={() => go('home')} />
         {isLoggedIn ? (
           <>
-            <NavLink label="Find" icon={Search} active={page === 'find'} onClick={() => go('find')} />
+            <NavLink label="Find" icon={Search} active={page === 'find'} locked={setupLocked} onClick={() => go('find')} />
             <NavLink
               label="Cards"
               icon={LayoutGrid}
+              locked={setupLocked}
               active={['cards', 'feed', 'user'].includes(page)}
               onClick={() => go('cards')}
             />
             <NavLink label="Skills & Interests" icon={Sparkles} active={page === 'interests'} onClick={() => go('interests')} />
-            <NavLink label="Messages" icon={MessageCircle} active={page === 'messages'} onClick={() => go('messages')} />
+            <NavLink
+              label="Messages"
+              icon={MessageCircle}
+              active={page === 'messages'}
+              locked={setupLocked}
+              onClick={() => go('messages')}
+            />
             <NavLink label="Profile" icon={User} active={page === 'profile'} onClick={() => go('profile')} />
             <NavLink label="Settings" icon={Settings} active={page === 'settings'} onClick={() => go('settings')} />
             <NavLink
@@ -79,7 +101,7 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-sidebar px-4 py-3 sm:hidden">
         <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
         <div className="flex items-center gap-1">
-          {isLoggedIn && (
+          {isLoggedIn && !setupLocked && (
             <button
               type="button"
               onClick={() => go('find')}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import SideNav from './components/SideNav';
+import SetupSteps from './components/SetupSteps';
 import Home from './pages/Home';
 import Cards from './pages/Cards';
 import Feed from './pages/Feed';
@@ -22,6 +23,9 @@ const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
 const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find'];
+
+// Pages that stay locked until setup is done: profile first, then skills & interests
+const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -55,30 +59,52 @@ function App() {
     return Boolean(window.localStorage.getItem('groupites-token'));
   });
   const [theme, setTheme] = useState(getStoredTheme); // main.jsx already applied it
+  // Onboarding progress from the server: { profile, interests, done, next }; null until known
+  const [setup, setSetup] = useState(null);
+  const setupLocked = isLoggedIn && setup !== null && !setup.done;
 
-  // Once logged in, use the theme saved on the profile so it follows the user between browsers
+  // Once logged in, use the theme saved on the profile so it follows the user between browsers,
+  // and find out which setup steps are still to do
   useEffect(() => {
     if (!isLoggedIn) return;
     let cancelled = false;
     axios
       .get('/api/users/me', { headers: authHeaders() })
       .then((res) => {
-        if (!cancelled && res.data.theme) setTheme(applyTheme(res.data.theme));
+        if (cancelled) return;
+        if (res.data.theme) setTheme(applyTheme(res.data.theme));
+        setSetup(res.data.setup);
       })
-      .catch(() => {}); // pages handle expired tokens themselves
+      // Pages handle expired tokens themselves; the server still blocks posting until setup is done
+      .catch(() => !cancelled && setSetup({ profile: true, interests: true, done: true, next: null }));
     return () => {
       cancelled = true;
     };
   }, [isLoggedIn]);
+
+  // Re-check after the profile or skills change (stable, so pages can depend on it)
+  const refreshSetup = useCallback(() => {
+    axios
+      .get('/api/users/me', { headers: authHeaders() })
+      .then((res) => {
+        // Stay on Skills & Interests until they press Finish, even if a locked page was asked for
+        setPage((p) => (SETUP_LOCKED_PAGES.includes(p) ? 'interests' : p));
+        setSetup(res.data.setup);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Setup not finished: a locked page shows the step you're on instead
+  const shownPage = setupLocked && SETUP_LOCKED_PAGES.includes(page) ? setup.next : page;
 
   // Applies instantly and saves locally; the profile copy is saved by the Settings page
   const changeTheme = (id) => setTheme(applyTheme(id));
 
   // Keep the address bar in step with the page, and let Back/Forward change pages
   useEffect(() => {
-    const path = PAGE_PATHS[page] || '/';
+    const path = PAGE_PATHS[shownPage] || '/';
     if (window.location.pathname !== path) window.history.pushState(null, '', path);
-  }, [page]);
+  }, [shownPage]);
 
   useEffect(() => {
     const onPopState = () => setPage(pageFromPath(window.location.pathname));
@@ -97,6 +123,7 @@ function App() {
     window.localStorage.removeItem('groupites-token');
     disconnectSocket();
     setIsLoggedIn(false);
+    setSetup(null);
   };
 
   // Token missing or expired: log out and send them to sign in again.
@@ -110,7 +137,11 @@ function App() {
 
   const renderPage = () => {
     // Logged out: protected pages fall back to the login page
-    const current = !isLoggedIn && PROTECTED_PAGES.includes(page) ? 'login' : page;
+    const current = !isLoggedIn && PROTECTED_PAGES.includes(shownPage) ? 'login' : shownPage;
+    // Don't flash a locked page while we find out where setup is
+    if (isLoggedIn && SETUP_LOCKED_PAGES.includes(current) && setup === null) {
+      return <div className="p-8 text-base text-muted">Loading…</div>;
+    }
     switch (current) {
       case 'cards':
         return (
@@ -201,7 +232,14 @@ function App() {
           />
         );
       case 'interests':
-        return <Interests onDone={() => setPage('cards')} onUnauthorized={handleUnauthorized} />;
+        return (
+          <Interests
+            setupMode={setupLocked}
+            onTagsChange={refreshSetup}
+            onDone={() => setPage('cards')}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
       case 'login':
         return <Login onLoginSuccess={handleLoginSuccess} onShowSignUp={() => setPage('signup')} />;
       case 'signup':
@@ -218,7 +256,17 @@ function App() {
               <div className="p-8 text-base text-muted">Loading profile…</div>
             }
           >
-            <Profile onEditInterests={() => setPage('interests')} onUnauthorized={handleUnauthorized} />
+            <Profile
+              setupMode={setupLocked}
+              onEditInterests={() => setPage('interests')}
+              onSaved={(saved) => {
+                setSetup(saved.setup);
+                // During setup, saving the profile moves straight on to step 2
+                if (saved.setup?.next === 'interests') setPage('interests');
+                else if (SETUP_LOCKED_PAGES.includes(page)) setPage('profile');
+              }}
+              onUnauthorized={handleUnauthorized}
+            />
           </Suspense>
         );
       default:
@@ -245,15 +293,19 @@ function App() {
     // Phones: the top bar sits above the page. Wider screens: the sidebar sits beside it.
     <div className="flex min-h-screen flex-col bg-page sm:flex-row">
       <SideNav
-        page={page}
+        page={shownPage}
         setPage={(next) => {
           setChatUser(null); // the Messages link opens the conversation list, not the last chat
           setPage(next);
         }}
         isLoggedIn={isLoggedIn}
+        setupLocked={setupLocked}
         onLogout={handleLogout}
       />
-      <main className="min-w-0 flex-1">{renderPage()}</main>
+      <main className="min-w-0 flex-1">
+        {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}
+        {renderPage()}
+      </main>
     </div>
   );
 }

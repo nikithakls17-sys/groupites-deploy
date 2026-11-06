@@ -65,7 +65,9 @@ function TagList({ groups, mine, pending, onPick }) {
 }
 
 // The user's skills & interests (tags). Cards page shows the cards these fall under.
-export default function Interests({ onDone, onUnauthorized }) {
+// setupMode: still onboarding, so the button finishes setup and needs at least one tag.
+// onTagsChange: called after a tag is added or removed, so App can re-check setup.
+export default function Interests({ setupMode = false, onTagsChange, onDone, onUnauthorized }) {
   const [myTags, setMyTags] = useState(null); // [{ label, categories }]; null while loading
   const [groups, setGroups] = useState(null); // shared list from GET /api/tags
   const [loadError, setLoadError] = useState('');
@@ -106,6 +108,7 @@ export default function Interests({ onDone, onUnauthorized }) {
     const res = await axios.post('/api/tags/mine', { text: value }, { headers: authHeaders() });
     setMyTags((prev) => [...prev, res.data.tag]);
     if (res.data.isNew) loadShared().catch(() => {}); // it's on the shared list for everyone now
+    onTagsChange?.();
     return res.data;
   };
 
@@ -147,6 +150,7 @@ export default function Interests({ onDone, onUnauthorized }) {
     setMyTags((prev) => prev.filter((t) => t !== tag)); // show it gone; put it back if the server says no
     try {
       await axios.delete(`/api/tags/mine/${encodeURIComponent(tag.label)}`, { headers: authHeaders() });
+      onTagsChange?.();
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
       setMyTags((prev) => [...prev, tag]);
@@ -176,10 +180,12 @@ export default function Interests({ onDone, onUnauthorized }) {
           <button
             type="button"
             onClick={onDone}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
+            disabled={setupMode && !myTags?.length}
+            title={setupMode && !myTags?.length ? 'Add at least one skill or interest first' : undefined}
+            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <LayoutGrid {...ICON} size={18} />
-            See my cards
+            {setupMode ? 'Finish setup' : 'See my cards'}
           </button>
         </div>
 
