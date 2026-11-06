@@ -74,8 +74,8 @@ export default function SideNav({ page, setPage, isLoggedIn, onLogout }) {
 
   return (
     <>
-      {/* Mobile top bar */}
-      <div className="flex items-center justify-between border-b border-line bg-sidebar px-4 py-3 sm:hidden">
+      {/* Mobile top bar: stays at the top while the page scrolls under it */}
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-sidebar px-4 py-3 sm:hidden">
         <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
         <button
           type="button"

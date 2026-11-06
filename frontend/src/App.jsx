@@ -82,10 +82,11 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const handleLoginSuccess = (token) => {
+  // Logging in opens Home; signing up opens Profile so new people fill it in first
+  const handleLoginSuccess = (token, nextPage = 'home') => {
     window.localStorage.setItem('groupites-token', token);
     setIsLoggedIn(true);
-    setPage('profile');
+    setPage(nextPage);
   };
 
   const handleLogout = () => {
@@ -172,7 +173,12 @@ function App() {
       case 'login':
         return <Login onLoginSuccess={handleLoginSuccess} onShowSignUp={() => setPage('signup')} />;
       case 'signup':
-        return <SignUp onSignUpSuccess={handleLoginSuccess} onShowLogin={() => setPage('login')} />;
+        return (
+          <SignUp
+            onSignUpSuccess={(token) => handleLoginSuccess(token, 'profile')}
+            onShowLogin={() => setPage('login')}
+          />
+        );
       case 'profile':
         return (
           <Suspense
@@ -184,12 +190,27 @@ function App() {
           </Suspense>
         );
       default:
-        return <Home />;
+        return (
+          <Home
+            isLoggedIn={isLoggedIn}
+            onSignUp={() => setPage('signup')}
+            onLogin={() => setPage('login')}
+            onOpenCards={() => setPage('cards')}
+            onOpenMessages={() => setPage('messages')}
+            onOpenInterests={() => setPage('interests')}
+            onOpenCategory={(category) => {
+              setFeedCategory(category);
+              setPage('feed');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-page">
+    // Phones: the top bar sits above the page. Wider screens: the sidebar sits beside it.
+    <div className="flex min-h-screen flex-col bg-page sm:flex-row">
       <SideNav
         page={page}
         setPage={(next) => {
@@ -199,7 +220,7 @@ function App() {
         isLoggedIn={isLoggedIn}
         onLogout={handleLogout}
       />
-      <main className="flex-1">{renderPage()}</main>
+      <main className="min-w-0 flex-1">{renderPage()}</main>
     </div>
   );
 }
