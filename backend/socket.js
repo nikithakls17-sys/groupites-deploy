@@ -1,9 +1,14 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
+const { ALLOWED_ORIGINS, isAllowedOrigin } = require('./utils/allowedOrigins');
 
 // Real-time server. Clients connect with: io(URL, { auth: { token } })
 module.exports = function initSocket(httpServer) {
-  const io = new Server(httpServer, { cors: { origin: '*' } });
+  const io = new Server(httpServer, {
+    cors: { origin: ALLOWED_ORIGINS },
+    // WebSockets skip CORS, so check the Origin here too
+    allowRequest: (req, done) => done(null, isAllowedOrigin(req.headers.origin)),
+  });
 
   // Same check as middleware/auth.js: reject anyone without a valid JWT
   io.use((socket, next) => {

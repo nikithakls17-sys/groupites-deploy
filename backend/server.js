@@ -4,10 +4,13 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const auth = require('./middleware/auth');
+const { ALLOWED_ORIGINS, blockOtherOrigins } = require('./utils/allowedOrigins');
 const initSocket = require('./socket');
 
 const app = express();
-app.use(cors());
+// Only the Groupites frontend may call the API (see utils/allowedOrigins.js)
+app.use(blockOtherOrigins);
+app.use(cors({ origin: ALLOWED_ORIGINS }));
 app.use(express.json({ limit: '10mb' })); // posts can carry a few resized pictures
 
 app.get('/', (req, res) => res.send('Groupites API is running'));
