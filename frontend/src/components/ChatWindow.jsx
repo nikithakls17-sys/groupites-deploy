@@ -12,6 +12,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [sendError, setSendError] = useState(''); // e.g. one of you blocked the other
   const [text, setText] = useState('');
   const bottomRef = useRef(null);
   const me = getCurrentUserId() || 'me'; // 'me' matches the mock service when logged out
@@ -90,6 +91,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
       setMessages((prev) => prev.map((m) => (m._id === tempId ? { ...m, status: 'failed' } : m)));
+      if (err.response?.status === 403) setSendError(err.response.data?.message || 'You can’t message this person.');
     }
   };
 
@@ -147,6 +149,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
         <div ref={bottomRef} />
       </div>
 
+      {sendError && <p className="px-4 pt-2 text-sm text-danger">{sendError}</p>}
       <form
         onSubmit={handleSend}
         className="flex items-center gap-2 border-t border-line p-3"

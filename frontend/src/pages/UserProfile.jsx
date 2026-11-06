@@ -4,6 +4,7 @@ import { authHeaders, getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import Certifications from '../components/Certifications';
 import LikeButton from '../components/LikeButton';
+import SafetyActions from '../components/SafetyActions';
 import TagChips from '../components/TagChips';
 import { ArrowLeft, MapPin, MessageCircle } from 'lucide-react';
 import { ICON } from '../components/icons';
@@ -103,7 +104,12 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                   )}
                 </div>
               </div>
-              {!isMe && (
+              {!isMe && user.blockedByMe && (
+                <p className="mt-5 rounded-lg bg-soft px-3 py-2 text-sm text-ink">
+                  You blocked {user.name || 'this person'}. Unblock them to message or like them again.
+                </p>
+              )}
+              {!isMe && !user.blockedByMe && (
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -133,6 +139,15 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                 onUnauthorized={onUnauthorized}
                 className="mt-6 border-t border-line pt-5"
               />
+              {!isMe && (
+                <SafetyActions
+                  userId={userId}
+                  name={user.name}
+                  blocked={Boolean(user.blockedByMe)}
+                  onBlockedChange={(blockedByMe) => setUser((prev) => ({ ...prev, blockedByMe }))}
+                  onUnauthorized={onUnauthorized}
+                />
+              )}
             </>
           )}
         </div>
