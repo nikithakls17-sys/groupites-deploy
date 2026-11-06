@@ -24,6 +24,7 @@ app.use('/api/users', require('./routes/users'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/posts', require('./routes/posts'));
 app.use('/api/posts', require('./routes/postActivity')); // keep before postEdits.js (see file)
+app.use('/api/posts', require('./routes/interested'));
 app.use('/api/posts/mine', require('./routes/myPosts')); // keep before postEdits.js (see file)
 app.use('/api/posts', require('./routes/postEdits')); // keep after posts.js (see file)
 app.use('/api/messages', require('./routes/messages'));

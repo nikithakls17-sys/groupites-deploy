@@ -8,6 +8,7 @@ import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import LikeButton from '../components/LikeButton';
 import PostActivity from '../components/PostActivity';
+   import InterestedButton from '../components/InterestedButton';
 import SearchBox from '../components/SearchBox';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
@@ -403,6 +404,13 @@ function PostCard({
           ))}
         </div>
       )}
+      <InterestedButton
+        postId={post.id}
+        isMine={isMine}
+        closed={post.closed}
+        onOpenProfile={onOpenProfile}
+        onUnauthorized={onUnauthorized}
+      />
       <PostActivity
         postId={post.id}
         activity={activity}
