@@ -1,6 +1,7 @@
 const express = require('express');
 const Post = require('../models/Post');
 const User = require('../models/User');
+const CategoryCount = require('../models/CategoryCount');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 
@@ -65,6 +66,10 @@ router.get('/categories', auth, async (req, res) => {
     const ctx = await loadViewer(req, res);
     if (!ctx) return;
 
+    // No distance filter: the stored counts are the answer
+    if (ctx.filter.kind === 'any') return res.json(await CategoryCount.asObject(CATEGORIES));
+
+    // Distance filters depend on where the viewer lives, so those are counted per request
     const posts = await Post.find().select('category author mode').populate('author', AUTHOR_FIELDS).lean();
     const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
     posts.forEach((p) => {
@@ -132,6 +137,7 @@ router.post('/', auth, async (req, res) => {
     }
 
     const created = await Post.create({ author: req.user.id, category, text, images, mode });
+    await CategoryCount.bump(category, 1);
     const post = await Post.findById(created._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.status(201).json(toPost(post, viewer));

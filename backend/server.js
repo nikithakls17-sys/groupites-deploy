@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const auth = require('./middleware/auth');
 const { ALLOWED_ORIGINS, blockOtherOrigins } = require('./utils/allowedOrigins');
 const initSocket = require('./socket');
+const CategoryCount = require('./models/CategoryCount');
 
 const app = express();
 // Only the Groupites frontend may call the API (see utils/allowedOrigins.js)
@@ -31,8 +32,9 @@ app.use('/api/certifications', require('./routes/certifications'));
 
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB connected');
+    await CategoryCount.rebuild(); // start from the real numbers
     const server = http.createServer(app);
     app.set('io', initSocket(server));
     server.listen(process.env.PORT, () =>

@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
+const CategoryCount = require('../models/CategoryCount');
 const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
@@ -87,6 +88,7 @@ router.put('/:id', auth, async (req, res) => {
     if (!post) return;
 
     const { category, text, images, mode } = req.body;
+    const oldCategory = post.category;
 
     if (category !== undefined) {
       if (!CATEGORIES.includes(category)) {
@@ -124,6 +126,7 @@ router.put('/:id', auth, async (req, res) => {
     }
 
     await post.save();
+    await CategoryCount.move(oldCategory, post.category);
     const updated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.json(toPost(updated, viewer));
@@ -157,6 +160,7 @@ router.delete('/:id', auth, async (req, res) => {
     if (!post) return;
 
     await post.deleteOne();
+    await CategoryCount.bump(post.category, -1);
     await Promise.all([Comment.deleteMany({ post: post._id }), Reaction.deleteMany({ post: post._id })]);
     res.json({ message: 'Post deleted', id: post._id });
   } catch (err) {
