@@ -15,6 +15,9 @@ const userSchema = new mongoose.Schema({
   city: { type: String, default: '' },
   state: { type: String, default: '' },
   country: { type: String, default: '' },
+  // School they go to, e.g. "University of Central Missouri"; '' = not given.
+  // Used by Find to show what's happening at your university.
+  university: { type: String, default: '', maxlength: 120 },
   // Coordinates of the user's city, used for "within N miles" filters
   lat: { type: Number, default: null },
   lng: { type: Number, default: null },

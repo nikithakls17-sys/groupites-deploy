@@ -6,7 +6,7 @@ import Certifications from '../components/Certifications';
 import LikeButton from '../components/LikeButton';
 import SafetyActions from '../components/SafetyActions';
 import TagChips from '../components/TagChips';
-import { ArrowLeft, MapPin, MessageCircle } from 'lucide-react';
+import { ArrowLeft, GraduationCap, MapPin, MessageCircle } from 'lucide-react';
 import { ICON } from '../components/icons';
 
 // View of another member's profile, opened from a feed post or a search result,
@@ -100,6 +100,12 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted">
                       <MapPin {...ICON} size={16} />
                       {place}
+                    </p>
+                  )}
+                  {user.university && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+                      <GraduationCap {...ICON} size={16} />
+                      {user.university}
                     </p>
                   )}
                 </div>

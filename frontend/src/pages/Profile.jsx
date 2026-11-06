@@ -26,6 +26,7 @@ const DEFAULT_VALUES = {
   country: '',
   state: '',
   city: '',
+  university: '',
   bio: '',
   avatar: '',
 };
@@ -186,6 +187,7 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
   const [statesByCountry, setStatesByCountry] = useState({}); // { [countryCode]: [{ name, code, lat, lng }] }
   const [citiesByState, setCitiesByState] = useState({}); // { "countryCode|stateCode": [{ name, lat, lng }] }
   const [placesError, setPlacesError] = useState('');
+  const [universities, setUniversities] = useState([]); // suggestions from other members
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState('');
 
@@ -271,6 +273,18 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Universities other members entered, offered as suggestions so spellings match
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get('/api/users/universities', { headers: authHeaders() })
+      .then((res) => !cancelled && setUniversities(res.data))
+      .catch(() => {}); // only suggestions: typing still works without them
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Fetch each list when its dropdown needs it
@@ -604,6 +618,31 @@ export default function ProfilePage({ onEditInterests, onUnauthorized }) {
                 Everyone picks from the same country/state/city list (sourced from a full
                 world database) so locations stay consistent for matching. Use "+ Add new"
                 only if yours truly isn't listed.
+              </p>
+            </div>
+
+            {/* University */}
+            <div>
+              <label htmlFor="university" className="block text-sm font-medium text-ink">
+                University <span className="font-normal text-muted">(optional)</span>
+              </label>
+              <input
+                id="university"
+                type="text"
+                list="university-options"
+                maxLength={120}
+                autoComplete="off"
+                className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                placeholder="e.g. University of Central Missouri"
+                {...register('university')}
+              />
+              <datalist id="university-options">
+                {universities.map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
+              <p className="mt-1 text-xs text-muted">
+                Lets Find show you what’s happening at your university.
               </p>
             </div>
 
