@@ -4,6 +4,7 @@ import { Heart, MessageCircle } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import { ICON } from '../components/icons';
 import { authHeaders } from '../utils/auth';
+import { getSocket } from '../services/socket';
 
 const TABS = [
   { key: 'matches', label: 'Matches' },
@@ -85,6 +86,14 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Someone liked me while this page is open: show them right away
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket) return;
+    socket.on('notify', load);
+    return () => socket.off('notify', load);
   }, [load]);
 
   // Liking someone who already liked me makes a match

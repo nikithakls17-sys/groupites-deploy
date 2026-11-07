@@ -110,12 +110,16 @@ router.post('/:userId', auth, async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    await Like.updateOne(
+    const result = await Like.updateOne(
       { liker: req.user.id, liked: userId },
       { $setOnInsert: { liker: req.user.id, liked: userId } },
       { upsert: true }
     );
     const matched = Boolean(await Like.exists({ liker: userId, liked: req.user.id }));
+    // A brand-new like pings the other person live (liking twice sends nothing)
+    if (result.upsertedCount > 0) {
+      req.app.get('io')?.to(`user:${userId}`).emit('notify', { type: matched ? 'match' : 'like' });
+    }
     res.json({ liked: true, matched });
   } catch (err) {
     console.error(err);

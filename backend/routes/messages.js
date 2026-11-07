@@ -117,4 +117,21 @@ router.get('/:otherUserId', auth, async (req, res) => {
     res.status(500).json({ message: 'Could not load messages' });
   }
 });
+// POST /api/messages/:otherUserId/read -> mark everything they sent me as read
+router.post('/:otherUserId/read', auth, async (req, res) => {
+  try {
+    const { otherUserId } = req.params;
+    if (!mongoose.isValidObjectId(otherUserId)) {
+      return res.status(400).json({ message: 'Invalid user id' });
+    }
+    await Message.updateMany(
+      { sender: otherUserId, recipient: req.user.id, readAt: { $exists: true, $eq: null } },
+      { $set: { readAt: new Date() } }
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not mark messages as read' });
+  }
+});
 module.exports = router;

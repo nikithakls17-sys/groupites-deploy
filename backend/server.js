@@ -30,6 +30,7 @@ app.use('/api/posts/mine', require('./routes/myPosts')); // keep before postEdit
 app.use('/api/posts', require('./routes/postEdits')); // keep after posts.js (see file)
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/likes', require('./routes/likes'));
+app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/blocks', require('./routes/blocks'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/search', require('./routes/search'));

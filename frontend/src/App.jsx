@@ -17,6 +17,7 @@ import SignUp from './pages/SignUp';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
+import useNotifications from './utils/useNotifications';
 
 // Lazy-loaded so its code only downloads when someone opens their profile.
 // (Its place lists come from /api/places one at a time, see utils/places.js.)
@@ -99,6 +100,13 @@ function App() {
 
   // Setup not finished: a locked page shows the step you're on instead
   const shownPage = setupLocked && SETUP_LOCKED_PAGES.includes(page) ? setup.next : page;
+
+  // Unread counts for the side-menu badges (live, and cleared when the page is opened)
+  const badges = useNotifications({
+    isLoggedIn,
+    page: shownPage,
+    chatUserId: chatUser?.id ? String(chatUser.id) : null,
+  });
 
   // Applies instantly and saves locally; the profile copy is saved by the Settings page
   const changeTheme = (id) => setTheme(applyTheme(id));
@@ -325,6 +333,7 @@ function App() {
         }}
         isLoggedIn={isLoggedIn}
         setupLocked={setupLocked}
+        badges={badges}
         onLogout={handleLogout}
       />
       <main className="min-w-0 flex-1">
