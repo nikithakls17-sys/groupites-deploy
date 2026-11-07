@@ -41,7 +41,11 @@ function PersonCard({ person, tab, busy, onOpenProfile, onMessage, onLikeBack })
         {person.bio && <p className="mt-1 line-clamp-2 text-sm text-ink">{person.bio}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {tab === 'matches' ? (
-            <button type="button" onClick={() => onMessage({ id: person.id, name: person.name })} className={primaryButton}>
+            <button
+              type="button"
+              onClick={() => onMessage({ id: person.id, name: person.name, avatar: person.avatar })}
+              className={primaryButton}
+            >
               <MessageCircle {...ICON} />
               Message
             </button>

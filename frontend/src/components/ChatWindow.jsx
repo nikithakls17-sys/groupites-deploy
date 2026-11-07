@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { getConversation, sendMessage, USE_MOCK } from '../services/messageService';
 import { getSocket } from '../services/socket';
 import { getCurrentUserId } from '../utils/auth';
+import Avatar from './Avatar';
 
 const formatTime = (iso) =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-// One-on-one chat with otherUser ({ id, name }).
+// One-on-one chat with otherUser ({ id, name, avatar }).
 // Render with key={otherUser.id} so state starts fresh per conversation.
 export default function ChatWindow({ otherUser, onUnauthorized }) {
   const [messages, setMessages] = useState([]);
@@ -98,9 +99,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
   return (
     <div className="flex h-[calc(100dvh-8rem)] max-h-[720px] min-h-[400px] flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
       <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-semibold text-on-soft">
-          {(otherUser.name || '?').charAt(0).toUpperCase()}
-        </div>
+        <Avatar src={otherUser.avatar} name={otherUser.name} className="h-9 w-9 text-sm" />
         <h2 className="truncate text-h3 text-ink">
           {otherUser.name || 'Unnamed user'}
         </h2>

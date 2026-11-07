@@ -51,6 +51,7 @@ router.post('/', auth, requireSetup, async (req, res) => {
 });
 
 // GET /api/messages/conversations -> one entry per person I've talked to, newest first
+// (with their picture, and how many of their messages I haven't read yet)
 router.get('/conversations', auth, async (req, res) => {
   try {
     const me = new mongoose.Types.ObjectId(req.user.id);
@@ -70,22 +71,31 @@ router.get('/conversations', auth, async (req, res) => {
           _id: { $cond: [{ $eq: ['$sender', me] }, '$recipient', '$sender'] },
           lastMessage: { $first: '$text' },
           lastCreatedAt: { $first: '$createdAt' },
+          // Their messages to me that I haven't read. Only readAt = null is unread:
+          // older messages have no readAt at all and count as read (same rule as the badges).
+          unread: {
+            $sum: {
+              $cond: [{ $and: [{ $eq: ['$recipient', me] }, { $eq: [{ $type: '$readAt' }, 'null'] }] }, 1, 0],
+            },
+          },
         },
       },
       { $sort: { lastCreatedAt: -1 } },
     ]);
 
     const users = await User.find({ _id: { $in: rows.map((r) => r._id) } })
-      .select('name')
+      .select('name avatar') // never email/password
       .lean();
-    const nameById = Object.fromEntries(users.map((u) => [String(u._id), u.name]));
+    const byId = Object.fromEntries(users.map((u) => [String(u._id), u]));
 
     res.json(
       rows.map((r) => ({
         userId: r._id,
-        name: nameById[String(r._id)] || 'Unknown',
+        name: byId[String(r._id)]?.name || 'Unknown',
+        avatar: byId[String(r._id)]?.avatar || null,
         lastMessage: r.lastMessage,
         lastCreatedAt: r.lastCreatedAt,
+        unread: r.unread,
       }))
     );
   } catch (err) {
@@ -117,6 +127,7 @@ router.get('/:otherUserId', auth, async (req, res) => {
     res.status(500).json({ message: 'Could not load messages' });
   }
 });
+
 // POST /api/messages/:otherUserId/read -> mark everything they sent me as read
 router.post('/:otherUserId/read', auth, async (req, res) => {
   try {
@@ -134,4 +145,5 @@ router.post('/:otherUserId/read', auth, async (req, res) => {
     res.status(500).json({ message: 'Could not mark messages as read' });
   }
 });
+
 module.exports = router;
