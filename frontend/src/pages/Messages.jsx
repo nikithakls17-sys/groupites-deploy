@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import ChatWindow from '../components/ChatWindow';
+import Avatar from '../components/Avatar';
 import { getSocket } from '../services/socket';
 import { authHeaders } from '../utils/auth';
 import { ArrowLeft } from 'lucide-react';
@@ -77,34 +78,49 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
 
   return (
     <ul className="mt-6 divide-y divide-line overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
-      {conversations.map((c) => (
-        <li key={c.userId}>
-          <button
-            type="button"
-            onClick={() => onOpenChat({ id: c.userId, name: c.name })}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft"
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-semibold text-on-soft">
-              {(c.name || '?').charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate font-medium text-ink">{c.name || 'Unnamed user'}</p>
-                <p className="shrink-0 text-xs text-muted">{formatWhen(c.lastCreatedAt)}</p>
+      {conversations.map((c) => {
+        const unread = c.unread || 0;
+        return (
+          <li key={c.userId}>
+            <button
+              type="button"
+              onClick={() => onOpenChat({ id: c.userId, name: c.name, avatar: c.avatar })}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft"
+            >
+              <Avatar src={c.avatar} name={c.name} className="h-10 w-10 text-sm" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className={`truncate text-ink ${unread > 0 ? 'font-semibold' : 'font-medium'}`}>
+                    {c.name || 'Unnamed user'}
+                  </p>
+                  <p className="shrink-0 text-xs text-muted">{formatWhen(c.lastCreatedAt)}</p>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  {c.lastMessage && (
+                    <p className={`truncate text-base ${unread > 0 ? 'font-medium text-ink' : 'text-muted'}`}>
+                      {c.lastMessage}
+                    </p>
+                  )}
+                  {unread > 0 && (
+                    <span
+                      aria-label={`${unread} unread`}
+                      className="ml-auto shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent"
+                    >
+                      {unread > 99 ? '99+' : unread}
+                    </span>
+                  )}
+                </div>
               </div>
-              {c.lastMessage && (
-                <p className="truncate text-base text-muted">{c.lastMessage}</p>
-              )}
-            </div>
-          </button>
-        </li>
-      ))}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 // My conversations, newest first. Opening one shows Nikitha's ChatWindow.
-// chatUser ({ id, name }) lives in App.jsx so a post's Message button can open a chat directly.
+// chatUser ({ id, name, avatar }) lives in App.jsx so a post's Message button can open a chat directly.
 export default function Messages({ chatUser, onOpenChat, onCloseChat, onUnauthorized }) {
   if (chatUser) {
     return (

@@ -24,15 +24,20 @@ app.use('/api/users', require('./routes/users'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/posts', require('./routes/posts'));
 app.use('/api/posts', require('./routes/postActivity')); // keep before postEdits.js (see file)
+app.use('/api/posts', require('./routes/interested'));
+app.use('/api/posts', require('./routes/groupChat'));
+app.use('/api/posts/mine', require('./routes/myPosts')); // keep before postEdits.js (see file)
 app.use('/api/posts', require('./routes/postEdits')); // keep after posts.js (see file)
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/likes', require('./routes/likes'));
+app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/blocks', require('./routes/blocks'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/search', require('./routes/search'));
 app.use('/api/tags', require('./routes/tags'));
 app.use('/api/certifications', require('./routes/certifications'));
 app.use('/api/places', require('./routes/places'));
+app.use('/api/nearby', require('./routes/nearby'));
 
 mongoose
   .connect(process.env.MONGO_URI)

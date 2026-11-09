@@ -9,8 +9,8 @@ import { ICON } from '../components/icons';
 const buttonClass =
   'flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft';
 
-// One card tile. Clicking it opens that category's feed. Home.jsx shows these too.
-export function CardTile({ cat, count, distance, onOpen }) {
+// One card tile. Clicking it opens that category's feed.
+function CardTile({ cat, count, distance, onOpen }) {
   const Icon = cat.icon;
   return (
     <button

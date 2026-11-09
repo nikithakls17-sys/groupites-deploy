@@ -6,8 +6,10 @@ import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
+import SortPicker from '../components/SortPicker';
 import LikeButton from '../components/LikeButton';
 import PostActivity from '../components/PostActivity';
+   import InterestedButton from '../components/InterestedButton';
 import SearchBox from '../components/SearchBox';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
@@ -20,12 +22,20 @@ const POST_MODES = [
   { value: 'in-person', label: 'In Person', icon: MapPin },
   { value: 'online', label: 'Online', icon: Globe },
 ];
-
+// "10–15 people needed", "5+ people needed" or "Up to 8 people needed"; '' when not set
+function peopleLabel({ peopleNeededMin: lo, peopleNeededMax: hi }) {
+  if (lo == null && hi == null) return '';
+  if (lo != null && hi != null) return `${lo === hi ? lo : `${lo}–${hi}`} people needed`;
+  return lo != null ? `${lo}+ people needed` : `Up to ${hi} people needed`;
+}
 // Writes a new post, or edits one when `post` is passed
 function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
+  
   const [text, setText] = useState(post?.text || '');
   const [images, setImages] = useState(post?.images || []);
   const [mode, setMode] = useState(post?.mode || 'in-person');
+  const [peopleMin, setPeopleMin] = useState(post?.peopleNeededMin ?? '');
+  const [peopleMax, setPeopleMax] = useState(post?.peopleNeededMax ?? '');
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
@@ -52,16 +62,19 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
     setError('');
     try {
       if (post) {
-        const changes = images === post.images ? { text, mode } : { text, mode, images };
-        const res = await axios.put(`/api/posts/${post.id}`, changes, { headers: authHeaders() });
+                  const people = { peopleNeededMin: peopleMin, peopleNeededMax: peopleMax };
+                  const changes = images === post.images ? { text, mode, ...people } : { text, mode, images, ...people };
+                  const res = await axios.put(`/api/posts/${post.id}`, changes, { headers: authHeaders() });
         onPosted(res.data);
         return;
       }
-      const res = await axios.post('/api/posts', { category, text, images, mode }, { headers: authHeaders() });
+            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax }, { headers: authHeaders() });
       onPosted(res.data);
       setText('');
       setImages([]);
       setMode('in-person');
+      setPeopleMin('');
+      setPeopleMax('');
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
       setError(err.response?.data?.message || `Could not ${post ? 'save' : 'post'}. Please try again.`);
@@ -126,6 +139,23 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
           </button>
         ))}
       </div>
+       
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink">
+           <span>People needed (approx.)</span>
+           <input
+             type="number" min="1" max="1000" value={peopleMin}
+             onChange={(e) => setPeopleMin(e.target.value)}
+             aria-label="Fewest people needed" placeholder="10"
+             className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+           />
+           <span>to</span>
+           <input
+             type="number" min="1" max="1000" value={peopleMax}
+             onChange={(e) => setPeopleMax(e.target.value)}
+             aria-label="Most people needed" placeholder="15"
+             className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+           />
+         </div>
 
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
@@ -190,8 +220,8 @@ function OwnerActions({ post, onEdit, onUpdated, onDeleted, onUnauthorized }) {
         await axios.delete(`/api/posts/${post.id}`, { headers: authHeaders() });
         onDeleted(post.id);
       } else {
-        const res = await axios.post(`/api/posts/${post.id}/close`, null, { headers: authHeaders() });
-        onUpdated(res.data);
+                        const res = await axios.post(`/api/posts/${post.id}/close`, null, { headers: authHeaders() });
+                onUpdated(res.data);
         setConfirming(null);
       }
     } catch (err) {
@@ -323,6 +353,11 @@ function PostCard({
               <ModeIcon {...ICON} size={14} />
               {modeLabel}
             </span>
+            {peopleLabel(post) && (
+              <span className="whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
+                {peopleLabel(post)}
+              </span>
+            )}
             {post.closed && (
               <span className="whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
                 Closed
@@ -370,6 +405,13 @@ function PostCard({
           ))}
         </div>
       )}
+      <InterestedButton
+        postId={post.id}
+        isMine={isMine}
+        closed={post.closed}
+        onOpenProfile={onOpenProfile}
+        onUnauthorized={onUnauthorized}
+      />
       <PostActivity
         postId={post.id}
         activity={activity}
@@ -399,6 +441,7 @@ export default function Feed({
   onMessage,
   onUnauthorized,
   focusPostId = null, // opened from a search result: scroll to this post and outline it
+  backLabel, // what the Back link says when not the default
 }) {
   const [query, setQuery] = useState('');
   const words = searchWords(query);
@@ -409,10 +452,10 @@ export default function Feed({
     const timer = setTimeout(() => setSearched(searchWords(query).join(' ')), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query]);
-
+  const [sort, setSort] = useState('newest');
   // Result of the last fetch, tagged with the category/distance/search it was for,
   // so a stale result reads as "loading" without resetting state in the effect
-  const requestKey = `${category}|${distance}|${searched}`;
+    const requestKey = `${category}|${distance}|${searched}|${sort}`;
   // nextCursor: where "Load more" carries on from; null when there are no more posts
   const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: '', locationError: '' });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -517,9 +560,9 @@ export default function Feed({
 
   useEffect(() => {
     let cancelled = false;
-    const key = `${category}|${distance}|${searched}`;
+           const key = `${category}|${distance}|${searched}|${sort}`;
     axios
-      .get('/api/posts', { params: { category, distance, q: searched || undefined }, headers: authHeaders() })
+      .get('/api/posts', { params: { category, distance, sort, q: searched || undefined }, headers: authHeaders()})
       .then((res) => {
         if (cancelled) return;
         const { posts, nextCursor } = res.data;
@@ -542,8 +585,7 @@ export default function Feed({
     return () => {
       cancelled = true;
     };
-  }, [category, distance, searched, onUnauthorized, loadActivity]);
-
+    }, [category, distance, sort, searched, onUnauthorized, loadActivity]); 
   // A post picked in Find can be older than the first page: fetch it on its own and put it first
   // (Load more skips it later, as it's already shown)
   const focusFetched = useRef(null);
@@ -577,7 +619,7 @@ export default function Feed({
     setMoreError('');
     try {
       const res = await axios.get('/api/posts', {
-        params: { category, distance, q: searched || undefined, cursor: result.nextCursor },
+                params: { category, distance, sort, q: searched || undefined, cursor: result.nextCursor }, 
         headers: authHeaders(),
       });
       const { posts, nextCursor } = res.data;
@@ -602,7 +644,7 @@ export default function Feed({
         <div className="mx-auto max-w-2xl">
           <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-muted hover:text-ink">
             <ArrowLeft {...ICON} size={18} />
-            {focusPostId ? 'Back to search' : 'All cards'}
+            {backLabel || (focusPostId ? 'Back to search' : 'All cards')}
           </button>
           <h1 className="mt-3 flex items-center gap-3 text-ink">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-primary">
@@ -636,6 +678,9 @@ export default function Feed({
 
         <div className="mt-4">
           <DistanceFilter value={distance} onChange={onDistanceChange} />
+           <div className="mt-3">
+            <SortPicker value={sort} onChange={setSort} />
+          </div>
           {locationError && <NoLocationNotice message={locationError} />}
         </div>
 

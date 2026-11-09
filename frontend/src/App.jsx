@@ -8,6 +8,7 @@ import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Find from './pages/Find';
+import Matches from './pages/Matches';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
@@ -16,16 +17,17 @@ import SignUp from './pages/SignUp';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
+import useNotifications from './utils/useNotifications';
 
 // Lazy-loaded so its code only downloads when someone opens their profile.
 // (Its place lists come from /api/places one at a time, see utils/places.js.)
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages'];
+const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -38,6 +40,7 @@ const PAGE_PATHS = {
   user: '/cards',
   messages: '/messages',
   find: '/find',
+  matches: '/matches',
   profile: '/profile',
   interests: '/interests',
   settings: '/settings',
@@ -49,9 +52,10 @@ function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
-  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find
+  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | matches
   const [findSearch, setFindSearch] = useState(EMPTY_SEARCH); // kept here so Back from a result keeps the search
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
+  const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map)
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -96,6 +100,13 @@ function App() {
 
   // Setup not finished: a locked page shows the step you're on instead
   const shownPage = setupLocked && SETUP_LOCKED_PAGES.includes(page) ? setup.next : page;
+
+  // Unread counts for the side-menu badges (live, and cleared when the page is opened)
+  const badges = useNotifications({
+    isLoggedIn,
+    page: shownPage,
+    chatUserId: chatUser?.id ? String(chatUser.id) : null,
+  });
 
   // Applies instantly and saves locally; the profile copy is saved by the Settings page
   const changeTheme = (id) => setTheme(applyTheme(id));
@@ -165,7 +176,8 @@ function App() {
             distance={distance}
             onDistanceChange={setDistance}
             focusPostId={focusPostId}
-            onBack={() => setPage(focusPostId ? 'find' : 'cards')}
+            backLabel={focusPostId && postFrom === 'home' ? 'Back to home' : undefined}
+            onBack={() => setPage(focusPostId ? postFrom : 'cards')}
             onOpenProfile={(userId) => {
               setViewedUserId(userId);
               setProfileFrom('feed');
@@ -185,7 +197,24 @@ function App() {
             key={viewedUserId}
             userId={viewedUserId}
             onBack={() => setPage(profileFrom)}
-            backLabel={profileFrom === 'find' ? 'Back to search' : 'Back to feed'}
+            backLabel={
+              profileFrom === 'find' ? 'Back to search' : profileFrom === 'matches' ? 'Back to matches' : 'Back to feed'
+            }
+            onMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'matches':
+        return (
+          <Matches
+            onOpenProfile={(userId) => {
+              setViewedUserId(userId);
+              setProfileFrom('matches');
+              setPage('user');
+            }}
             onMessage={(user) => {
               setChatUser(user);
               setPage('messages');
@@ -207,6 +236,7 @@ function App() {
             onOpenPost={(post) => {
               setFeedCategory(post.category);
               setFocusPostId(post.id);
+              setPostFrom('find');
               setDistance('any'); // a distance filter could hide the post
               setPage('feed');
             }}
@@ -278,11 +308,14 @@ function App() {
             onOpenCards={() => setPage('cards')}
             onOpenMessages={() => setPage('messages')}
             onOpenInterests={() => setPage('interests')}
-            onOpenCategory={(category) => {
-              setFeedCategory(category);
-              setFocusPostId(null);
+            onOpenPost={(post) => {
+              setFeedCategory(post.category);
+              setFocusPostId(post.id);
+              setPostFrom('home');
+              setDistance('any'); // a distance filter could hide the post
               setPage('feed');
             }}
+            onEditProfile={() => setPage('profile')}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -300,6 +333,7 @@ function App() {
         }}
         isLoggedIn={isLoggedIn}
         setupLocked={setupLocked}
+        badges={badges}
         onLogout={handleLogout}
       />
       <main className="min-w-0 flex-1">

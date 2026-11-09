@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
+import { Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
 // locked: shown greyed out with a padlock until setup (profile, then skills) is done
-function NavLink({ label, icon: Icon, active, onClick, locked = false }) {
+// badge: number of new things (unread messages, new likes); nothing shows at 0
+function NavLink({ label, icon: Icon, active, onClick, locked = false, badge = 0 }) {
   if (locked) {
     return (
       <button
@@ -30,11 +31,21 @@ function NavLink({ label, icon: Icon, active, onClick, locked = false }) {
     >
       <Icon {...ICON} />
       {label}
+      {badge > 0 && (
+        <span
+          aria-label={`${badge} new`}
+          className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${
+            active ? 'bg-on-accent text-accent' : 'bg-accent text-on-accent'
+          }`}
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </button>
   );
 }
 
-export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, onLogout }) {
+export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, badges = {}, onLogout }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const go = (key) => {
@@ -61,10 +72,19 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
             />
             <NavLink label="Skills & Interests" icon={Sparkles} active={page === 'interests'} onClick={() => go('interests')} />
             <NavLink
+              label="Matches"
+              icon={Heart}
+              active={page === 'matches'}
+              locked={setupLocked}
+              badge={badges.matches}
+              onClick={() => go('matches')}
+            />
+            <NavLink
               label="Messages"
               icon={MessageCircle}
               active={page === 'messages'}
               locked={setupLocked}
+              badge={badges.messages}
               onClick={() => go('messages')}
             />
             <NavLink label="Profile" icon={User} active={page === 'profile'} onClick={() => go('profile')} />

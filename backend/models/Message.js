@@ -5,6 +5,7 @@ const messageSchema = new mongoose.Schema(
     sender:    { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     text:      { type: String, required: true, trim: true, maxlength: 2000 },
+    readAt:    { type: Date, default: null }, // null = the recipient hasn't read it yet
   },
   { timestamps: true } // adds createdAt (the message timestamp) and updatedAt
 );

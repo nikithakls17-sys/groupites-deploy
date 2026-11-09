@@ -5,9 +5,12 @@ const User = require('../models/User');
 const CategoryCount = require('../models/CategoryCount');
 const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
+const Interest = require('../models/Interest');
+const GroupMessage = require('../models/GroupMessage');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
+  const { readPeopleRange } = require('../utils/peopleRange');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
@@ -31,6 +34,8 @@ function toPost(post, viewer) {
     images: post.images,
     closed: Boolean(post.closed),
     mode: post.mode || 'in-person', // older posts have no mode
+    peopleNeededMin: post.peopleNeededMin ?? null,
+    peopleNeededMax: post.peopleNeededMax ?? null,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     author: a && {
@@ -106,6 +111,12 @@ router.put('/:id', auth, async (req, res) => {
         return res.status(400).json({ message: 'Choose Online or In Person' });
       }
       post.mode = mode;
+    }
+    if (req.body.peopleNeededMin !== undefined || req.body.peopleNeededMax !== undefined) {
+      const people = readPeopleRange(req.body);
+      if (people.error) return res.status(400).json({ message: people.error });
+      post.peopleNeededMin = people.min;
+      post.peopleNeededMax = people.max;
     }
     if (text !== undefined) {
       const trimmed = String(text).trim();
@@ -194,8 +205,10 @@ router.delete('/:id', auth, async (req, res) => {
     await post.deleteOne();
     await CategoryCount.bump(post.category, -1);
     await Promise.all([
-      Comment.deleteMany({ post: post._id }),
+       Comment.deleteMany({ post: post._id }),
       Reaction.deleteMany({ post: post._id }),
+      Interest.deleteMany({ post: post._id }),
+      GroupMessage.deleteMany({ post: post._id }),
       deleteImages(post.images),
     ]);
     res.json({ message: 'Post deleted', id: post._id });
