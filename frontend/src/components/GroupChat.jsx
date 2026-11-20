@@ -25,10 +25,14 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState('');
   const listRef = useRef(null);
+  const keepScroll = useRef(null); // the box height before older messages were added
   const me = getCurrentUserId();
 
-  // The past messages
+  // The latest messages
   useEffect(() => {
     let cancelled = false;
     axios
@@ -37,6 +41,7 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
         if (cancelled) return;
         setClosed(Boolean(res.data.closed));
         setIsAuthor(Boolean(res.data.isAuthor));
+        setHasMore(Boolean(res.data.hasMore));
         // Keep anything that arrived live while this was loading
         setMessages((prev) => {
           const saved = new Set(res.data.messages.map((m) => m.id));
@@ -82,11 +87,41 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
     };
   }, [postId]);
 
-  // Keep the newest message in view (scrolls the chat box, not the page)
+  // New message: scroll to the bottom. Older messages added above: stay where you were reading.
   useEffect(() => {
     const box = listRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
+    if (!box) return;
+    if (keepScroll.current !== null) {
+      box.scrollTop = box.scrollHeight - keepScroll.current;
+      keepScroll.current = null;
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
   }, [messages]);
+
+  // "Load earlier": the 50 messages just before the oldest one showing
+  const handleLoadEarlier = async () => {
+    if (loadingMore || messages.length === 0) return;
+    setLoadingMore(true);
+    setMoreError('');
+    try {
+      const res = await axios.get(`/api/posts/${postId}/chat`, {
+        params: { before: messages[0].id },
+        headers: authHeaders(),
+      });
+      keepScroll.current = listRef.current ? listRef.current.scrollHeight : null;
+      setMessages((prev) => {
+        const have = new Set(prev.map((m) => m.id));
+        return [...res.data.messages.filter((m) => !have.has(m.id)), ...prev];
+      });
+      setHasMore(Boolean(res.data.hasMore));
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setMoreError('Could not load earlier messages. Please try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -116,7 +151,7 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
     setLeaving(true);
     setLeaveError('');
     try {
-            const res = await axios.delete(`/api/posts/${postId}/interested`, { headers: authHeaders() });
+      const res = await axios.delete(`/api/posts/${postId}/interested`, { headers: authHeaders() });
       onLeft?.(res.data);
       onClose?.();
     } catch (err) {
@@ -186,6 +221,21 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {loading && <p className="text-center text-sm text-muted">Loading messages…</p>}
         {!loading && error && <p className="text-center text-sm text-danger">{error}</p>}
+
+        {!loading && !error && hasMore && (
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={handleLoadEarlier}
+              disabled={loadingMore}
+              className="rounded-full px-3 py-1 text-xs font-medium text-ink ring-1 ring-line hover:bg-soft disabled:opacity-50"
+            >
+              {loadingMore ? 'Loading…' : 'Load earlier'}
+            </button>
+            {moreError && <p className="mt-1 text-xs text-danger">{moreError}</p>}
+          </div>
+        )}
+
         {!loading && !error && messages.length === 0 && (
           <p className="text-center text-sm text-muted">
             {closed ? 'No messages were sent in this chat.' : 'No messages yet. Say hi to the group!'}
