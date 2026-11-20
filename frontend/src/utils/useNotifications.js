@@ -3,10 +3,11 @@ import axios from 'axios';
 import { getSocket } from '../services/socket';
 import { authHeaders } from './auth';
 
-const NONE = { messages: 0, matches: 0 };
+const NONE = { messages: 0, matches: 0, interested: 0 };
 
 // Unread counts for the side-menu badges. They update live (socket events)
 // and clear when the page they point to is opened.
+// Returns { messages, matches, interested, refresh }: refresh re-reads the counts (e.g. after "Mark all as read").
 export default function useNotifications({ isLoggedIn, page, chatUserId }) {
   const [counts, setCounts] = useState(NONE);
   const view = useRef({ page, chatUserId }); // what I'm looking at right now, for the socket handlers
@@ -18,7 +19,7 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
   const refresh = useCallback(async () => {
     try {
       const res = await axios.get('/api/notifications', { headers: authHeaders() });
-      setCounts(res.data);
+      setCounts({ ...NONE, ...res.data });
     } catch {
       // badges are a nicety, so a failed refresh is ignored
     }
@@ -40,7 +41,7 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
     }
   }, []);
 
-  // Live updates: a new message, or someone liked me
+  // Live updates: a new message, someone liked me, or someone is interested in my post
   useEffect(() => {
     if (!isLoggedIn) return;
     refresh();
@@ -80,5 +81,6 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
     markChatRead(chatUserId).then(refresh);
   }, [isLoggedIn, page, chatUserId, markChatRead, refresh]);
 
-  return isLoggedIn ? counts : NONE;
+  return { ...(isLoggedIn ? counts : NONE), refresh };
 }
+

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
+import { Bell, Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
 // locked: shown greyed out with a padlock until setup (profile, then skills) is done
@@ -53,6 +53,9 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
     setMobileOpen(false);
   };
 
+  // Everything new in one number: unread messages, new likes, new interested people
+  const totalNew = (badges.messages || 0) + (badges.matches || 0) + (badges.interested || 0);
+
   const navLinks = (
     <>
       <div className="mb-8">
@@ -86,6 +89,14 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
               locked={setupLocked}
               badge={badges.messages}
               onClick={() => go('messages')}
+            />
+            <NavLink
+              label="Notifications"
+              icon={Bell}
+              active={page === 'notifications'}
+              locked={setupLocked}
+              badge={totalNew}
+              onClick={() => go('notifications')}
             />
             <NavLink label="Profile" icon={User} active={page === 'profile'} onClick={() => go('profile')} />
             <NavLink label="Settings" icon={Settings} active={page === 'settings'} onClick={() => go('settings')} />
@@ -163,3 +174,4 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
     </>
   );
 }
+
