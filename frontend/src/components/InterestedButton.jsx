@@ -81,8 +81,13 @@ export default function InterestedButton({ postId, isMine, closed, onOpenProfile
     </button>
   );
   const chat = chatOpen && (
-    <GroupChat key={postId} postId={postId} onClose={() => setChatOpen(false)} onUnauthorized={onUnauthorized} />
-  );
+        <GroupChat
+      key={postId}
+      postId={postId}
+      onClose={() => setChatOpen(false)}
+      onUnauthorized={onUnauthorized}
+      onLeft={setState}
+    />  );
 
   if (!state) return null;
   if (closed && !isMine && !state.mine) return null; // closed posts take no new interest

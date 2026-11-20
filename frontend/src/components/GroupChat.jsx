@@ -12,23 +12,36 @@ const formatTime = (iso) =>
 
 // The group chat of one post: whoever wrote it and everyone who pressed Interested.
 // Render with key={postId} so state starts fresh per post.
-export default function GroupChat({ postId, onClose, onUnauthorized }) {
+// onLeft runs after the user leaves (so the Interested button can update itself).
+export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sendError, setSendError] = useState('');
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [isAuthor, setIsAuthor] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState('');
   const listRef = useRef(null);
+  const keepScroll = useRef(null); // the box height before older messages were added
   const me = getCurrentUserId();
 
-  // The past messages
+  // The latest messages
   useEffect(() => {
     let cancelled = false;
     axios
       .get(`/api/posts/${postId}/chat`, { headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
+        setClosed(Boolean(res.data.closed));
+        setIsAuthor(Boolean(res.data.isAuthor));
+        setHasMore(Boolean(res.data.hasMore));
         // Keep anything that arrived live while this was loading
         setMessages((prev) => {
           const saved = new Set(res.data.messages.map((m) => m.id));
@@ -74,16 +87,46 @@ export default function GroupChat({ postId, onClose, onUnauthorized }) {
     };
   }, [postId]);
 
-  // Keep the newest message in view (scrolls the chat box, not the page)
+  // New message: scroll to the bottom. Older messages added above: stay where you were reading.
   useEffect(() => {
     const box = listRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
+    if (!box) return;
+    if (keepScroll.current !== null) {
+      box.scrollTop = box.scrollHeight - keepScroll.current;
+      keepScroll.current = null;
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
   }, [messages]);
+
+  // "Load earlier": the 50 messages just before the oldest one showing
+  const handleLoadEarlier = async () => {
+    if (loadingMore || messages.length === 0) return;
+    setLoadingMore(true);
+    setMoreError('');
+    try {
+      const res = await axios.get(`/api/posts/${postId}/chat`, {
+        params: { before: messages[0].id },
+        headers: authHeaders(),
+      });
+      keepScroll.current = listRef.current ? listRef.current.scrollHeight : null;
+      setMessages((prev) => {
+        const have = new Set(prev.map((m) => m.id));
+        return [...res.data.messages.filter((m) => !have.has(m.id)), ...prev];
+      });
+      setHasMore(Boolean(res.data.hasMore));
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setMoreError('Could not load earlier messages. Please try again.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || closed) return;
 
     setSending(true);
     setSendError('');
@@ -103,25 +146,100 @@ export default function GroupChat({ postId, onClose, onUnauthorized }) {
     }
   };
 
+  // Leaving = no longer Interested, so the server stops sending this chat to me
+  const handleLeave = async () => {
+    setLeaving(true);
+    setLeaveError('');
+    try {
+      const res = await axios.delete(`/api/posts/${postId}/interested`, { headers: authHeaders() });
+      onLeft?.(res.data);
+      onClose?.();
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      setLeaveError(err.response?.data?.message || 'Could not leave the chat. Please try again.');
+      setConfirmLeave(false);
+    } finally {
+      setLeaving(false);
+    }
+  };
+
+  const inputOff = loading || Boolean(error) || closed;
+
   return (
     <div className="mt-3 flex h-80 flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
-      <div className="flex items-center justify-between border-b border-line px-4 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
         <h3 className="text-sm font-semibold text-ink">Group chat</h3>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close group chat"
-          className="rounded-lg p-1 text-ink hover:bg-soft"
-        >
-          <X {...ICON} size={18} />
-        </button>
+        <div className="flex items-center gap-2">
+          {!loading && !error && !isAuthor && !confirmLeave && (
+            <button
+              type="button"
+              onClick={() => setConfirmLeave(true)}
+              className="rounded-lg px-2 py-1 text-xs font-medium text-danger hover:bg-soft"
+            >
+              Leave
+            </button>
+          )}
+          {confirmLeave && (
+            <>
+              <span className="text-xs text-muted">Leave this chat?</span>
+              <button
+                type="button"
+                onClick={handleLeave}
+                disabled={leaving}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-danger hover:bg-soft disabled:opacity-50"
+              >
+                {leaving ? 'Leaving…' : 'Yes, leave'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmLeave(false)}
+                disabled={leaving}
+                className="rounded-lg px-2 py-1 text-xs font-medium text-ink hover:bg-soft"
+              >
+                Cancel
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close group chat"
+            className="rounded-lg p-1 text-ink hover:bg-soft"
+          >
+            <X {...ICON} size={18} />
+          </button>
+        </div>
       </div>
+
+      {closed && (
+        <p className="border-b border-line bg-soft px-4 py-2 text-center text-sm text-ink">
+          This post is closed. You can read the chat, but no new messages can be sent.
+        </p>
+      )}
+      {leaveError && <p className="px-4 pt-2 text-sm text-danger">{leaveError}</p>}
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {loading && <p className="text-center text-sm text-muted">Loading messages…</p>}
         {!loading && error && <p className="text-center text-sm text-danger">{error}</p>}
+
+        {!loading && !error && hasMore && (
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={handleLoadEarlier}
+              disabled={loadingMore}
+              className="rounded-full px-3 py-1 text-xs font-medium text-ink ring-1 ring-line hover:bg-soft disabled:opacity-50"
+            >
+              {loadingMore ? 'Loading…' : 'Load earlier'}
+            </button>
+            {moreError && <p className="mt-1 text-xs text-danger">{moreError}</p>}
+          </div>
+        )}
+
         {!loading && !error && messages.length === 0 && (
-          <p className="text-center text-sm text-muted">No messages yet. Say hi to the group!</p>
+          <p className="text-center text-sm text-muted">
+            {closed ? 'No messages were sent in this chat.' : 'No messages yet. Say hi to the group!'}
+          </p>
         )}
 
         {!error &&
@@ -158,13 +276,13 @@ export default function GroupChat({ postId, onClose, onUnauthorized }) {
           value={text}
           maxLength={MAX_TEXT}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Message the group"
-          disabled={loading || Boolean(error)}
+          placeholder={closed ? 'This post is closed' : 'Message the group'}
+          disabled={inputOff}
           className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={!text.trim() || sending || loading || Boolean(error)}
+          disabled={!text.trim() || sending || inputOff}
           className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           Send

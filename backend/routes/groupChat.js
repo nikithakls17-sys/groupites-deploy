@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const GroupMessage = require('../models/GroupMessage');
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
@@ -7,7 +8,7 @@ const { roomOf, findChatPost } = require('../utils/groupChat');
 // Group chat on a post. Mounted on /api/posts BEFORE routes/postEdits.js.
 const router = express.Router();
 const MAX_TEXT = 2000;
-const HISTORY_LIMIT = 100; // the newest messages loaded when a chat opens
+const PAGE_SIZE = 50; // messages per page: the newest when a chat opens, then older ones on "Load earlier"
 
 const toMessage = (m) => ({
   id: m._id,
@@ -18,18 +19,38 @@ const toMessage = (m) => ({
 });
 
 const NOT_A_MEMBER = { message: 'Only the poster and the people who are interested can use this chat' };
+const POST_CLOSED = { message: 'This post is closed, so no new messages can be sent' };
 
-// GET /api/posts/:id/chat -> { messages: [oldest first] }
+// GET /api/posts/:id/chat?before=<message id>
+//   -> { messages: [oldest first], hasMore, closed, isAuthor }
+// Without "before" it returns the newest PAGE_SIZE messages; with it, the PAGE_SIZE just older than that message.
 router.get('/:id/chat', auth, async (req, res) => {
   try {
-    if (!(await findChatPost(req.params.id, req.user.id))) return res.status(403).json(NOT_A_MEMBER);
+    const post = await findChatPost(req.params.id, req.user.id);
+    if (!post) return res.status(403).json(NOT_A_MEMBER);
 
-    const newest = await GroupMessage.find({ post: req.params.id })
-      .sort({ createdAt: -1 })
-      .limit(HISTORY_LIMIT)
+    const query = { post: req.params.id };
+    if (req.query.before !== undefined) {
+      if (!mongoose.isValidObjectId(req.query.before)) {
+        return res.status(400).json({ message: 'Invalid "before" value' });
+      }
+      query._id = { $lt: req.query.before };
+    }
+
+    // One extra row tells us whether there are still older messages
+    const rows = await GroupMessage.find(query)
+      .sort({ _id: -1 })
+      .limit(PAGE_SIZE + 1)
       .populate('sender', 'name')
       .lean();
-    res.json({ messages: newest.reverse().map(toMessage) });
+    const hasMore = rows.length > PAGE_SIZE;
+
+    res.json({
+      messages: rows.slice(0, PAGE_SIZE).reverse().map(toMessage),
+      hasMore,
+      closed: Boolean(post.closed),
+      isAuthor: String(post.author) === String(req.user.id),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load the chat' });
@@ -44,7 +65,9 @@ router.post('/:id/chat', auth, requireSetup, async (req, res) => {
     if (text.length > MAX_TEXT) {
       return res.status(400).json({ message: `Messages can be at most ${MAX_TEXT} characters` });
     }
-    if (!(await findChatPost(req.params.id, req.user.id))) return res.status(403).json(NOT_A_MEMBER);
+    const post = await findChatPost(req.params.id, req.user.id);
+    if (!post) return res.status(403).json(NOT_A_MEMBER);
+    if (post.closed) return res.status(403).json(POST_CLOSED);
 
     const created = await GroupMessage.create({ post: req.params.id, sender: req.user.id, text });
     await created.populate('sender', 'name');
