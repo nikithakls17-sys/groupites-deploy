@@ -13,6 +13,7 @@ import PostActivity from '../components/PostActivity';
 import SearchBox from '../components/SearchBox';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
+import { EmptyState, LoadError, Loading } from '../components/PageStates';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
 const SEARCH_DELAY_MS = 300; // how long after typing stops the feed search asks the server
@@ -482,9 +483,12 @@ export default function Feed({
   const [sort, setSort] = useState('newest');
   // Result of the last fetch, tagged with the category/distance/search it was for,
   // so a stale result reads as "loading" without resetting state in the effect
-    const requestKey = `${category}|${distance}|${searched}|${sort}`;
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps this, which loads the feed again
+  const composerBox = useRef(null);
+  const requestKey = `${category}|${distance}|${searched}|${sort}|${attempt}`;
   // nextCursor: where "Load more" carries on from; null when there are no more posts
-  const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: '', locationError: '' });
+  // loadError: the axios error when the feed couldn't load, else null
+  const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: null, locationError: '' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState('');
   const loading = result.key !== requestKey;
@@ -587,13 +591,13 @@ export default function Feed({
 
   useEffect(() => {
     let cancelled = false;
-           const key = `${category}|${distance}|${searched}|${sort}`;
+    const key = `${category}|${distance}|${searched}|${sort}|${attempt}`;
     axios
       .get('/api/posts', { params: { category, distance, sort, q: searched || undefined }, headers: authHeaders()})
       .then((res) => {
         if (cancelled) return;
         const { posts, nextCursor } = res.data;
-        setResult({ key, posts, nextCursor, loadError: '', locationError: '' });
+        setResult({ key, posts, nextCursor, loadError: null, locationError: '' });
         setMoreError('');
         loadActivity(posts, () => cancelled);
       })
@@ -605,14 +609,20 @@ export default function Feed({
           key,
           posts: [],
           nextCursor: null,
-          loadError: noLocation ? '' : 'Could not load posts. Please try again.',
+          loadError: noLocation ? null : err,
           locationError: noLocation ? err.response.data.message : '',
         });
       });
     return () => {
       cancelled = true;
     };
-    }, [category, distance, sort, searched, onUnauthorized, loadActivity]); 
+  }, [category, distance, sort, searched, attempt, onUnauthorized, loadActivity]);
+
+  // The empty feed's "Write the first post" button
+  const focusComposer = () => {
+    composerBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    composerBox.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  };
   // A post picked in Find can be older than the first page: fetch it on its own and put it first
   // (Load more skips it later, as it's already shown)
   const focusFetched = useRef(null);
@@ -711,7 +721,7 @@ export default function Feed({
           {locationError && <NoLocationNotice message={locationError} />}
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6" ref={composerBox}>
           <Composer
             category={category}
             onUnauthorized={onUnauthorized}
@@ -723,17 +733,35 @@ export default function Feed({
         </div>
 
         <div className="mt-6 space-y-4">
-          {posts === null && <p className="text-muted">{searched ? 'Searching…' : 'Loading posts…'}</p>}
-          {loadError && <p className="text-sm text-danger">{loadError}</p>}
+          {posts === null && <Loading label={searched ? 'Searching…' : 'Loading posts…'} className="" />}
+          {loadError && (
+            <LoadError error={loadError} what="these posts" onRetry={() => setAttempt((n) => n + 1)} className="" />
+          )}
           {likesLoadError && <p className="text-sm text-danger">{likesLoadError}</p>}
           {activityError && <p className="text-sm text-danger">{activityError}</p>}
-          {posts?.length === 0 && !searched && !loadError && !locationError && (
-            <p className="text-muted">
-              {distance === 'any'
-                ? 'No posts yet. Be the first to share something!'
-                : 'No posts near you yet. Try a bigger distance, or be the first to post!'}
-            </p>
-          )}
+          {posts?.length === 0 &&
+            !searched &&
+            !loadError &&
+            !locationError &&
+            (distance === 'any' ? (
+              <EmptyState
+                icon={CategoryIcon}
+                title={`No posts in ${category} yet`}
+                action={{ label: 'Write the first post', onClick: focusComposer }}
+                className=""
+              >
+                Share a project, a plan or a question, and people into {category} can join in.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={MapPin}
+                title={`No ${category} posts near you yet`}
+                action={{ label: 'Show posts from anywhere', onClick: () => onDistanceChange('any') }}
+                className=""
+              >
+                Try a bigger distance, or be the first to post nearby.
+              </EmptyState>
+            ))}
           {shown?.map((post) => (
             <PostCard
               key={post.id}

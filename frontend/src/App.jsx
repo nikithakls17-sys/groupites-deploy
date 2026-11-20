@@ -13,6 +13,7 @@ import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
 import PostPage from './pages/PostPage';
+import { Loading } from './components/PageStates';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import { disconnectSocket } from './services/socket';
@@ -166,7 +167,7 @@ function App() {
     const current = !isLoggedIn && PROTECTED_PAGES.includes(shownPage) ? 'login' : shownPage;
     // Don't flash a locked page while we find out where setup is
     if (isLoggedIn && SETUP_LOCKED_PAGES.includes(current) && setup === null) {
-      return <div className="p-8 text-base text-muted">Loading…</div>;
+      return <Loading label="Loading…" className="p-8" />;
     }
     switch (current) {
       case 'cards':

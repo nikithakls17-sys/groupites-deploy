@@ -4,6 +4,7 @@ import { ArrowLeft, CircleCheck, Globe } from 'lucide-react';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { PostCard } from './Feed';
 import { ICON } from '../components/icons';
+import { LoadError, Loading } from '../components/PageStates';
 
 // Lazy-loaded: the map library only downloads when a post page opens
 const PostMap = lazy(() => import('../components/PostMap'));
@@ -15,6 +16,8 @@ const PostMap = lazy(() => import('../components/PostMap'));
 export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onOpenProfile, onMessage, onUnauthorized }) {
   // loading | ready | missing (deleted, blocked or a wrong link) | deleted (by me, just now) | error
   const [status, setStatus] = useState('loading');
+  const [loadError, setLoadError] = useState(null); // the axios error behind status 'error'
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps this to load again
   const [post, setPost] = useState(null);
   const [activity, setActivity] = useState(null);
   const [liked, setLiked] = useState(null); // null until my likes load
@@ -48,12 +51,13 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
       .catch((err) => {
         if (cancelled) return;
         if (err.response?.status === 401) return onUnauthorized?.();
+        setLoadError(err);
         setStatus(err.response?.status === 404 ? 'missing' : 'error');
       });
     return () => {
       cancelled = true;
     };
-  }, [postId, me, onUnauthorized]);
+  }, [postId, me, onUnauthorized, attempt]);
 
   const toggleLike = async (_postId, userId) => {
     if (likeBusy.current || liked === null) return; // ignore double clicks until the server answers
@@ -117,9 +121,16 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
         {backButton}
-        {status === 'loading' && <p className="mt-4 text-base text-muted">Loading post…</p>}
+        {status === 'loading' && <Loading label="Loading post…" />}
         {status === 'error' && (
-          <p className="mt-4 text-sm text-danger">Could not load this post. Refresh to try again.</p>
+          <LoadError
+            error={loadError}
+            what="this post"
+            onRetry={() => {
+              setStatus('loading');
+              setAttempt((n) => n + 1);
+            }}
+          />
         )}
 
         {status === 'ready' && (
@@ -163,7 +174,7 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
                     {place || 'The author’s city'}. The pin marks the city, not an exact address.
                   </p>
                   <div className="mt-3">
-                    <Suspense fallback={<p className="text-base text-muted">Loading the map…</p>}>
+                    <Suspense fallback={<Loading label="Loading the map…" className="" />}>
                       <PostMap place={post.place} label={place || 'Author’s city'} />
                     </Suspense>
                   </div>

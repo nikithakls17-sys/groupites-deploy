@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import L from 'leaflet';
-import { MapPin } from 'lucide-react';
+import { MapPin, MapPinned } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import './NearbyMap.css';
 import { FEED_CATEGORIES } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import { timeAgo } from '../utils/time';
 import { ICON } from './icons';
+import { EmptyState, LoadError, Loading } from './PageStates';
 
 const METERS_PER_MILE = 1609.344;
 // Free map pictures from OpenStreetMap; their rules ask for the credit line in the corner
@@ -92,11 +93,12 @@ function PlacePosts({ place, onOpenPost }) {
 // Map of open posts near my city (backend/routes/nearby.js): one pin per city, nearby pins merged
 // into numbered clusters when zoomed out, and buttons to show one card's posts.
 // Leaflet owns the map element; React only renders what's inside the open pop-up.
-export default function NearbyMap({ onOpenPost, onEditProfile, onUnauthorized }) {
+export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUnauthorized }) {
   const [data, setData] = useState(null); // null until loaded; kept while another card loads
   const [category, setCategory] = useState(''); // '' = every card
   const [loadingCategory, setLoadingCategory] = useState(false);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState(null); // the first load failed (an axios error)
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps this to load again
   const [filterError, setFilterError] = useState('');
   const [noLocation, setNoLocation] = useState('');
   const [selected, setSelected] = useState(null); // the place whose pop-up is open
@@ -121,7 +123,7 @@ export default function NearbyMap({ onOpenPost, onEditProfile, onUnauthorized })
         if (err.response?.status === 401) return onUnauthorized?.();
         if (err.response?.data?.code === 'NO_LOCATION') setNoLocation(err.response.data.message);
         else if (category) setFilterError(`Could not load ${category} posts. Please try again.`);
-        else setError('Could not load posts near you. Refresh to try again.');
+        else setLoadError(err);
       })
       .finally(() => {
         if (!cancelled) setLoadingCategory(false);
@@ -129,7 +131,7 @@ export default function NearbyMap({ onOpenPost, onEditProfile, onUnauthorized })
     return () => {
       cancelled = true;
     };
-  }, [category, onUnauthorized]);
+  }, [category, onUnauthorized, attempt]);
 
   const pickCategory = (next) => {
     if (next === category) return;
@@ -229,20 +231,24 @@ export default function NearbyMap({ onOpenPost, onEditProfile, onUnauthorized })
 
   if (noLocation) {
     return (
-      <div className="mt-4 rounded-2xl bg-surface p-8 text-center shadow-sm ring-1 ring-line">
-        <p className="font-medium text-ink">{noLocation}</p>
-        <button
-          type="button"
-          onClick={onEditProfile}
-          className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
-        >
-          Add your city
-        </button>
-      </div>
+      <EmptyState icon={MapPin} title={noLocation} action={{ label: 'Add your city', onClick: onEditProfile }}>
+        The map shows open posts within 100 miles of your city.
+      </EmptyState>
     );
   }
-  if (error) return <p className="mt-4 text-sm text-danger">{error}</p>;
-  if (!data) return <p className="mt-4 text-base text-muted">Loading the map…</p>;
+  if (loadError) {
+    return (
+      <LoadError
+        error={loadError}
+        what="posts near you"
+        onRetry={() => {
+          setLoadError(null);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  }
+  if (!data) return <Loading label="Loading the map…" />;
 
   const total = data.places.reduce((sum, p) => sum + p.posts.length, 0);
   const allCount = Object.values(data.categories).reduce((sum, n) => sum + n, 0);
@@ -250,11 +256,11 @@ export default function NearbyMap({ onOpenPost, onEditProfile, onUnauthorized })
   const where = `within ${data.radiusMiles} miles of ${data.center.city || 'your city'}`;
   return (
     <>
-      <p className="mt-1 text-muted">
-        {allCount === 0
-          ? `No open posts ${where} yet.`
-          : `${postCount(total)}${data.category ? ` in ${data.category}` : ''} in ${data.places.length} ${data.places.length === 1 ? 'city' : 'cities'} ${where}. Tap a pin or a city below to see them.`}
-      </p>
+      {allCount > 0 && (
+        <p className="mt-1 text-muted">
+          {`${postCount(total)}${data.category ? ` in ${data.category}` : ''} in ${data.places.length} ${data.places.length === 1 ? 'city' : 'cities'} ${where}. Tap a pin or a city below to see them.`}
+        </p>
+      )}
 
       {/* Show one card's pins; only cards with open posts nearby get a button */}
       {allCount > 0 && (
@@ -304,6 +310,16 @@ export default function NearbyMap({ onOpenPost, onEditProfile, onUnauthorized })
             </li>
           ))}
         </ul>
+      )}
+      {/* Nothing nearby yet: the map still shows your area, with a way to start things off */}
+      {allCount === 0 && (
+        <EmptyState
+          icon={MapPinned}
+          title="Nothing happening near you yet"
+          action={onOpenCards && { label: 'Share a post', onClick: onOpenCards }}
+        >
+          {`Open posts from people ${where} will show up here. Share one in a card to get things started.`}
+        </EmptyState>
       )}
       {selected && createPortal(<PlacePosts place={selected} onOpenPost={onOpenPost} />, popupEl)}
     </>
