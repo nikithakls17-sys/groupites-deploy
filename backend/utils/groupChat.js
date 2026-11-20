@@ -9,7 +9,7 @@ const roomOf = (postId) => `post:${postId}`;
 // Returns the post when this user may, otherwise null.
 async function findChatPost(postId, userId) {
   if (!mongoose.isValidObjectId(postId)) return null;
-  const post = await Post.findById(postId).select('author').lean();
+    const post = await Post.findById(postId).select('author closed').lean();
   if (!post) return null;
   if (String(post.author) === String(userId)) return post;
   const interested = await Interest.exists({ post: post._id, user: userId });

@@ -18,18 +18,24 @@ const toMessage = (m) => ({
 });
 
 const NOT_A_MEMBER = { message: 'Only the poster and the people who are interested can use this chat' };
+const POST_CLOSED = { message: 'This post is closed, so no new messages can be sent' };
 
-// GET /api/posts/:id/chat -> { messages: [oldest first] }
+// GET /api/posts/:id/chat -> { messages: [oldest first], closed, isAuthor }
 router.get('/:id/chat', auth, async (req, res) => {
   try {
-    if (!(await findChatPost(req.params.id, req.user.id))) return res.status(403).json(NOT_A_MEMBER);
+    const post = await findChatPost(req.params.id, req.user.id);
+    if (!post) return res.status(403).json(NOT_A_MEMBER);
 
     const newest = await GroupMessage.find({ post: req.params.id })
       .sort({ createdAt: -1 })
       .limit(HISTORY_LIMIT)
       .populate('sender', 'name')
       .lean();
-    res.json({ messages: newest.reverse().map(toMessage) });
+    res.json({
+      messages: newest.reverse().map(toMessage),
+      closed: Boolean(post.closed),
+      isAuthor: String(post.author) === String(req.user.id),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load the chat' });
@@ -44,7 +50,9 @@ router.post('/:id/chat', auth, requireSetup, async (req, res) => {
     if (text.length > MAX_TEXT) {
       return res.status(400).json({ message: `Messages can be at most ${MAX_TEXT} characters` });
     }
-    if (!(await findChatPost(req.params.id, req.user.id))) return res.status(403).json(NOT_A_MEMBER);
+    const post = await findChatPost(req.params.id, req.user.id);
+    if (!post) return res.status(403).json(NOT_A_MEMBER);
+    if (post.closed) return res.status(403).json(POST_CLOSED);
 
     const created = await GroupMessage.create({ post: req.params.id, sender: req.user.id, text });
     await created.populate('sender', 'name');
