@@ -11,6 +11,7 @@ const { thumbnailOf } = require('../utils/cloudinary');
 // actually is), so a pin is a city. Kept light: only nearby people are read, then at most
 // MAX_POSTS of their newest posts.
 const router = express.Router();
+const { CATEGORIES } = Post;
 
 const RADIUS_MILES = 100;
 const MAX_POSTS = 50;
@@ -20,11 +21,18 @@ const MILES_PER_DEGREE = 69.1; // of latitude; a degree of longitude shrinks tow
 const round2 = (n) => Math.round(n * 100) / 100;
 const placeKey = (u) => [u.city, u.state, u.country].map((s) => (s || '').trim().toLowerCase()).join('|');
 
-// GET /api/nearby -> { center: { city, state, lat, lng }, radiusMiles,
+// GET /api/nearby?category=Tech -> { center: { city, state, lat, lng }, radiusMiles, category,
+//   categories: { Tech: 3, ... },
 //   places: [{ city, state, lat, lng, milesAway, posts: [{ id, category, snippet, createdAt, picture, author: { id, name } }] }] }
+// category (optional) keeps only that card's posts. categories counts every open nearby post per card,
+// whatever the filter, for the map's filter buttons.
 // Nearest place first, newest post first within a place. 400 NO_LOCATION when I haven't set a city.
 router.get('/', auth, async (req, res) => {
   try {
+    const category = req.query.category || '';
+    if (category && !CATEGORIES.includes(category)) {
+      return res.status(400).json({ message: 'Unknown category' });
+    }
     const me = await User.findById(req.user.id).select('city state lat lng').lean();
     if (!me) return res.status(401).json({ message: 'User not found' });
     if (!hasCoords(me)) {
@@ -46,15 +54,19 @@ router.get('/', auth, async (req, res) => {
       candidates.filter((u) => hasCoords(u) && milesBetween(me, u) <= RADIUS_MILES).map((u) => [String(u._id), u])
     );
 
-    const posts = await Post.find({
-      author: { $in: [...people.keys()] },
+    const openNearby = {
+      author: { $in: [...people.values()].map((u) => u._id) }, // ObjectIds: aggregate doesn't convert strings
       closed: { $ne: true },
       mode: { $ne: 'online' }, // online posts have no place on a map
-    })
-      .sort({ createdAt: -1 })
-      .limit(MAX_POSTS)
-      .select('author category text images createdAt')
-      .lean();
+    };
+    const [counts, posts] = await Promise.all([
+      Post.aggregate([{ $match: openNearby }, { $group: { _id: '$category', count: { $sum: 1 } } }]),
+      Post.find(category ? { ...openNearby, category } : openNearby)
+        .sort({ createdAt: -1 })
+        .limit(MAX_POSTS)
+        .select('author category text images createdAt')
+        .lean(),
+    ]);
 
     // One place per city name: the same city can be stored with slightly different coordinates
     const places = new Map();
@@ -84,6 +96,11 @@ router.get('/', auth, async (req, res) => {
     res.json({
       center: { city: me.city, state: me.state, lat: round2(me.lat), lng: round2(me.lng) },
       radiusMiles: RADIUS_MILES,
+      category,
+      // Busiest card first, so the answer has the same order every time
+      categories: Object.fromEntries(
+        counts.sort((a, b) => b.count - a.count || a._id.localeCompare(b._id)).map((c) => [c._id, c.count])
+      ),
       places: result,
     });
   } catch (err) {
