@@ -127,6 +127,37 @@ router.post('/:userId', auth, async (req, res) => {
   }
 });
 
+// POST /api/likes/:userId/unmatch -> remove a match: both likes are deleted, so the person
+// leaves Matches for both of us. Only works on a current match.
+router.post('/:userId/unmatch', auth, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({ message: 'Invalid user id' });
+    }
+    const me = req.user.id;
+
+    const iLiked = await Like.exists({ liker: me, liked: userId });
+    const theyLiked = await Like.exists({ liker: userId, liked: me });
+    if (!iLiked || !theyLiked) {
+      return res.status(404).json({ message: 'You are not matched with this person' });
+    }
+
+    await Like.deleteMany({
+      $or: [
+        { liker: me, liked: userId },
+        { liker: userId, liked: me },
+      ],
+    });
+    // Their Matches page (if open) refreshes live
+    req.app.get('io')?.to(`user:${userId}`).emit('notify', { type: 'unmatch' });
+    res.json({ unmatched: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not unmatch' });
+  }
+});
+
 // DELETE /api/likes/:userId -> unlike
 router.delete('/:userId', auth, async (req, res) => {
   try {
@@ -143,3 +174,4 @@ router.delete('/:userId', auth, async (req, res) => {
 });
 
 module.exports = router;
+

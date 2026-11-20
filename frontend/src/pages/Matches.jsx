@@ -22,8 +22,21 @@ const primaryButton =
   'flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50';
 const quietButton =
   'rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:bg-soft';
+const dangerButton =
+  'rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-danger hover:bg-soft disabled:opacity-50';
 
-function PersonCard({ person, tab, busy, onOpenProfile, onMessage, onLikeBack }) {
+function PersonCard({
+  person,
+  tab,
+  busy,
+  confirming,
+  onOpenProfile,
+  onMessage,
+  onLikeBack,
+  onAskUnmatch,
+  onCancelUnmatch,
+  onUnmatch,
+}) {
   return (
     <li className="flex items-start gap-4 rounded-2xl border border-line bg-surface p-4">
       <button type="button" onClick={() => onOpenProfile(person.id)} aria-label={`Open ${person.name}'s profile`}>
@@ -39,7 +52,7 @@ function PersonCard({ person, tab, busy, onOpenProfile, onMessage, onLikeBack })
         </button>
         {where(person) && <p className="text-sm text-muted">{where(person)}</p>}
         {person.bio && <p className="mt-1 line-clamp-2 text-sm text-ink">{person.bio}</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           {tab === 'matches' ? (
             <button
               type="button"
@@ -58,6 +71,22 @@ function PersonCard({ person, tab, busy, onOpenProfile, onMessage, onLikeBack })
           <button type="button" onClick={() => onOpenProfile(person.id)} className={quietButton}>
             View profile
           </button>
+          {tab === 'matches' && !confirming && (
+            <button type="button" onClick={() => onAskUnmatch(person.id)} className={quietButton}>
+              Unmatch
+            </button>
+          )}
+          {tab === 'matches' && confirming && (
+            <>
+              <span className="text-sm text-muted">Remove this match?</span>
+              <button type="button" disabled={busy} onClick={() => onUnmatch(person)} className={dangerButton}>
+                {busy ? 'Removing…' : 'Yes, unmatch'}
+              </button>
+              <button type="button" disabled={busy} onClick={onCancelUnmatch} className={quietButton}>
+                Cancel
+              </button>
+            </>
+          )}
         </div>
       </div>
     </li>
@@ -72,6 +101,8 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [justMatched, setJustMatched] = useState('');
+  const [confirmId, setConfirmId] = useState(null); // the match being asked "Remove this match?"
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -92,7 +123,7 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
     load();
   }, [load]);
 
-  // Someone liked me while this page is open: show them right away
+  // Someone liked me, or unmatched me, while this page is open: show it right away
   useEffect(() => {
     const socket = getSocket();
     if (!socket) return;
@@ -103,6 +134,7 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
   // Liking someone who already liked me makes a match
   const likeBack = async (person) => {
     setBusyId(person.id);
+    setNotice('');
     try {
       const res = await axios.post(`/api/likes/${person.id}`, null, { headers: authHeaders() });
       if (res.data.matched) {
@@ -113,6 +145,31 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
       setError('Could not like that person. Please try again.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  // Remove a match: the person leaves Matches for both of us
+  const unmatch = async (person) => {
+    setBusyId(person.id);
+    setError('');
+    try {
+      await axios.post(`/api/likes/${person.id}/unmatch`, null, { headers: authHeaders() });
+      setConfirmId(null);
+      setJustMatched('');
+      setNotice(`You unmatched with ${person.name}.`);
+      await load();
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+      if (err.response?.status === 404) {
+        // Already gone (they may have unmatched first)
+        setConfirmId(null);
+        await load();
+        setError('You are no longer matched with that person.');
+      } else {
+        setError('Could not unmatch. Please try again.');
+      }
     } finally {
       setBusyId(null);
     }
@@ -138,7 +195,10 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
               type="button"
               role="tab"
               aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
+              onClick={() => {
+                setTab(t.key);
+                setConfirmId(null);
+              }}
               className={
                 tab === t.key
                   ? 'rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent'
@@ -154,6 +214,11 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
         {justMatched && (
           <p role="status" className="mt-4 rounded-lg border border-line bg-soft px-4 py-3 text-sm font-medium text-on-soft">
             It's a match with {justMatched}! Say hi with the Message button.
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="mt-4 rounded-lg border border-line bg-soft px-4 py-3 text-sm font-medium text-on-soft">
+            {notice}
           </p>
         )}
         {error && (
@@ -172,9 +237,13 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
                 person={p}
                 tab={tab}
                 busy={busyId === p.id}
+                confirming={confirmId === p.id}
                 onOpenProfile={onOpenProfile}
                 onMessage={onMessage}
                 onLikeBack={likeBack}
+                onAskUnmatch={setConfirmId}
+                onCancelUnmatch={() => setConfirmId(null)}
+                onUnmatch={unmatch}
               />
             ))}
           </ul>
@@ -183,3 +252,4 @@ export default function Matches({ onOpenProfile, onMessage, onUnauthorized }) {
     </div>
   );
 }
+
