@@ -8,12 +8,23 @@ export const USE_MOCK = false;
 // Message shape both modes return:
 // { _id, sender, recipient, text, createdAt }  (sender/recipient are user ids)
 
+export const PAGE_SIZE = 50;
+
 // ---------- Real API ----------
 
-//   GET  /api/messages/:otherUserId          -> [message, ...] oldest first
+//   GET  /api/messages/:otherUserId          -> [message, ...] oldest first (all of them)
+//   GET  /api/messages/:otherUserId?limit=50[&before=<message id>] -> { messages, hasMore }
 //   POST /api/messages  { recipientId, text } -> saved message
 async function apiGetConversation(otherUserId) {
   const res = await axios.get(`/api/messages/${otherUserId}`, { headers: authHeaders() });
+  return res.data;
+}
+
+async function apiGetConversationPage(otherUserId, before) {
+  const res = await axios.get(`/api/messages/${otherUserId}`, {
+    params: { limit: PAGE_SIZE, ...(before && { before }) },
+    headers: authHeaders(),
+  });
   return res.data;
 }
 
@@ -55,6 +66,11 @@ async function mockGetConversation(otherUserId) {
   return [...mockConversations[otherUserId]];
 }
 
+async function mockGetConversationPage(otherUserId) {
+  // The mock chat is tiny, so one page holds everything
+  return { messages: await mockGetConversation(otherUserId), hasMore: false };
+}
+
 async function mockSendMessage(recipientId, text) {
   await wait(MOCK_DELAY_MS);
   const me = getCurrentUserId() || 'me';
@@ -65,12 +81,19 @@ async function mockSendMessage(recipientId, text) {
 
 // ---------- Public functions ----------
 
-// Messages between me and otherUserId, oldest to newest
+// ALL messages between me and otherUserId, oldest to newest
 export function getConversation(otherUserId) {
   return USE_MOCK ? mockGetConversation(otherUserId) : apiGetConversation(otherUserId);
+}
+
+// One page: the newest PAGE_SIZE messages, or (with "before" = a message id) the PAGE_SIZE just older.
+// Returns { messages: [oldest first], hasMore }
+export function getConversationPage(otherUserId, before) {
+  return USE_MOCK ? mockGetConversationPage(otherUserId) : apiGetConversationPage(otherUserId, before);
 }
 
 // Sends text to recipientId and returns the saved message
 export function sendMessage(recipientId, text) {
   return USE_MOCK ? mockSendMessage(recipientId, text) : apiSendMessage(recipientId, text);
 }
+
