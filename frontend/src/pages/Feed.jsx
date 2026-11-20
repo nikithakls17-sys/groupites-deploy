@@ -3,7 +3,7 @@ import axios from 'axios';
 import { ArrowLeft, CircleCheck, Globe, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
-import { resizeImage } from '../utils/images';
+import { PICTURE_RULE, PICTURE_TYPES, pictureProblem, resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import SortPicker from '../components/SortPicker';
@@ -41,15 +41,18 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   const fileInput = useRef(null);
 
   const addImages = async (files) => {
-    setError('');
+    // Only JPG, PNG and WebP up to 5 MB get in; each one left out says why
+    const messages = files.map(pictureProblem).filter(Boolean);
+    const ok = files.filter((f) => !pictureProblem(f));
     const room = MAX_IMAGES - images.length;
-    if (files.length > room) setError(`You can add up to ${MAX_IMAGES} pictures.`);
+    if (ok.length > room) messages.push(`You can add up to ${MAX_IMAGES} pictures.`);
     try {
-      const resized = await Promise.all(files.slice(0, room).map((f) => resizeImage(f)));
+      const resized = await Promise.all(ok.slice(0, room).map((f) => resizeImage(f)));
       setImages((prev) => [...prev, ...resized]);
     } catch (err) {
-      setError(err.message);
+      messages.push(err.message);
     }
+    setError(messages.join(' '));
   };
 
   const submit = async (e) => {
@@ -163,7 +166,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
         <input
           ref={fileInput}
           type="file"
-          accept="image/*"
+          accept={PICTURE_TYPES.join(',')}
           multiple
           className="hidden"
           onChange={(e) => {
@@ -179,6 +182,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
         >
           <ImagePlus {...ICON} />
           Add pictures
+          <span className="hidden text-xs font-normal text-muted sm:inline">({PICTURE_RULE})</span>
         </button>
         <div className="flex items-center gap-2">
           {post && (

@@ -39,6 +39,17 @@ app.use('/api/certifications', require('./routes/certifications'));
 app.use('/api/places', require('./routes/places'));
 app.use('/api/nearby', require('./routes/nearby'));
 
+// A request bigger than express.json's limit (usually too many big pictures): answer in JSON like
+// every other error, instead of Express's HTML error page
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') {
+    return res
+      .status(413)
+      .json({ message: "That's too much to send at once. Pictures must be JPG, PNG or WebP, up to 5 MB each." });
+  }
+  return next(err);
+});
+
 mongoose
   .connect(process.env.MONGO_URI)
   .then(async () => {

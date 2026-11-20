@@ -11,6 +11,7 @@ const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
 const { isBlockedBetween } = require('../utils/blocks');
+const { firstPictureProblem } = require('../utils/pictures');
   const { readPeopleRange } = require('../utils/peopleRange');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
@@ -21,8 +22,6 @@ const { CATEGORIES, MODES } = Post;
 // Same limits as POST /api/posts in routes/posts.js
 const MAX_TEXT = 2000;
 const MAX_IMAGES = 4;
-const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Same shape as the posts in routes/posts.js, so the frontend can treat them alike
@@ -144,15 +143,9 @@ router.put('/:id', auth, async (req, res) => {
       }
       const kept = new Set(post.images);
       const isNewPicture = (img) => !kept.has(img);
-      if (
-        images.some(
-          (img) =>
-            typeof img !== 'string' ||
-            (isNewPicture(img) && (img.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL.test(img)))
-        )
-      ) {
-        return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
-      }
+      // New pictures: only JPG, PNG and WebP up to 5 MB (utils/pictures.js); kept ones are already saved
+      const pictureError = firstPictureProblem(images, (img) => !isNewPicture(img));
+      if (pictureError) return res.status(400).json({ message: pictureError });
       if (!post.text && images.length === 0) {
         return res.status(400).json({ message: 'Write something or add a picture' });
       }

@@ -1,3 +1,16 @@
+// Post pictures: only JPG, PNG and WebP, up to 5 MB each (the server checks the same,
+// see backend/utils/pictures.js)
+export const PICTURE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_PICTURE_BYTES = 5 * 1024 * 1024;
+export const PICTURE_RULE = 'JPG, PNG or WebP, up to 5 MB';
+
+// What's wrong with a picked file, or '' when it can be added to a post
+export function pictureProblem(file) {
+  if (!PICTURE_TYPES.includes(file.type)) return `${file.name} isn't a JPG, PNG or WebP picture.`;
+  if (file.size > MAX_PICTURE_BYTES) return `${file.name} is over 5 MB.`;
+  return '';
+}
+
 // Shrinks a picture in the browser before upload so posts stay small.
 // Returns a JPEG data URL no larger than maxSize px on its longest side.
 export function resizeImage(file, maxSize = 1280, quality = 0.8) {
