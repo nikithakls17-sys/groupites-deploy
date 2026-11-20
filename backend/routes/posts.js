@@ -7,6 +7,7 @@ const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
+const { firstPictureProblem } = require('../utils/pictures');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 const Interest = require('../models/Interest');
   const { readPeopleRange } = require('../utils/peopleRange');
@@ -17,8 +18,6 @@ const { CATEGORIES, MODES } = Post;
 const PAGE_SIZE = 10; // posts per "Load more"
 const FILTER_BATCH = 50; // posts read at a time while skipping ones outside the distance filter
 const MAX_IMAGES = 4;
-const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Loads the viewer and checks they can use the requested distance filter.
@@ -237,9 +236,9 @@ router.post('/', auth, requireSetup, async (req, res) => {
     if (images.length > MAX_IMAGES) {
       return res.status(400).json({ message: `Add at most ${MAX_IMAGES} pictures` });
     }
-    if (images.some((img) => typeof img !== 'string' || img.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL.test(img))) {
-      return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
-    }
+    // Only JPG, PNG and WebP up to 5 MB (utils/pictures.js)
+    const pictureError = firstPictureProblem(images);
+    if (pictureError) return res.status(400).json({ message: pictureError });
 
     let stored;
     try {

@@ -3,7 +3,7 @@ import axios from 'axios';
 import { ArrowLeft, CircleCheck, Globe, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
-import { resizeImage } from '../utils/images';
+import { PICTURE_RULE, PICTURE_TYPES, pictureProblem, resizeImage } from '../utils/images';
 import { timeAgo } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import SortPicker from '../components/SortPicker';
@@ -13,6 +13,7 @@ import PostActivity from '../components/PostActivity';
 import SearchBox from '../components/SearchBox';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
+import { EmptyState, LoadError, Loading } from '../components/PageStates';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
 const SEARCH_DELAY_MS = 300; // how long after typing stops the feed search asks the server
@@ -41,15 +42,18 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   const fileInput = useRef(null);
 
   const addImages = async (files) => {
-    setError('');
+    // Only JPG, PNG and WebP up to 5 MB get in; each one left out says why
+    const messages = files.map(pictureProblem).filter(Boolean);
+    const ok = files.filter((f) => !pictureProblem(f));
     const room = MAX_IMAGES - images.length;
-    if (files.length > room) setError(`You can add up to ${MAX_IMAGES} pictures.`);
+    if (ok.length > room) messages.push(`You can add up to ${MAX_IMAGES} pictures.`);
     try {
-      const resized = await Promise.all(files.slice(0, room).map((f) => resizeImage(f)));
+      const resized = await Promise.all(ok.slice(0, room).map((f) => resizeImage(f)));
       setImages((prev) => [...prev, ...resized]);
     } catch (err) {
-      setError(err.message);
+      messages.push(err.message);
     }
+    setError(messages.join(' '));
   };
 
   const submit = async (e) => {
@@ -163,7 +167,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
         <input
           ref={fileInput}
           type="file"
-          accept="image/*"
+          accept={PICTURE_TYPES.join(',')}
           multiple
           className="hidden"
           onChange={(e) => {
@@ -179,6 +183,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
         >
           <ImagePlus {...ICON} />
           Add pictures
+          <span className="hidden text-xs font-normal text-muted sm:inline">({PICTURE_RULE})</span>
         </button>
         <div className="flex items-center gap-2">
           {post && (
@@ -286,8 +291,13 @@ const postSearchText = (post) =>
 const matchingTags = (post, words) =>
   (post.author?.interests || []).filter((tag) => words.some((w) => tag.toLowerCase().includes(w)));
 
-function PostCard({
+// One post. Feed.jsx lists these; PostPage.jsx shows one on its own page.
+// onOpenPage: adds a "View post" link to the post's own page (left out on that page itself).
+// commentsOpen: show the comments straight away.
+export function PostCard({
   post,
+  onOpenPage,
+  commentsOpen = false,
   onOpenProfile,
   onMessage,
   isMine,
@@ -313,6 +323,12 @@ function PostCard({
     !isOnline && author?.milesAway != null ? `${author.milesAway} mi away` : '',
     timeAgo(post.createdAt),
   ].filter(Boolean);
+  // A real link, so it can be opened in a new tab or copied; a plain click stays in the app
+  const openPage = (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onOpenPage(post.id);
+  };
 
   if (editing) {
     return (
@@ -347,7 +363,17 @@ function PostCard({
           ) : (
             <span className="font-medium text-muted">Deleted user</span>
           )}
-          <p className="text-xs text-muted">{details.join(' · ')}</p>
+          <p className="text-xs text-muted">
+            {details.join(' · ')}
+            {onOpenPage && (
+              <>
+                {' · '}
+                <a href={`/posts/${post.id}`} onClick={openPage} className="font-medium text-link hover:text-link-hover hover:underline">
+                  View post
+                </a>
+              </>
+            )}
+          </p>
           <div className="mt-1 flex flex-wrap gap-1">
             <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
               <ModeIcon {...ICON} size={14} />
@@ -418,6 +444,7 @@ function PostCard({
         onChange={onActivityChange}
         onOpenProfile={onOpenProfile}
         onUnauthorized={onUnauthorized}
+        startOpen={commentsOpen}
       />
       {isMine && (
         <OwnerActions
@@ -439,6 +466,7 @@ export default function Feed({
   onBack,
   onOpenProfile,
   onMessage,
+  onOpenPostPage, // opens a post's own page (/posts/:id)
   onUnauthorized,
   focusPostId = null, // opened from a search result: scroll to this post and outline it
   backLabel, // what the Back link says when not the default
@@ -455,9 +483,12 @@ export default function Feed({
   const [sort, setSort] = useState('newest');
   // Result of the last fetch, tagged with the category/distance/search it was for,
   // so a stale result reads as "loading" without resetting state in the effect
-    const requestKey = `${category}|${distance}|${searched}|${sort}`;
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps this, which loads the feed again
+  const composerBox = useRef(null);
+  const requestKey = `${category}|${distance}|${searched}|${sort}|${attempt}`;
   // nextCursor: where "Load more" carries on from; null when there are no more posts
-  const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: '', locationError: '' });
+  // loadError: the axios error when the feed couldn't load, else null
+  const [result, setResult] = useState({ key: null, posts: [], nextCursor: null, loadError: null, locationError: '' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState('');
   const loading = result.key !== requestKey;
@@ -560,13 +591,13 @@ export default function Feed({
 
   useEffect(() => {
     let cancelled = false;
-           const key = `${category}|${distance}|${searched}|${sort}`;
+    const key = `${category}|${distance}|${searched}|${sort}|${attempt}`;
     axios
       .get('/api/posts', { params: { category, distance, sort, q: searched || undefined }, headers: authHeaders()})
       .then((res) => {
         if (cancelled) return;
         const { posts, nextCursor } = res.data;
-        setResult({ key, posts, nextCursor, loadError: '', locationError: '' });
+        setResult({ key, posts, nextCursor, loadError: null, locationError: '' });
         setMoreError('');
         loadActivity(posts, () => cancelled);
       })
@@ -578,14 +609,20 @@ export default function Feed({
           key,
           posts: [],
           nextCursor: null,
-          loadError: noLocation ? '' : 'Could not load posts. Please try again.',
+          loadError: noLocation ? null : err,
           locationError: noLocation ? err.response.data.message : '',
         });
       });
     return () => {
       cancelled = true;
     };
-    }, [category, distance, sort, searched, onUnauthorized, loadActivity]); 
+  }, [category, distance, sort, searched, attempt, onUnauthorized, loadActivity]);
+
+  // The empty feed's "Write the first post" button
+  const focusComposer = () => {
+    composerBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    composerBox.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  };
   // A post picked in Find can be older than the first page: fetch it on its own and put it first
   // (Load more skips it later, as it's already shown)
   const focusFetched = useRef(null);
@@ -684,7 +721,7 @@ export default function Feed({
           {locationError && <NoLocationNotice message={locationError} />}
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6" ref={composerBox}>
           <Composer
             category={category}
             onUnauthorized={onUnauthorized}
@@ -696,21 +733,40 @@ export default function Feed({
         </div>
 
         <div className="mt-6 space-y-4">
-          {posts === null && <p className="text-muted">{searched ? 'Searching…' : 'Loading posts…'}</p>}
-          {loadError && <p className="text-sm text-danger">{loadError}</p>}
+          {posts === null && <Loading label={searched ? 'Searching…' : 'Loading posts…'} className="" />}
+          {loadError && (
+            <LoadError error={loadError} what="these posts" onRetry={() => setAttempt((n) => n + 1)} className="" />
+          )}
           {likesLoadError && <p className="text-sm text-danger">{likesLoadError}</p>}
           {activityError && <p className="text-sm text-danger">{activityError}</p>}
-          {posts?.length === 0 && !searched && !loadError && !locationError && (
-            <p className="text-muted">
-              {distance === 'any'
-                ? 'No posts yet. Be the first to share something!'
-                : 'No posts near you yet. Try a bigger distance, or be the first to post!'}
-            </p>
-          )}
+          {posts?.length === 0 &&
+            !searched &&
+            !loadError &&
+            !locationError &&
+            (distance === 'any' ? (
+              <EmptyState
+                icon={CategoryIcon}
+                title={`No posts in ${category} yet`}
+                action={{ label: 'Write the first post', onClick: focusComposer }}
+                className=""
+              >
+                Share a project, a plan or a question, and people into {category} can join in.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={MapPin}
+                title={`No ${category} posts near you yet`}
+                action={{ label: 'Show posts from anywhere', onClick: () => onDistanceChange('any') }}
+                className=""
+              >
+                Try a bigger distance, or be the first to post nearby.
+              </EmptyState>
+            ))}
           {shown?.map((post) => (
             <PostCard
               key={post.id}
               post={post}
+              onOpenPage={onOpenPostPage}
               tagHits={words.length ? matchingTags(post, words) : []}
               onOpenProfile={onOpenProfile}
               onMessage={onMessage}

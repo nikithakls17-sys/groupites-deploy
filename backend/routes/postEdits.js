@@ -10,6 +10,8 @@ const GroupMessage = require('../models/GroupMessage');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 const { storeImages, deleteImages } = require('../utils/cloudinary');
+const { isBlockedBetween } = require('../utils/blocks');
+const { firstPictureProblem } = require('../utils/pictures');
   const { readPeopleRange } = require('../utils/peopleRange');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
@@ -20,8 +22,6 @@ const { CATEGORIES, MODES } = Post;
 // Same limits as POST /api/posts in routes/posts.js
 const MAX_TEXT = 2000;
 const MAX_IMAGES = 4;
-const MAX_IMAGE_CHARS = 2 * 1024 * 1024; // ~1.5 MB image as base64
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const AUTHOR_FIELDS = 'name city state country lat lng interests';
 
 // Same shape as the posts in routes/posts.js, so the frontend can treat them alike
@@ -70,7 +70,7 @@ async function loadOwnPost(req, res) {
   return post;
 }
 
-// GET /api/posts/:id
+// GET /api/posts/:id -> the post, plus place: { lat, lng } for its map pin (null if online)
 router.get('/:id', auth, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -78,9 +78,18 @@ router.get('/:id', auth, async (req, res) => {
     }
     const post = await Post.findById(req.params.id).populate('author', AUTHOR_FIELDS).lean();
     if (!post) return res.status(404).json({ message: 'Post not found' });
+    // Blocked either way: answer like a missing post, so the block isn't revealed
+    if (post.author && (await isBlockedBetween(req.user.id, post.author._id))) {
+      return res.status(404).json({ message: 'Post not found' });
+    }
 
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
-    res.json(toPost(post, viewer));
+    // Where to pin it on the post page: the author's city centre, rounded like the nearby map
+    // (only city centres are stored). Online posts have no place.
+    const a = post.author;
+    const place =
+      post.mode !== 'online' && hasCoords(a) ? { lat: Math.round(a.lat * 100) / 100, lng: Math.round(a.lng * 100) / 100 } : null;
+    res.json({ ...toPost(post, viewer), place });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load post' });
@@ -134,15 +143,9 @@ router.put('/:id', auth, async (req, res) => {
       }
       const kept = new Set(post.images);
       const isNewPicture = (img) => !kept.has(img);
-      if (
-        images.some(
-          (img) =>
-            typeof img !== 'string' ||
-            (isNewPicture(img) && (img.length > MAX_IMAGE_CHARS || !IMAGE_DATA_URL.test(img)))
-        )
-      ) {
-        return res.status(400).json({ message: 'Pictures must be PNG, JPEG, WebP or GIF under 1.5 MB' });
-      }
+      // New pictures: only JPG, PNG and WebP up to 5 MB (utils/pictures.js); kept ones are already saved
+      const pictureError = firstPictureProblem(images, (img) => !isNewPicture(img));
+      if (pictureError) return res.status(400).json({ message: pictureError });
       if (!post.text && images.length === 0) {
         return res.status(400).json({ message: 'Write something or add a picture' });
       }

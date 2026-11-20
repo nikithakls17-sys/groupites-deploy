@@ -13,6 +13,8 @@ import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
+import PostPage from './pages/PostPage';
+import { Loading } from './components/PageStates';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import { disconnectSocket } from './services/socket';
@@ -25,10 +27,10 @@ import useNotifications from './utils/useNotifications';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications'];
+const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -47,17 +49,23 @@ const PAGE_PATHS = {
   interests: '/interests',
   settings: '/settings',
 };
+// A post's own page has its id in the address: /posts/:id
+const postIdFromPath = (path) => path.match(/^\/posts\/([0-9a-f]{24})\/?$/i)?.[1] || null;
 const pageFromPath = (path) =>
-  Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
+  postIdFromPath(path)
+    ? 'post'
+    : Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
 
 function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
-  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | matches
+  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | matches | post
   const [findSearch, setFindSearch] = useState(EMPTY_SEARCH); // kept here so Back from a result keeps the search
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map) | notifications
+  const [postPageId, setPostPageId] = useState(() => postIdFromPath(window.location.pathname)); // /posts/:id
+  const [postPageFrom, setPostPageFrom] = useState('feed'); // where the post page's Back goes: feed | find | home
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -115,12 +123,15 @@ function App() {
 
   // Keep the address bar in step with the page, and let Back/Forward change pages
   useEffect(() => {
-    const path = PAGE_PATHS[shownPage] || '/';
+    const path = shownPage === 'post' && postPageId ? `/posts/${postPageId}` : PAGE_PATHS[shownPage] || '/';
     if (window.location.pathname !== path) window.history.pushState(null, '', path);
-  }, [shownPage]);
+  }, [shownPage, postPageId]);
 
   useEffect(() => {
-    const onPopState = () => setPage(pageFromPath(window.location.pathname));
+    const onPopState = () => {
+      setPostPageId(postIdFromPath(window.location.pathname));
+      setPage(pageFromPath(window.location.pathname));
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -155,13 +166,19 @@ function App() {
       : focusPostId && postFrom === 'notifications'
         ? 'Back to notifications'
         : undefined;
+  // A post's own page (/posts/:id); `from` is where its Back link returns: feed | find | home
+  const openPostPage = (id, from) => {
+    setPostPageId(id);
+    setPostPageFrom(from);
+    setPage('post');
+  };
 
   const renderPage = () => {
     // Logged out: protected pages fall back to the login page
     const current = !isLoggedIn && PROTECTED_PAGES.includes(shownPage) ? 'login' : shownPage;
     // Don't flash a locked page while we find out where setup is
     if (isLoggedIn && SETUP_LOCKED_PAGES.includes(current) && setup === null) {
-      return <div className="p-8 text-base text-muted">Loading…</div>;
+      return <Loading label="Loading…" className="p-8" />;
     }
     switch (current) {
       case 'cards':
@@ -172,7 +189,6 @@ function App() {
             onEditInterests={() => setPage('interests')}
             onOpenCategory={(category) => {
               setFeedCategory(category);
-              setFocusPostId(null);
               setPage('feed');
             }}
             onUnauthorized={handleUnauthorized}
@@ -197,6 +213,33 @@ function App() {
               setChatUser(user);
               setPage('messages');
             }}
+            onOpenPostPage={(id) => openPostPage(id, 'feed')}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'post':
+        if (!postPageId) return null;
+        return (
+          <PostPage
+            key={postPageId}
+            postId={postPageId}
+            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : undefined}
+            onBack={(post) => {
+              if (postPageFrom !== 'feed') return setPage(postPageFrom);
+              if (!post) return setPage('cards');
+              setFeedCategory(post.category);
+              setPage('feed');
+            }}
+            onBrowseCards={() => setPage('cards')}
+            onOpenProfile={(userId) => {
+              setViewedUserId(userId);
+              setProfileFrom('post');
+              setPage('user');
+            }}
+            onMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -208,7 +251,13 @@ function App() {
             userId={viewedUserId}
             onBack={() => setPage(profileFrom)}
             backLabel={
-              profileFrom === 'find' ? 'Back to search' : profileFrom === 'matches' ? 'Back to matches' : 'Back to feed'
+              profileFrom === 'find'
+                ? 'Back to search'
+                : profileFrom === 'matches'
+                  ? 'Back to matches'
+                  : profileFrom === 'post'
+                    ? 'Back to post'
+                    : 'Back to feed'
             }
             onMessage={(user) => {
               setChatUser(user);
@@ -262,13 +311,7 @@ function App() {
               setProfileFrom('find');
               setPage('user');
             }}
-            onOpenPost={(post) => {
-              setFeedCategory(post.category);
-              setFocusPostId(post.id);
-              setPostFrom('find');
-              setDistance('any'); // a distance filter could hide the post
-              setPage('feed');
-            }}
+            onOpenPost={(post) => openPostPage(post.id, 'find')}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -300,7 +343,13 @@ function App() {
           />
         );
       case 'login':
-        return <Login onLoginSuccess={handleLoginSuccess} onShowSignUp={() => setPage('signup')} />;
+        return (
+          <Login
+            // Opened a post's link while logged out: go back to that post after logging in
+            onLoginSuccess={(token) => handleLoginSuccess(token, page === 'post' && postPageId ? 'post' : 'home')}
+            onShowSignUp={() => setPage('signup')}
+          />
+        );
       case 'signup':
         return (
           <SignUp
@@ -337,13 +386,7 @@ function App() {
             onOpenCards={() => setPage('cards')}
             onOpenMessages={() => setPage('messages')}
             onOpenInterests={() => setPage('interests')}
-            onOpenPost={(post) => {
-              setFeedCategory(post.category);
-              setFocusPostId(post.id);
-              setPostFrom('home');
-              setDistance('any'); // a distance filter could hide the post
-              setPage('feed');
-            }}
+            onOpenPost={(post) => openPostPage(post.id, 'home')}
             onEditProfile={() => setPage('profile')}
             onUnauthorized={handleUnauthorized}
           />

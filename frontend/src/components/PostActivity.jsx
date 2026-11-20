@@ -173,8 +173,9 @@ function Comments({ postId, count, onChange, onOpenProfile, onUnauthorized }) {
 
 // The reaction buttons and comments under a post.
 // activity: { reactions, myReaction, comments }, or null while loading (buttons disabled)
-export default function PostActivity({ postId, activity, onChange, onOpenProfile, onUnauthorized }) {
-  const [open, setOpen] = useState(false);
+// startOpen: show the comments straight away (the post page)
+export default function PostActivity({ postId, activity, onChange, onOpenProfile, onUnauthorized, startOpen = false }) {
+  const [open, setOpen] = useState(startOpen);
   const [reactError, setReactError] = useState('');
   const reacting = useRef(false); // ignore clicks until the server answers
 

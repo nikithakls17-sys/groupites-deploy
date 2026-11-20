@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { LayoutGrid, MapPin, MessageCircle, Plus, Sparkles, Star } from 'lucide-react';
+import { Inbox, LayoutGrid, MapPin, MessageCircle, Plus, Sparkles, Star } from 'lucide-react';
 import { FEED_CATEGORIES, getFeedCategory } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import { timeAgo } from '../utils/time';
 import Avatar from '../components/Avatar';
+import { EmptyState, LoadError, Loading } from '../components/PageStates';
 import { ICON } from '../components/icons';
 
 // Lazy-loaded: the map library is only downloaded for logged-in people who reach this page
@@ -105,7 +106,9 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
   const [posts, setPosts] = useState(null); // null until loaded
   const [nextCursor, setNextCursor] = useState(null); // where "Show more" carries on from
   const [activity, setActivity] = useState({}); // reaction and comment counts by post id
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState(null); // the first page failed (an axios error)
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps this to load again
+  const [moreError, setMoreError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
 
   // The counts are extra: if they fail, the posts still show without them
@@ -132,17 +135,17 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
       .catch((err) => {
         if (cancelled) return;
         if (err.response?.status === 401) return onUnauthorized?.();
-        setError('Could not load your posts. Refresh to try again.');
+        setLoadError(err);
       });
     return () => {
       cancelled = true;
     };
-  }, [onUnauthorized, loadActivity]);
+  }, [onUnauthorized, loadActivity, attempt]);
 
   const showMore = async () => {
     if (loadingMore || !nextCursor) return;
     setLoadingMore(true);
-    setError('');
+    setMoreError('');
     try {
       const res = await axios.get('/api/posts/mine', { params: { cursor: nextCursor }, headers: authHeaders() });
       setPosts((prev) => [...prev, ...res.data.posts.filter((p) => !prev.some((shown) => shown.id === p.id))]);
@@ -150,7 +153,7 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
       loadActivity(res.data.posts);
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
-      setError('Could not load more of your posts. Please try again.');
+      setMoreError('Could not load more of your posts. Please try again.');
     } finally {
       setLoadingMore(false);
     }
@@ -170,20 +173,26 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
         </button>
       </div>
 
-      {posts === null && !error && <p className="mt-4 text-base text-muted">Loading your posts…</p>}
+      {posts === null && !loadError && <Loading label="Loading your posts…" />}
+      {loadError && (
+        <LoadError
+          error={loadError}
+          what="your posts"
+          onRetry={() => {
+            setLoadError(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      )}
 
       {posts?.length === 0 && (
-        <div className="mt-4 rounded-2xl bg-surface p-8 text-center shadow-sm ring-1 ring-line">
-          <p className="font-medium text-ink">You haven't posted anything yet</p>
-          <p className="mt-1 text-muted">Pick a card to share what you're working on or find people to join you.</p>
-          <button
-            type="button"
-            onClick={onOpenCards}
-            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
-          >
-            Browse cards
-          </button>
-        </div>
+        <EmptyState
+          icon={Inbox}
+          title="You haven't posted anything yet"
+          action={{ label: 'Browse cards', onClick: onOpenCards }}
+        >
+          Pick a card to share what you're working on or find people to join you.
+        </EmptyState>
       )}
 
       {posts?.length > 0 && (
@@ -229,7 +238,7 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
         </ul>
       )}
 
-      {error && <p className="mt-4 text-sm text-danger">{error}</p>}
+      {moreError && <p className="mt-4 text-sm text-danger">{moreError}</p>}
       {posts?.length > 0 && nextCursor && (
         <div className="mt-4 flex justify-center">
           <button
@@ -311,8 +320,13 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenPost, o
 
       <section className="mt-10">
         <h2 className="text-h3 text-ink">Happening near you</h2>
-        <Suspense fallback={<p className="mt-4 text-base text-muted">Loading the map…</p>}>
-          <NearbyMap onOpenPost={onOpenPost} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
+        <Suspense fallback={<Loading label="Loading the map…" />}>
+          <NearbyMap
+            onOpenPost={onOpenPost}
+            onOpenCards={onOpenCards}
+            onEditProfile={onEditProfile}
+            onUnauthorized={onUnauthorized}
+          />
         </Suspense>
       </section>
     </>

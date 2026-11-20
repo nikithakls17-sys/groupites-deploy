@@ -70,7 +70,10 @@ async function storeImages(dataUrls) {
   }
 
   const results = await Promise.allSettled(
-    dataUrls.map((file) => callCloudinary('upload', { folder: FOLDER, timestamp: timestamp() }, { file }))
+    dataUrls.map((file) =>
+      // allowed_formats: Cloudinary refuses anything else too, as a second check after utils/pictures.js
+      callCloudinary('upload', { allowed_formats: 'jpg,png,webp', folder: FOLDER, timestamp: timestamp() }, { file })
+    )
   );
   const uploaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value.secure_url);
   if (uploaded.length < dataUrls.length) {
