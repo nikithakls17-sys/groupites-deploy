@@ -286,8 +286,13 @@ const postSearchText = (post) =>
 const matchingTags = (post, words) =>
   (post.author?.interests || []).filter((tag) => words.some((w) => tag.toLowerCase().includes(w)));
 
-function PostCard({
+// One post. Feed.jsx lists these; PostPage.jsx shows one on its own page.
+// onOpenPage: adds a "View post" link to the post's own page (left out on that page itself).
+// commentsOpen: show the comments straight away.
+export function PostCard({
   post,
+  onOpenPage,
+  commentsOpen = false,
   onOpenProfile,
   onMessage,
   isMine,
@@ -313,6 +318,12 @@ function PostCard({
     !isOnline && author?.milesAway != null ? `${author.milesAway} mi away` : '',
     timeAgo(post.createdAt),
   ].filter(Boolean);
+  // A real link, so it can be opened in a new tab or copied; a plain click stays in the app
+  const openPage = (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onOpenPage(post.id);
+  };
 
   if (editing) {
     return (
@@ -347,7 +358,17 @@ function PostCard({
           ) : (
             <span className="font-medium text-muted">Deleted user</span>
           )}
-          <p className="text-xs text-muted">{details.join(' · ')}</p>
+          <p className="text-xs text-muted">
+            {details.join(' · ')}
+            {onOpenPage && (
+              <>
+                {' · '}
+                <a href={`/posts/${post.id}`} onClick={openPage} className="font-medium text-link hover:text-link-hover hover:underline">
+                  View post
+                </a>
+              </>
+            )}
+          </p>
           <div className="mt-1 flex flex-wrap gap-1">
             <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-on-soft">
               <ModeIcon {...ICON} size={14} />
@@ -418,6 +439,7 @@ function PostCard({
         onChange={onActivityChange}
         onOpenProfile={onOpenProfile}
         onUnauthorized={onUnauthorized}
+        startOpen={commentsOpen}
       />
       {isMine && (
         <OwnerActions
@@ -439,6 +461,7 @@ export default function Feed({
   onBack,
   onOpenProfile,
   onMessage,
+  onOpenPostPage, // opens a post's own page (/posts/:id)
   onUnauthorized,
   focusPostId = null, // opened from a search result: scroll to this post and outline it
   backLabel, // what the Back link says when not the default
@@ -711,6 +734,7 @@ export default function Feed({
             <PostCard
               key={post.id}
               post={post}
+              onOpenPage={onOpenPostPage}
               tagHits={words.length ? matchingTags(post, words) : []}
               onOpenProfile={onOpenProfile}
               onMessage={onMessage}
