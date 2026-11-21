@@ -10,6 +10,8 @@ const userSchema = new mongoose.Schema({
   // Post categories picked on the Interests page (names from shared/categories.json)
   categories: { type: [String], default: [] },
   theme: { type: String, default: '' }, // id from shared/themes.json; '' = not picked yet
+  // Light or dark version of that theme; 'system' follows the device. '' = not picked yet.
+  themeMode: { type: String, enum: ['', 'light', 'dark', 'system'], default: '' },
   // Profile picture as a small JPEG data URL (resized in the browser)
   avatar: { type: String, default: '' },
   city: { type: String, default: '' },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { Check } from 'lucide-react';
-import { THEMES } from '../utils/theme';
+import { Check, KeyRound, MapPin, Monitor, Moon, Palette, ShieldOff, Sun, UserCheck } from 'lucide-react';
+import { MODES, resolveMode, THEMES } from '../utils/theme';
 import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
 import BlockedUsers from '../components/BlockedUsers';
@@ -9,23 +9,34 @@ import VerifyEmail from '../components/VerifyEmail';
 import ChangePassword from '../components/ChangePassword';
 import LocationSettings from '../components/LocationSettings';
 
-// A tiny mock of the app drawn in the theme's own colours. The data-theme
-// attribute scopes the theme variables to this box only.
-function ThemePreview({ id }) {
+// One section at a time, picked from the menu on the left (a row of tabs on phones), so nothing
+// needs long scrolling. #password, #location ... in the address open that section directly.
+const SECTIONS = [
+  { id: 'email', label: 'University email', icon: UserCheck, needsLogin: true, intro: 'Verify a university email to create posts and get the Verified student badge.' },
+  { id: 'password', label: 'Password', icon: KeyRound, needsLogin: true, intro: 'Change the password you log in with.' },
+  { id: 'location', label: 'Location', icon: MapPin, needsLogin: true, intro: 'Used for distance filters, Surprise me and the nearby map.' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, needsLogin: false, intro: 'Pick light or dark and a colour theme. It applies straight away.' },
+  { id: 'privacy', label: 'Blocked people', icon: ShieldOff, needsLogin: true, intro: 'They can’t message you and don’t show up in your feeds or search.' },
+];
+const MODE_ICONS = { light: Sun, dark: Moon, system: Monitor };
+
+// A tiny mock of the app in the theme's own colours, light or dark. data-theme / data-mode on the
+// box scope the theme variables to it.
+function ThemePreview({ id, mode }) {
   return (
-    <div data-theme={id} className="flex h-32 overflow-hidden rounded-xl border border-line bg-page" aria-hidden="true">
-      <div className="flex w-12 flex-col gap-1.5 bg-sidebar p-2">
-        <span className="h-2 rounded-full bg-on-sidebar opacity-80" />
-        <span className="h-2 rounded-full bg-accent" />
-        <span className="h-2 rounded-full bg-on-sidebar opacity-40" />
+    <div data-theme={id} data-mode={mode} className="flex h-24 overflow-hidden rounded-lg border border-line bg-page" aria-hidden="true">
+      <div className="flex w-10 flex-col gap-1.5 bg-sidebar p-2">
+        <span className="h-1.5 rounded-full bg-on-sidebar opacity-80" />
+        <span className="h-1.5 rounded-full bg-accent" />
+        <span className="h-1.5 rounded-full bg-on-sidebar opacity-40" />
       </div>
-      <div className="flex-1 p-3">
-        <div className="rounded-lg border border-line bg-surface p-2.5">
+      <div className="flex-1 p-2.5">
+        <div className="rounded-md border border-line bg-surface p-2">
           <p className="text-xs font-semibold text-ink">Heading</p>
-          <p className="text-xs text-muted">Muted text</p>
-          <div className="mt-2 flex gap-1.5">
-            <span className="rounded-md bg-primary px-2 py-0.5 text-xs text-on-primary">Button</span>
-            <span className="rounded-full bg-soft px-2 py-0.5 text-xs text-on-soft">Chip</span>
+          <p className="text-[11px] text-muted">Muted text</p>
+          <div className="mt-1.5 flex gap-1">
+            <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-on-primary">Button</span>
+            <span className="rounded-full bg-soft px-1.5 py-0.5 text-[10px] text-on-soft">Chip</span>
           </div>
         </div>
       </div>
@@ -33,96 +44,161 @@ function ThemePreview({ id }) {
   );
 }
 
-// Pick a colour theme. It applies straight away, is remembered on this
-// browser, and is saved to the profile when logged in.
-export default function Settings({ theme, onThemeChange, isLoggedIn, onUnauthorized }) {
+function Appearance({ theme, mode, onThemeChange, onModeChange, isLoggedIn, onUnauthorized }) {
   const [error, setError] = useState('');
+  const shownMode = resolveMode(mode);
 
-  const pick = async (id) => {
-    onThemeChange(id);
+  // Applies at once and is remembered on this browser; saved on the account when logged in
+  const save = async (changes) => {
     setError('');
     if (!isLoggedIn) return;
     try {
-      await axios.put('/api/users/me/theme', { theme: id }, { headers: authHeaders() });
+      await axios.put('/api/users/me/theme', changes, { headers: authHeaders() });
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
-      setError('Theme applied on this browser, but we could not save it to your profile.');
+      setError('Applied on this browser, but we could not save it to your account.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-        <h1 className="text-ink">Settings</h1>
-        <p className="mt-1 text-muted">Your account, verification and how Groupites looks.</p>
+    <div className="space-y-6">
+      <div className="rounded-2xl bg-surface p-5 ring-1 ring-line">
+        <h3 className="text-sm font-semibold text-ink">Mode</h3>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Light or dark">
+          {MODES.map((m) => {
+            const Icon = MODE_ICONS[m.value];
+            const on = m.value === mode;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => {
+                  onModeChange(m.value);
+                  save({ mode: m.value });
+                }}
+                className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium ring-1 transition ${
+                  on ? 'bg-primary text-on-primary ring-primary' : 'bg-surface text-ink ring-line hover:bg-soft'
+                }`}
+              >
+                <Icon {...ICON} size={18} />
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-        {isLoggedIn && (
-          <section aria-labelledby="verify-heading">
-            <h2 id="verify-heading" className="mt-8 text-h3 text-ink">
-              University email
-            </h2>
-            <div className="mt-4">
-              <VerifyEmail onUnauthorized={onUnauthorized} />
-            </div>
-          </section>
-        )}
-
-        {isLoggedIn && (
-          <section aria-labelledby="password-heading">
-            <h2 id="password-heading" className="mt-8 text-h3 text-ink">
-              Change password
-            </h2>
-            <div className="mt-4">
-              <ChangePassword onUnauthorized={onUnauthorized} />
-            </div>
-          </section>
-        )}
-
-        {isLoggedIn && (
-          <section aria-labelledby="location-heading">
-            <h2 id="location-heading" className="mt-8 text-h3 text-ink">
-              Location
-            </h2>
-            <p className="mt-1 text-sm text-muted">Used for distance filters, Surprise Me and the nearby map.</p>
-            <div className="mt-4">
-              <LocationSettings onUnauthorized={onUnauthorized} />
-            </div>
-          </section>
-        )}
-
-        <h2 className="mt-8 text-h3 text-ink">Theme</h2>
-        <p className="mt-1 text-sm text-muted">Your pick is saved for next time.</p>
-        {error && <p className="mt-2 text-sm text-danger">{error}</p>}
-        <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="rounded-2xl bg-surface p-5 ring-1 ring-line">
+        <h3 className="text-sm font-semibold text-ink">Theme</h3>
+        <p className="mt-0.5 text-xs text-muted">Every theme has a light and a dark version. Previews show the {shownMode} one.</p>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {THEMES.map((t) => {
             const current = t.id === theme;
             return (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => pick(t.id)}
+                onClick={() => {
+                  onThemeChange(t.id);
+                  save({ theme: t.id });
+                }}
                 aria-pressed={current}
-                className={`rounded-2xl border bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`rounded-xl border bg-surface p-3 text-left transition hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   current ? 'border-primary ring-1 ring-primary' : 'border-line'
                 }`}
               >
-                <ThemePreview id={t.id} />
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <h3 className="text-ink">{t.name}</h3>
+                <ThemePreview id={t.id} mode={shownMode} />
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-ink">{t.name}</span>
                   {current && (
                     <span className="flex items-center gap-1 text-xs font-medium text-primary">
-                      <Check {...ICON} size={16} />
+                      <Check {...ICON} size={14} />
                       Current
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-muted">{t.description}</p>
+                <p className="mt-0.5 text-xs text-muted">{t.description}</p>
               </button>
             );
           })}
         </div>
+      </div>
+      {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
 
-        {isLoggedIn && <BlockedUsers onUnauthorized={onUnauthorized} />}
+export default function Settings({ theme, onThemeChange, mode, onModeChange, isLoggedIn, onUnauthorized }) {
+  const sections = SECTIONS.filter((s) => isLoggedIn || !s.needsLogin);
+  const fromHash = () => sections.find((s) => `#${s.id}` === window.location.hash)?.id;
+  const [active, setActive] = useState(() => fromHash() || sections[0].id);
+  const section = sections.find((s) => s.id === active) || sections[0];
+
+  const open = (id) => {
+    setActive(id);
+    window.history.replaceState(null, '', `${window.location.pathname}#${id}`);
+  };
+
+  return (
+    <div className="min-h-screen bg-page px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl">
+        <h1 className="text-ink">Settings</h1>
+        <p className="mt-1 text-muted">Your account, verification and how Groupites looks.</p>
+
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
+          <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
+            <ul className="flex gap-1 md:flex-col">
+              {sections.map((s) => {
+                const Icon = s.icon;
+                const on = s.id === section.id;
+                return (
+                  <li key={s.id} className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => open(s.id)}
+                      aria-current={on ? 'page' : undefined}
+                      className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+                        on ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-muted hover:bg-surface hover:text-ink'
+                      }`}
+                    >
+                      <Icon {...ICON} size={18} className={on ? 'text-primary' : ''} />
+                      {s.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <section aria-labelledby="settings-section-title" className="min-w-0">
+            <h2 id="settings-section-title" className="text-h3 text-ink">
+              {section.label}
+            </h2>
+            <p className="mt-1 text-sm text-muted">{section.intro}</p>
+            <div className="mt-5 max-w-2xl">
+              {section.id === 'email' && <VerifyEmail onUnauthorized={onUnauthorized} />}
+              {section.id === 'password' && <ChangePassword onUnauthorized={onUnauthorized} />}
+              {section.id === 'location' && <LocationSettings onUnauthorized={onUnauthorized} />}
+              {section.id === 'appearance' && (
+                <Appearance
+                  theme={theme}
+                  mode={mode}
+                  onThemeChange={onThemeChange}
+                  onModeChange={onModeChange}
+                  isLoggedIn={isLoggedIn}
+                  onUnauthorized={onUnauthorized}
+                />
+              )}
+              {section.id === 'privacy' && (
+                <div className="rounded-2xl bg-surface p-5 ring-1 ring-line">
+                  <BlockedUsers bare onUnauthorized={onUnauthorized} />
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

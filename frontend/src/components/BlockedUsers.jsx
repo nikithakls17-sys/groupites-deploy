@@ -5,7 +5,8 @@ import Avatar from './Avatar';
 
 // People I've blocked, with Unblock. Blocked people vanish from feeds and search,
 // so this list (on Settings) is the way back to them.
-export default function BlockedUsers({ onUnauthorized }) {
+// bare: no heading of its own (Settings > Privacy gives it one)
+export default function BlockedUsers({ onUnauthorized, bare = false }) {
   const [users, setUsers] = useState(null); // null while loading
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -40,11 +41,15 @@ export default function BlockedUsers({ onUnauthorized }) {
   };
 
   return (
-    <section className="mt-10">
-      <h2 className="text-h3 text-ink">Blocked people</h2>
-      <p className="mt-1 text-sm text-muted">
-        They can’t message you and don’t show up in your feeds or search.
-      </p>
+    <section className={bare ? '' : 'mt-10'}>
+      {!bare && (
+        <>
+          <h2 className="text-h3 text-ink">Blocked people</h2>
+          <p className="mt-1 text-sm text-muted">
+            They can’t message you and don’t show up in your feeds or search.
+          </p>
+        </>
+      )}
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
       {users === null && !error && <p className="mt-3 text-sm text-muted">Loading…</p>}
       {users?.length === 0 && <p className="mt-3 text-sm text-muted">You haven’t blocked anyone.</p>}

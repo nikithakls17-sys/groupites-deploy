@@ -57,7 +57,7 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme interests verified role';
+const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme themeMode interests verified role';
 const PUBLIC_FIELDS = 'name bio city state country university avatar interests verified'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
@@ -196,18 +196,27 @@ router.put('/me/categories', auth, validate(rules.categories), async (req, res) 
   }
 });
 
-// PUT /api/users/me/theme  { theme: "espresso" } -> the saved theme
+// PUT /api/users/me/theme  { theme?: "latte", mode?: "light" | "dark" | "system" } -> both saved values
+// "espresso" was the old dark theme: it's now Warm Latte in dark mode.
+const MODES = ['light', 'dark', 'system'];
 router.put('/me/theme', auth, validate(rules.theme), async (req, res) => {
   try {
-    const { theme } = req.body;
-    if (!THEMES.includes(theme)) {
+    let { theme, mode } = req.body;
+    if (theme === 'espresso') {
+      theme = 'latte';
+      mode = mode ?? 'dark';
+    }
+    if (theme === undefined && mode === undefined) return res.status(400).json({ message: 'Pick a theme or a mode' });
+    if (theme !== undefined && !THEMES.includes(theme)) {
       return res.status(400).json({ message: 'Unknown theme' });
     }
-    const user = await User.findByIdAndUpdate(req.user.id, { theme }, { returnDocument: 'after' })
-      .select('theme')
+    if (mode !== undefined && !MODES.includes(mode)) return res.status(400).json({ message: 'Pick light, dark or system' });
+    const changes = { ...(theme !== undefined && { theme }), ...(mode !== undefined && { themeMode: mode }) };
+    const user = await User.findByIdAndUpdate(req.user.id, changes, { returnDocument: 'after' })
+      .select('theme themeMode')
       .lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ theme: user.theme });
+    res.json({ theme: user.theme, mode: user.themeMode });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save theme' });

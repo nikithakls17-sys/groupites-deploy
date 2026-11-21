@@ -97,10 +97,11 @@ export default function LocationSettings({ onUnauthorized }) {
   if (loading) return <p className="text-sm text-muted">Loading…</p>;
 
   return (
-    <form onSubmit={save} className="max-w-md space-y-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
+    <form onSubmit={save} className="space-y-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
       <p className="text-sm text-muted">
         {saved?.city ? `Now: ${[saved.city, saved.state, saved.country].filter(Boolean).join(', ')}` : 'No location set yet.'}
       </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div>
         <label htmlFor="loc-country" className="block text-sm font-medium text-ink">
           Country
@@ -139,6 +140,7 @@ export default function LocationSettings({ onUnauthorized }) {
             </option>
           ))}
         </select>
+      </div>
       </div>
       <button
         type="submit"

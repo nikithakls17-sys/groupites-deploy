@@ -32,8 +32,8 @@ export default function ChangePassword({ onUnauthorized }) {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="max-w-md space-y-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
-      <div>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4 rounded-2xl bg-surface p-5 ring-1 ring-line">
+      <div className="sm:max-w-[calc(50%-0.5rem)]">
         <label htmlFor="current-password" className="block text-sm font-medium text-ink">
           Current password
         </label>
@@ -46,16 +46,13 @@ export default function ChangePassword({ onUnauthorized }) {
         />
         {errors.currentPassword && <p className="mt-1 text-sm text-danger">{errors.currentPassword.message}</p>}
       </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
         <label htmlFor="new-password" className="block text-sm font-medium text-ink">
           New password
         </label>
         <input id="new-password" type="password" autoComplete="new-password" className={inputClass} {...register('newPassword', passwordRules)} />
-        {errors.newPassword ? (
-          <p className="mt-1 text-sm text-danger">{errors.newPassword.message}</p>
-        ) : (
-          <p className="mt-1 text-xs text-muted">{PASSWORD_RULE}.</p>
-        )}
+        {errors.newPassword && <p className="mt-1 text-sm text-danger">{errors.newPassword.message}</p>}
       </div>
       <div>
         <label htmlFor="confirm-new-password" className="block text-sm font-medium text-ink">
@@ -73,6 +70,8 @@ export default function ChangePassword({ onUnauthorized }) {
         />
         {errors.confirmPassword && <p className="mt-1 text-sm text-danger">{errors.confirmPassword.message}</p>}
       </div>
+      </div>
+      {!errors.newPassword && <p className="-mt-2 text-xs text-muted">{PASSWORD_RULE}.</p>}
       <button
         type="submit"
         disabled={isSubmitting}

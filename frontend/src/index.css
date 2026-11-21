@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* Themes. Every colour in the app comes from these variables; the
-   data-theme attribute on <html> picks the set (Warm Latte when unset).
-   Settings previews nest a data-theme element, so each card shows its own colours. */
+/* Themes. Every colour in the app comes from these variables. data-theme on <html> picks the
+   palette (Warm Latte when unset) and data-mode="dark" its dark version (utils/theme.js).
+   Settings previews set both on their own box, so each card shows its own colours. */
 :root,
 [data-theme="latte"] {
   --bg: #f3ebdd;
@@ -18,23 +18,6 @@
   --text-muted: #7a6555;
   --border: #e0d0b6;
   --danger: #b91c1c;
-}
-
-[data-theme="espresso"] {
-  color-scheme: dark;
-  --bg: #1e1612;
-  --surface: #2a1f19;
-  --sidebar: #2a1f19;
-  --sidebar-text: #f3ebdd;
-  --primary: #cc9e4c;
-  --primary-text: #1e1612;
-  --accent: #cc9e4c;
-  --accent-text: #1e1612;
-  --accent-soft: #3a2c20;
-  --text: #f3ebdd;
-  --text-muted: #b8a894;
-  --border: #3a2c20;
-  --danger: #f87171;
 }
 
 [data-theme="blush"] {
@@ -101,6 +84,93 @@
   --text-muted: #8c5e55;
   --border: #f6d3c8;
   --danger: #b91c1c;
+}
+
+/* Dark versions: same palette idea, dark backgrounds and lighter accents */
+[data-mode="dark"][data-theme="latte"],
+[data-mode="dark"]:not([data-theme]) {
+  color-scheme: dark;
+  --bg: #1e1612;
+  --surface: #2a1f19;
+  --sidebar: #2a1f19;
+  --sidebar-text: #f3ebdd;
+  --primary: #cc9e4c;
+  --primary-text: #1e1612;
+  --accent: #cc9e4c;
+  --accent-text: #1e1612;
+  --accent-soft: #3a2c20;
+  --text: #f3ebdd;
+  --text-muted: #b8a894;
+  --border: #3a2c20;
+  --danger: #f87171;
+}
+
+[data-mode="dark"][data-theme="blush"] {
+  color-scheme: dark;
+  --bg: #1f1719;
+  --surface: #2b1f23;
+  --sidebar: #2b1f23;
+  --sidebar-text: #f8eef0;
+  --primary: #e0aeba;
+  --primary-text: #1f1719;
+  --accent: #e0aeba;
+  --accent-text: #1f1719;
+  --accent-soft: #3d2a30;
+  --text: #f8eef0;
+  --text-muted: #c3a9b0;
+  --border: #3d2a30;
+  --danger: #f87171;
+}
+
+[data-mode="dark"][data-theme="classic"] {
+  color-scheme: dark;
+  --bg: #0f1024;
+  --surface: #1a1b35;
+  --sidebar: #14152c;
+  --sidebar-text: #e0e7ff;
+  --primary: #818cf8;
+  --primary-text: #0f1024;
+  --accent: #818cf8;
+  --accent-text: #0f1024;
+  --accent-soft: #272a52;
+  --text: #e5e7ff;
+  --text-muted: #a3a6c9;
+  --border: #2a2d55;
+  --danger: #f87171;
+}
+
+[data-mode="dark"][data-theme="strawberry"] {
+  color-scheme: dark;
+  --bg: #1f0f13;
+  --surface: #2c161c;
+  --sidebar: #2c161c;
+  --sidebar-text: #ffe0e6;
+  --primary: #ff8fa3;
+  --primary-text: #1f0f13;
+  --accent: #ff8fa3;
+  --accent-text: #1f0f13;
+  --accent-soft: #42202a;
+  --text: #ffe8ec;
+  --text-muted: #d29aa6;
+  --border: #42202a;
+  --danger: #f87171;
+}
+
+[data-mode="dark"][data-theme="coral"] {
+  color-scheme: dark;
+  --bg: #1f1412;
+  --surface: #2c1c19;
+  --sidebar: #2c1c19;
+  --sidebar-text: #ffe3da;
+  --primary: #ff9b85;
+  --primary-text: #1f1412;
+  --accent: #ff9b85;
+  --accent-text: #1f1412;
+  --accent-soft: #42281f;
+  --text: #ffece6;
+  --text-muted: #d4a597;
+  --border: #42281f;
+  --danger: #f87171;
 }
 
 /* Tailwind colour names used by components (bg-page, text-ink, ...) point at the theme variables */
