@@ -350,13 +350,15 @@ export function PostCard({
       id={`post-${post.id}`}
       className={`scroll-mt-24 rounded-2xl bg-surface p-5 shadow-sm ${focused ? 'ring-2 ring-primary' : 'ring-1 ring-line'}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
+      {/* On phones Like and Message move under the name when there's no room beside it, instead
+          of pushing off the card; from tablets up they stay beside it */}
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+        <div className="min-w-0">
           {author ? (
             <button
               type="button"
               onClick={() => onOpenProfile(author.id)}
-              className="text-left font-medium text-ink hover:text-link hover:underline"
+              className="break-words text-left font-medium text-ink hover:text-link hover:underline"
             >
               {author.name || 'Unnamed user'}
             </button>
@@ -417,7 +419,7 @@ export function PostCard({
         </div>
       )}
       {post.text && (
-        <p className="mt-3 whitespace-pre-wrap text-ink">{post.text}</p>
+        <p className="mt-3 whitespace-pre-wrap break-words text-ink">{post.text}</p>
       )}
       {post.images.length > 0 && (
         <div className={`mt-3 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>

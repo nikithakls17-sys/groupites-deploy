@@ -56,10 +56,11 @@ const mergePlaces = (group) => ({
   posts: group.flatMap((p) => p.posts).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
 });
 
-// One city's posts, inside its pin's pop-up
+// One city's posts, inside its pin's pop-up. Narrower and shorter on phones, where the map is
+// smaller, so the whole pop-up fits inside it.
 function PlacePosts({ place, onOpenPost }) {
   return (
-    <div className="w-60">
+    <div className="w-52 sm:w-60">
       <p className="text-sm font-semibold text-ink">
         {place.city || 'Unknown city'}
         {place.state ? `, ${place.state}` : ''}
@@ -67,7 +68,7 @@ function PlacePosts({ place, onOpenPost }) {
       <p className="text-xs text-muted">
         {place.milesAway === 0 ? 'Your area' : `${place.milesAway} mi away`} · {postCount(place.posts.length)}
       </p>
-      <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
+      <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto sm:max-h-52">
         {place.posts.map((post) => (
           <li key={post.id}>
             <button
@@ -80,7 +81,7 @@ function PlacePosts({ place, onOpenPost }) {
                 <span className="block text-xs text-muted">
                   {post.author.name || 'Unnamed user'} · {post.category} · {timeAgo(post.createdAt)}
                 </span>
-                <span className="line-clamp-2 text-sm text-ink">{post.snippet || 'Shared a picture'}</span>
+                <span className="line-clamp-2 break-words text-sm text-ink">{post.snippet || 'Shared a picture'}</span>
               </span>
             </button>
           </li>
@@ -202,12 +203,14 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
     L.circle(center, { radius, color: primary, weight: 1.5, fillColor: primary, fillOpacity: 0.06, interactive: false }).addTo(leaflet);
     L.circleMarker(center, { radius: 5, color: primary, fillColor: primary, fillOpacity: 1, interactive: false }).addTo(leaflet);
 
-    popup.current = L.popup({ maxWidth: 280, minWidth: 240, offset: [0, -14], autoPanPadding: [16, 16] }).setContent(
+    popup.current = L.popup({ maxWidth: 280, minWidth: 200, offset: [0, -14], autoPanPadding: [16, 16] }).setContent(
       popupEl
     );
     pins.current = L.layerGroup().addTo(leaflet);
     leaflet.on('zoomend', drawPins);
     leaflet.on('popupclose', () => setSelected(null));
+    // The pop-up is narrower on phones: measure it again when the screen turns or resizes
+    leaflet.on('resize', () => popup.current.isOpen() && popup.current.update());
     drawPins();
 
     return () => {
