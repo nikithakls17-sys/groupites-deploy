@@ -7,6 +7,8 @@ const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds, isBlockedBetween } = require('../utils/blocks');
 
 const router = express.Router();
+const PAGE_SIZE = 50; // default page when ?limit is used
+const MAX_PAGE = 100;
 
 // POST /api/messages  { recipientId, text }  -> saved message
 // (Nikitha's frontend sends recipientId; plain "recipient" is accepted too)
@@ -104,7 +106,10 @@ router.get('/conversations', auth, async (req, res) => {
   }
 });
 
-// GET /api/messages/:otherUserId -> all messages between me and that user, oldest first
+// GET /api/messages/:otherUserId
+//   Without ?limit: all messages between me and that user, oldest first, as a plain array (old behaviour).
+//   With ?limit=50 [&before=<message id>]: { messages: [oldest first], hasMore } - the newest page,
+//   or the page just older than the message in "before".
 router.get('/:otherUserId', auth, async (req, res) => {
   try {
     const { otherUserId } = req.params;
@@ -112,16 +117,33 @@ router.get('/:otherUserId', auth, async (req, res) => {
       return res.status(400).json({ message: 'Invalid user id' });
     }
 
-    const messages = await Message.find({
+    const query = {
       $or: [
         { sender: req.user.id, recipient: otherUserId },
         { sender: otherUserId, recipient: req.user.id },
       ],
-    })
-      .sort({ createdAt: 1 })
+    };
+
+    if (req.query.limit === undefined) {
+      const all = await Message.find(query).sort({ createdAt: 1 }).lean();
+      return res.json(all);
+    }
+
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || PAGE_SIZE, 1), MAX_PAGE);
+    if (req.query.before !== undefined) {
+      if (!mongoose.isValidObjectId(req.query.before)) {
+        return res.status(400).json({ message: 'Invalid "before" value' });
+      }
+      query._id = { $lt: req.query.before };
+    }
+
+    // One extra row tells us whether there are still older messages
+    const rows = await Message.find(query)
+      .sort({ _id: -1 })
+      .limit(limit + 1)
       .lean();
 
-    res.json(messages);
+    res.json({ messages: rows.slice(0, limit).reverse(), hasMore: rows.length > limit });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load messages' });

@@ -9,6 +9,7 @@ import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Find from './pages/Find';
 import Matches from './pages/Matches';
+import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import Settings from './pages/Settings';
@@ -26,10 +27,10 @@ import useNotifications from './utils/useNotifications';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'post'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'post'];
+const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -43,6 +44,7 @@ const PAGE_PATHS = {
   messages: '/messages',
   find: '/find',
   matches: '/matches',
+  notifications: '/notifications',
   profile: '/profile',
   interests: '/interests',
   settings: '/settings',
@@ -60,6 +62,8 @@ function App() {
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
   const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | matches | post
   const [findSearch, setFindSearch] = useState(EMPTY_SEARCH); // kept here so Back from a result keeps the search
+  const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
+  const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map) | notifications
   const [postPageId, setPostPageId] = useState(() => postIdFromPath(window.location.pathname)); // /posts/:id
   const [postPageFrom, setPostPageFrom] = useState('feed'); // where the post page's Back goes: feed | find | home
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
@@ -155,6 +159,13 @@ function App() {
     setPage('login');
   }, []);
 
+  // Where Back goes (and what it says) when a post is opened from Find, Home or Notifications
+  const postBackLabel =
+    focusPostId && postFrom === 'home'
+      ? 'Back to home'
+      : focusPostId && postFrom === 'notifications'
+        ? 'Back to notifications'
+        : undefined;
   // A post's own page (/posts/:id); `from` is where its Back link returns: feed | find | home
   const openPostPage = (id, from) => {
     setPostPageId(id);
@@ -190,7 +201,9 @@ function App() {
             category={feedCategory}
             distance={distance}
             onDistanceChange={setDistance}
-            onBack={() => setPage('cards')}
+            focusPostId={focusPostId}
+            backLabel={postBackLabel}
+            onBack={() => setPage(focusPostId ? postFrom : 'cards')}
             onOpenProfile={(userId) => {
               setViewedUserId(userId);
               setProfileFrom('feed');
@@ -265,6 +278,25 @@ function App() {
               setChatUser(user);
               setPage('messages');
             }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'notifications':
+        return (
+          <Notifications
+            onOpenMessage={(user) => {
+              setChatUser(user);
+              setPage('messages');
+            }}
+            onOpenMatches={() => setPage('matches')}
+            onOpenPost={(post) => {
+              setFeedCategory(post.category);
+              setFocusPostId(post.id);
+              setPostFrom('notifications');
+              setDistance('any'); // a distance filter could hide the post
+              setPage('feed');
+            }}
+            onChanged={badges.refresh}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -385,3 +417,4 @@ function App() {
 }
 
 export default App;
+

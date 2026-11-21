@@ -86,6 +86,7 @@ router.put('/:id/interested', auth, requireSetup, async (req, res) => {
     }
     // Into the post's group chat, on every device I'm signed in on
     req.app.get('io')?.in(`user:${req.user.id}`).socketsJoin(roomOf(post._id));
+        req.app.get('io')?.to(`user:${post.author}`).emit('notify', { type: 'interested' });
     res.json(await stateFor(post._id, req.user.id));
   } catch (err) {
     console.error(err);
