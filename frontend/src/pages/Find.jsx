@@ -276,6 +276,63 @@ function FunNow({ onBack, onOpenPost, onEditProfile, onUnauthorized }) {
   );
 }
 
+const UNIVERSITY_PREVIEW = 3;
+
+// "At Your University": open posts and events by verified students at my university, soonest
+// first. Only verified students see it (the server answers 403 for anyone else, and then it hides).
+function UniversityFeed({ onOpenPost, onUnauthorized }) {
+  const [data, setData] = useState(null); // { university, posts }
+  const [hidden, setHidden] = useState(false);
+  const [error, setError] = useState('');
+  const [showAll, setShowAll] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get('/api/search/university', { headers: authHeaders() })
+      .then((res) => !cancelled && setData(res.data))
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.response?.status === 401) return onUnauthorized?.();
+        if (err.response?.status === 403) return setHidden(true);
+        setError('Could not load posts from your university.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onUnauthorized]);
+
+  if (hidden || (!data && !error)) return null;
+  const posts = data?.posts || [];
+  const shown = showAll ? posts : posts.slice(0, UNIVERSITY_PREVIEW);
+
+  return (
+    <section aria-labelledby="uni-feed-heading" className="mt-6 rounded-2xl bg-soft p-5">
+      <h2 id="uni-feed-heading" className="flex items-center gap-2 text-h3 text-on-soft">
+        <GraduationCap {...ICON} />
+        At {data?.university || 'your university'}
+      </h2>
+      <p className="mt-1 text-sm text-on-soft">Open posts and events from verified students at your university, soonest first.</p>
+      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+      {data && posts.length === 0 && (
+        <p className="mt-3 text-sm text-on-soft">Nothing posted by your classmates yet. Be the first to start something!</p>
+      )}
+      <ul className="mt-3 space-y-3">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <PostResult post={p} onOpen={onOpenPost} />
+          </li>
+        ))}
+      </ul>
+      {posts.length > UNIVERSITY_PREVIEW && (
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-3 text-sm font-medium text-link hover:underline">
+          {showAll ? 'Show fewer' : `Show all ${posts.length}`}
+        </button>
+      )}
+    </section>
+  );
+}
+
 // "Surprise Me": a random handful of open posts near me that match my skills & interests.
 // "Surprise me again" asks for a new random pick.
 function Surprise({ onBack, onOpenPost, onEditInterests, onUnauthorized }) {
@@ -443,6 +500,8 @@ export default function Find({ search, onSearchChange, onOpenPerson, onOpenPost,
                 Surprise me
               </button>
             </div>
+
+            <UniversityFeed onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />
 
             <div ref={inputWrap} className="mt-6">
               <SearchBox

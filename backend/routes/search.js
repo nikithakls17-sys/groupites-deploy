@@ -293,6 +293,46 @@ router.get('/fun-now', auth, async (req, res) => {
 
 const SURPRISE_COUNT = 5;
 const SURPRISE_MILES = 25;
+const UNIVERSITY_FEED_SIZE = 30;
+
+// GET /api/search/university -> { university, posts }
+// "At Your University": open posts and events by other verified students at my university
+// (same verified email domain, so it can't be faked by typing a university name). Upcoming dated
+// posts first, soonest at the top; then posts without a date, newest first. Past events are left out.
+// Verified students only.
+router.get('/university', auth, async (req, res) => {
+  try {
+    const viewer = await User.findById(req.user.id).select(`${VIEWER_FIELDS} verified universityDomain`).lean();
+    if (!viewer) return res.status(401).json({ message: 'User not found' });
+    if (!viewer.verified || !viewer.universityDomain) {
+      return res.status(403).json({ code: 'NOT_VERIFIED', message: 'Verify your university email to see what’s happening at your university.' });
+    }
+
+    const hidden = await hiddenUserIds(req.user.id);
+    const classmates = await User.find({
+      _id: { $nin: [req.user.id, ...hidden] },
+      verified: true,
+      universityDomain: viewer.universityDomain,
+    })
+      .select('_id')
+      .lean();
+    const base = { author: { $in: classmates.map((u) => u._id) }, closed: { $ne: true } };
+
+    const [upcoming, undated] = await Promise.all([
+      Post.find({ ...base, eventDate: { $gte: new Date() } }).sort({ eventDate: 1 }).limit(UNIVERSITY_FEED_SIZE).select(POST_FIELDS).populate('author', AUTHOR_FIELDS).lean(),
+      Post.find({ ...base, eventDate: null }).sort({ createdAt: -1 }).limit(UNIVERSITY_FEED_SIZE).select(POST_FIELDS).populate('author', AUTHOR_FIELDS).lean(),
+    ]);
+    const posts = [...upcoming, ...undated]
+      .filter((p) => p.author)
+      .slice(0, UNIVERSITY_FEED_SIZE)
+      .map(toPostResult(viewer));
+    res.json({ university: viewer.university, posts });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load posts from your university' });
+  }
+});
+
 // Random order (Fisher-Yates), so every tap can show something new
 function shuffle(list) {
   const a = [...list];
