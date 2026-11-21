@@ -66,7 +66,12 @@ const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is
 // a known university and they haven't verified yet) and that university's name
 function verificationOf(user) {
   const uni = universityForEmail(user.email);
-  return { verified: Boolean(user.verified), canVerify: Boolean(uni) && !user.verified, university: uni?.name || '' };
+  return {
+    verified: Boolean(user.verified),
+    canVerify: Boolean(uni) && !user.verified, // their sign-up email is a university email
+    canVerifyOther: !user.verified, // they can verify a different university email in Settings
+    university: uni?.name || user.university || '',
+  };
 }
 const toMe = (user) => ({
   id: user._id,

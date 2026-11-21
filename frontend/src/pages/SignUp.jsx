@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
 import { PASSWORD_RULE, passwordRules } from '../utils/password';
+import { fetchEmailSuggestions } from '../utils/emailSuggestions';
+import EmailSuggestion from '../components/EmailSuggestion';
 
 const inputClass =
   'mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
@@ -10,15 +12,28 @@ const inputClass =
 // to `onSignUpSuccess` (App.jsx wires this to the same handler as Login).
 export default function SignUp({ onSignUpSuccess, onShowLogin }) {
   const [serverError, setServerError] = useState('');
+  // "Did you mean ...@ucmo.edu?" when the email's domain looks like a typo of a university's
+  const [suggestions, setSuggestions] = useState([]);
+  const [checkedEmail, setCheckedEmail] = useState(''); // already checked: the next Sign up goes ahead
   const {
     register,
     handleSubmit,
     getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({ defaultValues: { name: '', email: '', password: '', confirmPassword: '' } });
 
+  const checkEmail = async (email) => {
+    const found = await fetchEmailSuggestions(email.trim());
+    setSuggestions(found);
+    setCheckedEmail(email.trim().toLowerCase());
+    return found;
+  };
+
   const onSubmit = async ({ name, email, password }) => {
     setServerError('');
+    // A likely typo (umco.edu vs ucmo.edu): show the suggestion once before creating the account
+    if (checkedEmail !== email.trim().toLowerCase() && (await checkEmail(email)).length > 0) return;
     try {
       const res = await axios.post('/api/auth/signup', { name, email, password });
       onSignUpSuccess(res.data.token, res.data.verification);
@@ -73,9 +88,20 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
               {...register('email', {
                 required: 'Email is required',
                 pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email address' },
+                onChange: () => setSuggestions([]),
+                onBlur: (e) => e.target.value.trim() && checkEmail(e.target.value),
               })}
             />
             {errors.email && <p className="mt-1 text-sm text-danger">{errors.email.message}</p>}
+            <EmailSuggestion
+              suggestions={suggestions}
+              onPick={(s) => {
+                setValue('email', s, { shouldValidate: true });
+                setSuggestions([]);
+                setCheckedEmail(s);
+              }}
+            />
+            {suggestions.length > 0 && <p className="mt-1 text-xs text-muted">Or keep what you typed and press Sign up again.</p>}
           </div>
 
           <div>

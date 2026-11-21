@@ -29,7 +29,7 @@ const userSchema = new mongoose.Schema({
   universityDomain: { type: String, default: '' }, // e.g. "ucmo.edu"
   // The current code, as a keyed hash (never the code itself). Not loaded unless asked for.
   verifyCode: {
-    type: { hash: String, expiresAt: Date, attempts: { type: Number, default: 0 }, sentAt: Date },
+    type: { hash: String, expiresAt: Date, attempts: { type: Number, default: 0 }, sentAt: Date, email: String },
     select: false,
     default: undefined,
   },

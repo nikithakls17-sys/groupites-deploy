@@ -59,7 +59,7 @@ export default function Settings({ theme, onThemeChange, isLoggedIn, onUnauthori
         {isLoggedIn && (
           <section aria-labelledby="verify-heading">
             <h2 id="verify-heading" className="mt-8 text-h3 text-ink">
-              Student verification
+              University email
             </h2>
             <div className="mt-4">
               <VerifyEmail onUnauthorized={onUnauthorized} />

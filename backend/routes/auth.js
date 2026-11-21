@@ -5,7 +5,7 @@ const User = require('../models/User');
 const loginLimiter = require('../utils/loginLimiter');
 const { validate, rules } = require('../middleware/validate');
 const auth = require('../middleware/auth');
-const { universityForEmail } = require('../utils/universities');
+const { universityForEmail, suggestUniversityEmails } = require('../utils/universities');
 const { sendCode, checkCode } = require('../utils/verification');
 
 const router = express.Router();
@@ -139,12 +139,35 @@ router.post('/verify/send', auth, async (req, res) => {
   }
 });
 
+// POST /api/auth/verify/email  { email: "me@ucmo.edu" } -> emails a code to a DIFFERENT university
+// email (for people who signed up with gmail or made a typo). Their login email stays the same until
+// they enter the code with POST /api/auth/verify; then it becomes this one.
+router.post('/verify/email', auth, validate(rules.otherEmail), async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('+verifyCode email verified');
+    if (!user) return res.status(401).json({ message: 'User not found' });
+    const result = await sendCode(user, { otherEmail: req.body.email });
+    if (result.error) return res.status(result.status).json(result.error);
+    res.json({ message: `We sent a code to ${result.email}.`, email: result.email, university: result.university });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not send a code' });
+  }
+});
+
+// GET /api/auth/email-suggestions?email=a@umco.edu -> { suggestions: ["a@ucmo.edu", ...] }
+// Sign-up's "Did you mean ...?" for university domains with a typo. Public; reveals nothing about accounts.
+router.get('/email-suggestions', (req, res) => {
+  const email = typeof req.query.email === 'string' ? req.query.email.slice(0, 254) : '';
+  res.json({ suggestions: suggestUniversityEmails(email) });
+});
+
 // POST /api/auth/verify  { code: "123456" } -> { verified: true, university }
 router.post('/verify', auth, validate(rules.verifyCode), async (req, res) => {
   try {
     const result = await checkCode(req.user.id, req.body.code);
     if (result.error) return res.status(result.status).json(result.error);
-    res.json({ verified: true, university: result.university, message: `You're verified as a student at ${result.university}.` });
+    res.json({ verified: true, university: result.university, email: result.email, message: `You're verified as a student at ${result.university}.` });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not check the code' });

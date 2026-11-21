@@ -1,7 +1,7 @@
 // University email verification: 6-digit codes, stored only as a keyed hash.
 const crypto = require('node:crypto');
 const User = require('../models/User');
-const { universityForEmail } = require('./universities');
+const { universityForEmail, suggestUniversityEmails } = require('./universities');
 const { sendVerificationCode } = require('./email');
 
 const CODE_TTL_MS = 15 * 60 * 1000; // a code works for 15 minutes
@@ -20,13 +20,23 @@ const hashCode = (userId, code) =>
 const newCode = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 
 // Makes a new code, saves its hash and emails it.
-// -> { sent: 'email' | 'console' } or { error, status }
-async function sendCode(user) {
-  const uni = universityForEmail(user.email);
+// otherEmail: verify a different university email than the one they signed up with. The code goes
+// there, and their login email only changes to it once they enter the code (checkCode).
+// -> { sent: 'email' | 'console', university, email } or { error, status }
+async function sendCode(user, { otherEmail } = {}) {
+  const target = otherEmail ? String(otherEmail).trim().toLowerCase() : user.email;
+  const uni = universityForEmail(target);
   if (!uni) {
-    return { status: 400, error: { code: 'NOT_UNIVERSITY_EMAIL', message: "Your email isn't from a university we know, so it can't be verified." } };
+    const suggestions = suggestUniversityEmails(target);
+    const message = otherEmail
+      ? `${target} isn't from a university we know.${suggestions.length ? ` Did you mean ${suggestions[0]}?` : ''}`
+      : "Your email isn't from a university we know, so it can't be verified.";
+    return { status: 400, error: { code: 'NOT_UNIVERSITY_EMAIL', message, suggestions } };
   }
   if (user.verified) return { status: 409, error: { message: 'You are already verified.' } };
+  if (target !== user.email && (await User.exists({ email: target }))) {
+    return { status: 409, error: { code: 'EMAIL_TAKEN', message: 'Another account already uses that email.' } };
+  }
 
   const last = user.verifyCode?.sentAt;
   if (last && Date.now() - new Date(last).getTime() < RESEND_AFTER_MS) {
@@ -37,10 +47,18 @@ async function sendCode(user) {
   const code = newCode();
   await User.updateOne(
     { _id: user._id },
-    { verifyCode: { hash: hashCode(user._id, code), expiresAt: new Date(Date.now() + CODE_TTL_MS), attempts: 0, sentAt: new Date() } }
+    {
+      verifyCode: {
+        hash: hashCode(user._id, code),
+        expiresAt: new Date(Date.now() + CODE_TTL_MS),
+        attempts: 0,
+        sentAt: new Date(),
+        ...(target !== user.email && { email: target }), // the new email, applied when the code is entered
+      },
+    }
   );
   try {
-    return { sent: await sendVerificationCode(user.email, code, uni.name), university: uni.name };
+    return { sent: await sendVerificationCode(target, code, uni.name), university: uni.name, email: target };
   } catch (err) {
     console.error('Verification email failed:', err.message);
     // Let them ask again straight away
@@ -66,13 +84,24 @@ async function checkCode(userId, code) {
     return { status: 400, error: { code: 'WRONG_CODE', message: left > 0 ? `That code isn't right. ${left} tr${left === 1 ? 'y' : 'ies'} left.` : 'Too many wrong tries. Ask for a new code.' } };
   }
 
+  // A different university email: it becomes their login email now, if nobody took it meanwhile
+  const target = saved.email || user.email;
+  if (saved.email && (await User.exists({ email: target, _id: { $ne: user._id } }))) {
+    return { status: 409, error: { code: 'EMAIL_TAKEN', message: 'Another account already uses that email.' } };
+  }
+
   // The university comes from the email, not from what they typed on their profile
-  const uni = universityForEmail(user.email);
-  await User.updateOne(
-    { _id: user._id },
-    { verified: true, verifiedAt: new Date(), university: uni.name, universityDomain: uni.domain, $unset: { verifyCode: 1 } }
-  );
-  return { university: uni.name };
+  const uni = universityForEmail(target);
+  try {
+    await User.updateOne(
+      { _id: user._id },
+      { email: target, verified: true, verifiedAt: new Date(), university: uni.name, universityDomain: uni.domain, $unset: { verifyCode: 1 } }
+    );
+  } catch (err) {
+    if (err.code === 11000) return { status: 409, error: { code: 'EMAIL_TAKEN', message: 'Another account already uses that email.' } };
+    throw err;
+  }
+  return { university: uni.name, email: target };
 }
 
 // Route guard: only verified students get through (used for creating posts)
