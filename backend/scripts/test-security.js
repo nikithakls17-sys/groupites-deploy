@@ -55,7 +55,10 @@ const varsListed = (file) =>
 
   // .env.example lists every variable the code reads
   const backendMissing = [...varsUsed(path.join(ROOT, 'backend'), /process\.env\.([A-Z0-9_]+)/g)].filter(
-    (v) => !varsListed(path.join(ROOT, 'backend', '.env.example')).has(v) && v !== 'RENDER' // RENDER is set by Render itself
+    // RENDER and the CODESPACE ones are set by Render / GitHub Codespaces themselves
+    (v) =>
+      !varsListed(path.join(ROOT, 'backend', '.env.example')).has(v) &&
+      !['RENDER', 'CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN'].includes(v)
   );
   check(backendMissing.length === 0, `backend/.env.example lists every variable${backendMissing.length ? ` (missing: ${backendMissing.join(', ')})` : ''}`);
   const frontendMissing = [...varsUsed(path.join(ROOT, 'frontend', 'src'), /import\.meta\.env\.(VITE_[A-Z0-9_]+)/g)].filter(

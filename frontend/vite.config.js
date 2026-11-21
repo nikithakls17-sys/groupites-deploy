@@ -9,6 +9,8 @@ export default defineConfig({
   server: {
     // shared/categories.json lives next to frontend/, outside Vite's root
     fs: { allow: ['..'] },
+    // GitHub Codespaces opens the dev server at https://<codespace>-5173.app.github.dev
+    allowedHosts: ['.app.github.dev'],
     proxy: {
       '/api': 'http://localhost:5000',
       '/socket.io': { target: 'http://localhost:5000', ws: true },
