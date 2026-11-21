@@ -1,0 +1,59 @@
+# Render Blueprint: the backend (Express + Socket.io) as a free Web Service and the frontend as
+# a free Static Site, both deploying automatically from the main branch.
+# Render > New > Blueprint reads this file. Values marked "sync: false" are secrets: Render asks
+# for them when the Blueprint is created and keeps them in its environment settings, never here.
+services:
+  - type: web
+    name: groupites-api
+    runtime: node
+    plan: free
+    region: ohio
+    branch: main
+    autoDeployTrigger: commit
+    # Builds run from the repo root because backend and frontend both read shared/
+    buildCommand: cd backend && npm ci
+    startCommand: cd backend && node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGO_URI # Atlas address, ...mongodb.net/groupites?retryWrites=true&w=majority
+        sync: false
+      - key: JWT_SECRET # a new random secret made by Render (the old one leaked in git history)
+        generateValue: true
+      - key: CLIENT_ORIGINS # the frontend's Render address, e.g. https://groupites.onrender.com
+        sync: false
+      - key: DO_INFERENCE_BASE_URL
+        value: https://inference.do-ai.run/v1
+      - key: DO_MODEL
+        sync: false
+      - key: DO_MODEL_ACCESS_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: BREVO_API_KEY # verification emails (task 4)
+        sync: false
+      - key: EMAIL_FROM # the sender address you verified in Brevo
+        sync: false
+
+  - type: web
+    name: groupites
+    runtime: static
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    # React Router pages (/posts/123, /messages, ...) load index.html on refresh
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_URL # the backend's Render address, e.g. https://groupites-api.onrender.com
+        sync: false

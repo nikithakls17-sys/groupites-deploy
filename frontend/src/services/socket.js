@@ -1,7 +1,8 @@
 import { io } from 'socket.io-client';
+import { API_URL } from '../utils/api';
 
 // One shared Socket.io connection for the logged-in user.
-// Same origin in dev; vite.config.js proxies /socket.io to the backend.
+// Live site: the backend's URL (VITE_API_URL). Dev: same origin; vite.config.js proxies /socket.io.
 let socket = null;
 let socketToken = null;
 
@@ -17,7 +18,7 @@ export function getSocket() {
 
   disconnectSocket();
   socketToken = token;
-  socket = io({ auth: { token } });
+  socket = API_URL ? io(API_URL, { auth: { token } }) : io({ auth: { token } });
   return socket;
 }
 
