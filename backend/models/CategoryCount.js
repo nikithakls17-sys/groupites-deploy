@@ -23,7 +23,8 @@ CategoryCount.move = async (from, to) => {
 // even after posts were added or removed outside the API (seed script, database tools).
 CategoryCount.rebuild = async () => {
   const Post = mongoose.model('Post');
-  const rows = await Post.aggregate([{ $group: { _id: '$category', count: { $sum: 1 } } }]);
+  // Only posts everyone can see (not ones held back by moderation)
+  const rows = await Post.aggregate([{ $match: Post.VISIBLE }, { $group: { _id: '$category', count: { $sum: 1 } } }]);
   await CategoryCount.deleteMany({});
   if (rows.length) await CategoryCount.insertMany(rows.map((r) => ({ category: r._id, count: r.count })));
 };

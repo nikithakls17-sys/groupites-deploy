@@ -26,7 +26,7 @@ router.get('/', auth, async (req, res) => {
     const found = await Post.find(query)
       .sort({ createdAt: -1, _id: -1 })
       .limit(PAGE_SIZE + 1)
-      .select({ category: 1, text: 1, mode: 1, closed: 1, createdAt: 1, images: { $slice: 1 } })
+      .select({ category: 1, text: 1, mode: 1, closed: 1, createdAt: 1, status: 1, images: { $slice: 1 } })
       .lean();
     const page = found.slice(0, PAGE_SIZE);
 
@@ -39,6 +39,7 @@ router.get('/', auth, async (req, res) => {
           snippet: text.length > SNIPPET_CHARS ? `${text.slice(0, SNIPPET_CHARS)}…` : text,
           mode: p.mode || 'in-person', // older posts have no mode
           closed: Boolean(p.closed),
+          status: p.status || 'live', // pending = waiting for review, rejected = not approved
           createdAt: p.createdAt,
           picture: thumbnailOf(p.images),
         };

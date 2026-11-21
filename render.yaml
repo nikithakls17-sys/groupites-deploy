@@ -23,11 +23,17 @@ services:
         generateValue: true
       - key: CLIENT_ORIGINS # the frontend's Render address, e.g. https://groupites.onrender.com
         sync: false
-      - key: DO_INFERENCE_BASE_URL
-        value: https://inference.do-ai.run/v1
-      - key: DO_MODEL
+      - key: GEMINI_API_KEY # Gemma via Google's Gemini API (moderation, skill sorting)
         sync: false
-      - key: DO_MODEL_ACCESS_KEY
+      - key: GEMINI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta
+      - key: GEMINI_MODEL
+        value: gemma-4-26b-a4b-it
+      - key: GEMINI_BACKUP_MODEL
+        value: gemini-flash-lite-latest
+      - key: CLOUDINARY_MODERATION # aws_rek once the Cloudinary add-on is on; empty = admins review pictures
+        sync: false
+      - key: ADMIN_EMAILS # our three accounts, comma separated
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false

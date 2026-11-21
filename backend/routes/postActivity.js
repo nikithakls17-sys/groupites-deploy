@@ -26,7 +26,7 @@ const toComment = (c) => ({
 
 // Returns the post's id, or sends a 404 and returns null if there's no such post
 async function findPostId(req, res) {
-  const found = mongoose.isValidObjectId(req.params.id) && (await Post.exists({ _id: req.params.id }));
+  const found = mongoose.isValidObjectId(req.params.id) && (await Post.exists({ _id: req.params.id, ...Post.VISIBLE })); // not pending posts
   if (!found) {
     res.status(404).json({ message: 'Post not found' });
     return null;

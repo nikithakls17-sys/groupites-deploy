@@ -22,6 +22,9 @@ const userSchema = new mongoose.Schema({
   // comes from the email's domain (data/universities.json) and can't be edited. Only verified
   // students can create posts (utils/verification.js).
   verified: { type: Boolean, default: false },
+  // Admins review posts held as "pending" (utils/admin.js). Set with scripts/make-admin.js
+  // or list the emails in ADMIN_EMAILS.
+  role: { type: String, enum: ['member', 'admin'], default: 'member' },
   verifiedAt: { type: Date, default: null },
   universityDomain: { type: String, default: '' }, // e.g. "ucmo.edu"
   // The current code, as a keyed hash (never the code itself). Not loaded unless asked for.

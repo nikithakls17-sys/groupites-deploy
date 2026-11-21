@@ -9,6 +9,7 @@ const { CATEGORIES } = require('../models/Post');
 const THEMES = require('../../shared/themes.json').themes.map((t) => t.id);
 const { validate, rules } = require('../middleware/validate');
 const { universityForEmail } = require('../utils/universities');
+const { isAdmin } = require('../utils/admin');
 
 const router = express.Router();
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -56,7 +57,7 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme interests verified';
+const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme interests verified role';
 const PUBLIC_FIELDS = 'name bio city state country university avatar interests verified'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
@@ -72,6 +73,8 @@ const toMe = (user) => ({
   ...user,
   _id: undefined,
   verified: Boolean(user.verified),
+  isAdmin: isAdmin(user), // shows the Admin page link
+  role: undefined,
   verification: verificationOf(user),
   setup: setupStatus(user), // which onboarding steps are done (see utils/setup.js)
 });

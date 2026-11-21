@@ -5,6 +5,9 @@ const mongoose = require('mongoose');
 const { groups } = require('../../shared/categories.json');
 const CATEGORIES = groups.flatMap((g) => g.categories.map((c) => c.name));
 const MODES = ['in-person', 'online'];
+const STATUSES = ['live', 'pending', 'rejected'];
+// Add to any query for posts other people can see (older posts without a status are live)
+const VISIBLE = Object.freeze({ status: { $nin: ['pending', 'rejected'] } });
 
 const postSchema = new mongoose.Schema(
   {
@@ -21,13 +24,28 @@ const postSchema = new mongoose.Schema(
     peopleNeededMax: { type: Number, min: 1, max: 1000, default: null },
     // Optional "When": the event or meet-up time (utils/eventDate.js). null = no set time.
     eventDate: { type: Date, default: null },
+    // Content moderation (utils/moderation.js). live = everyone sees it; pending = only the author
+    // and admins see it until a retry passes or an admin approves; rejected = an admin said no.
+    // Older posts have no status and count as live.
+    status: { type: String, enum: STATUSES, default: 'live' },
+    moderation: {
+      by: { type: String, default: '' }, // which check decided: words, a model name, admin, check-failed
+      reason: { type: String, default: '' },
+      categories: { type: [String], default: undefined },
+      imagesPending: { type: Boolean, default: false }, // pictures still need a human look
+      attempts: { type: Number, default: 0 }, // automatic re-checks so far (utils/moderationRetry.js)
+      checkedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true }
 );
 
 postSchema.index({ category: 1, createdAt: -1 });
 postSchema.index({ eventDate: 1 });
+postSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Post', postSchema);
 module.exports.CATEGORIES = CATEGORIES;
 module.exports.MODES = MODES;
+module.exports.STATUSES = STATUSES;
+module.exports.VISIBLE = VISIBLE;

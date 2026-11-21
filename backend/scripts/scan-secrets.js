@@ -12,6 +12,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const PATTERNS = [
   ['MongoDB address with password', /mongodb(?:\+srv)?:\/\/[^\s:@/'"]+:[^\s@'"]+@[^\s'"]+/],
   ['JWT secret', /JWT_SECRET\s*=\s*['"]?[^\s'"#]{6,}/],
+  ['Google / Gemini API key', /\bAIza[0-9A-Za-z_-]{35}\b/],
   ['DigitalOcean / AI key', /(?:DO_MODEL_ACCESS_KEY|OPENAI_API_KEY|GEMINI_API_KEY)\s*=\s*['"]?[^\s'"#]{12,}/],
   ['Cloudinary secret', /(?:CLOUDINARY_API_SECRET\s*=\s*['"]?[^\s'"#]{10,}|cloudinary:\/\/\d+:[^@\s]+@)/],
   ['Brevo key', /xkeysib-[a-f0-9]{20,}/],

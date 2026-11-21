@@ -83,6 +83,39 @@ async function storeImages(dataUrls) {
   return uploaded;
 }
 
+// Uploads pictures AND checks them for nudity, violence and the like with Cloudinary's
+// "Amazon Rekognition AI Moderation" add-on (set CLOUDINARY_MODERATION=aws_rek after turning the
+// add-on on in the Cloudinary console). Added for content moderation; storeImages above is unchanged.
+// -> { urls, verdict: 'allowed' | 'rejected' | 'pending', reason }
+//   rejected: the pictures were removed again; the post must not be saved
+//   pending:  saved, but an admin has to look (no moderation set up, or Cloudinary said pending)
+async function storeImagesChecked(dataUrls) {
+  if (dataUrls.length === 0) return { urls: [], verdict: 'allowed', reason: '' };
+  const moderation = process.env.CLOUDINARY_MODERATION;
+  if (!isConfigured() || !moderation) {
+    return { urls: await storeImages(dataUrls), verdict: 'pending', reason: 'Pictures need a quick review' };
+  }
+
+  const results = await Promise.allSettled(
+    dataUrls.map((file) =>
+      callCloudinary('upload', { allowed_formats: 'jpg,png,webp', folder: FOLDER, moderation, timestamp: timestamp() }, { file })
+    )
+  );
+  const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  if (ok.length < dataUrls.length) {
+    await deleteImages(ok.map((u) => u.secure_url));
+    throw results.find((r) => r.status === 'rejected').reason;
+  }
+  const urls = ok.map((u) => u.secure_url);
+  const statuses = ok.map((u) => (Array.isArray(u.moderation) ? u.moderation[0]?.status : null) || 'pending');
+  if (statuses.includes('rejected')) {
+    await deleteImages(urls);
+    return { urls: [], verdict: 'rejected', reason: "One of your pictures isn't allowed on Groupites. Please choose a different one." };
+  }
+  if (statuses.every((s) => s === 'approved')) return { urls, verdict: 'allowed', reason: '' };
+  return { urls, verdict: 'pending', reason: 'Pictures need a quick review' };
+}
+
 // A small thumbnail of a post's first Cloudinary picture, for lists and pop-ups.
 // Pictures stored in MongoDB (older posts, no keys) are skipped: they're too big to send.
 function thumbnailOf(images = []) {
@@ -90,4 +123,4 @@ function thumbnailOf(images = []) {
   return first ? first.replace('/image/upload/', '/image/upload/c_fill,w_96,h_96,q_auto,f_auto/') : null;
 }
 
-module.exports = { storeImages, deleteImages, isConfigured, thumbnailOf };
+module.exports = { storeImages, storeImagesChecked, deleteImages, isConfigured, thumbnailOf };

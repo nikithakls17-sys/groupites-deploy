@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, Sparkles, User } from 'lucide-react';
+import { Bell, Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, ShieldCheck, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
 // locked: shown greyed out with a padlock until setup (profile, then skills) is done
@@ -45,7 +45,7 @@ function NavLink({ label, icon: Icon, active, onClick, locked = false, badge = 0
   );
 }
 
-export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, badges = {}, onLogout }) {
+export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, badges = {}, isAdmin = false, onLogout }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const go = (key) => {
@@ -100,6 +100,8 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
             />
             <NavLink label="Profile" icon={User} active={page === 'profile'} onClick={() => go('profile')} />
             <NavLink label="Settings" icon={Settings} active={page === 'settings'} onClick={() => go('settings')} />
+            {/* Only our team's admin accounts: review posts held back by moderation */}
+            {isAdmin && <NavLink label="Admin" icon={ShieldCheck} active={page === 'admin'} onClick={() => go('admin')} />}
             <NavLink
               label="Log out"
               icon={LogOut}

@@ -223,6 +223,13 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
                       {post.closed && (
                         <span className="whitespace-nowrap rounded-full bg-soft px-2 py-0.5 font-medium text-on-soft">Closed</span>
                       )}
+                      {/* Content moderation: only the author sees these */}
+                      {post.status === 'pending' && (
+                        <span className="whitespace-nowrap rounded-full bg-accent px-2 py-0.5 font-medium text-on-accent">Waiting for review</span>
+                      )}
+                      {post.status === 'rejected' && (
+                        <span className="whitespace-nowrap rounded-full bg-danger-soft px-2 py-0.5 font-medium text-danger">Not approved</span>
+                      )}
                     </span>
                     <span className="mt-1 line-clamp-2 break-words text-ink">{post.snippet || 'Shared a picture'}</span>
                     <span className="mt-1 block text-xs text-muted">

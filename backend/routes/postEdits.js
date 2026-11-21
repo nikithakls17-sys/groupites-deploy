@@ -9,7 +9,9 @@ const Interest = require('../models/Interest');
 const GroupMessage = require('../models/GroupMessage');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
-const { storeImages, deleteImages } = require('../utils/cloudinary');
+const { storeImagesChecked, deleteImages } = require('../utils/cloudinary');
+const { moderateText } = require('../utils/moderation');
+const { isAdmin } = require('../utils/admin');
 const { isBlockedBetween } = require('../utils/blocks');
 const { firstPictureProblem } = require('../utils/pictures');
   const { readPeopleRange } = require('../utils/peopleRange');
@@ -39,6 +41,7 @@ function toPost(post, viewer) {
     peopleNeededMin: post.peopleNeededMin ?? null,
     peopleNeededMax: post.peopleNeededMax ?? null,
     eventDate: post.eventDate ?? null,
+    status: post.status || 'live', // pending / rejected posts are only shown to their author and admins
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     author: a && {
@@ -87,7 +90,12 @@ router.get('/:id', auth, async (req, res) => {
       return res.status(404).json({ message: 'Post not found' });
     }
 
-    const viewer = await User.findById(req.user.id).select('lat lng').lean();
+    const viewer = await User.findById(req.user.id).select('lat lng email role').lean();
+    // Held back by moderation: only its author and admins can open it
+    const live = !post.status || post.status === 'live';
+    if (!live && String(post.author?._id) !== String(req.user.id) && !isAdmin(viewer)) {
+      return res.status(404).json({ message: 'Post not found' });
+    }
     // Where to pin it on the post page: the author's city centre, rounded like the nearby map
     // (only city centres are stored). Online posts have no place.
     const a = post.author;
@@ -110,6 +118,9 @@ router.put('/:id', auth, validate(rules.editPost), async (req, res) => {
 
     const { category, text, images, mode } = req.body;
     const oldCategory = post.category;
+    const wasLive = !post.status || post.status === 'live';
+    const oldText = post.text;
+    let imagesPending = Boolean(post.moderation?.imagesPending);
     let added = []; // new pictures uploaded by this edit
     let removed = []; // pictures this edit dropped
 
@@ -143,6 +154,14 @@ router.put('/:id', auth, validate(rules.editPost), async (req, res) => {
       }
       post.text = trimmed;
     }
+    // Changed text is checked again (and a post whose last check failed gets another try)
+    let textCheck = { verdict: 'allowed', by: post.moderation?.by || '' };
+    if (post.text !== oldText || (post.status === 'pending' && post.moderation?.by === 'check-failed')) {
+      textCheck = await moderateText(post.text);
+      if (textCheck.verdict === 'rejected') {
+        return res.status(400).json({ code: 'POST_REJECTED', categories: textCheck.categories, message: textCheck.reason });
+      }
+    }
     if (images !== undefined) {
       if (!Array.isArray(images)) {
         return res.status(400).json({ message: 'Images must be a list' });
@@ -160,7 +179,10 @@ router.put('/:id', auth, validate(rules.editPost), async (req, res) => {
       }
 
       try {
-        added = await storeImages(images.filter(isNewPicture));
+        const checked = await storeImagesChecked(images.filter(isNewPicture));
+        if (checked.verdict === 'rejected') return res.status(400).json({ code: 'POST_REJECTED', message: checked.reason });
+        added = checked.urls;
+        if (checked.verdict === 'pending') imagesPending = true;
       } catch (err) {
         console.error(err);
         return res.status(502).json({ message: 'Could not upload your pictures. Please try again.' });
@@ -174,13 +196,30 @@ router.put('/:id', auth, validate(rules.editPost), async (req, res) => {
       return res.status(400).json({ message: 'Write something or add a picture' });
     }
 
+    // New moderation state. A post an admin rejected goes back to them for another look.
+    if (post.images.length === 0) imagesPending = false;
+    const textPending = textCheck.verdict === 'pending';
+    const nowStatus = post.status === 'rejected' ? 'pending' : textPending || imagesPending ? 'pending' : 'live';
+    post.status = nowStatus;
+    post.moderation = {
+      ...(post.moderation?.toObject?.() || post.moderation || {}),
+      by: textPending ? 'check-failed' : textCheck.by || 'edited',
+      reason: [textPending ? 'The automatic check did not finish' : '', imagesPending ? 'Pictures need a quick review' : ''].filter(Boolean).join('. ') || (nowStatus === 'pending' ? 'Edited after an admin review' : ''),
+      imagesPending,
+      checkedAt: new Date(),
+    };
+
     try {
       await post.save();
     } catch (err) {
       await deleteImages(added);
       throw err;
     }
-    await CategoryCount.move(oldCategory, post.category);
+    // Card counts only include live posts
+    const nowLive = nowStatus === 'live';
+    if (wasLive && nowLive) await CategoryCount.move(oldCategory, post.category);
+    else if (wasLive) await CategoryCount.bump(oldCategory, -1);
+    else if (nowLive) await CategoryCount.bump(post.category, 1);
     await deleteImages(removed);
     const updated = await Post.findById(post._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
@@ -215,7 +254,7 @@ router.delete('/:id', auth, validate(rules.postId), async (req, res) => {
     if (!post) return;
 
     await post.deleteOne();
-    await CategoryCount.bump(post.category, -1);
+    if (!post.status || post.status === 'live') await CategoryCount.bump(post.category, -1);
     await Promise.all([
        Comment.deleteMany({ post: post._id }),
       Reaction.deleteMany({ post: post._id }),

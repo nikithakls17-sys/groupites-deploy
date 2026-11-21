@@ -17,6 +17,7 @@ import { Loading } from './components/PageStates';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import Verify from './pages/Verify';
+import Admin from './pages/Admin';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
@@ -29,7 +30,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
 const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
@@ -51,6 +52,7 @@ const PAGE_PATHS = {
   interests: '/interests',
   settings: '/settings',
   verify: '/verify',
+  admin: '/admin',
 };
 // A post's own page has its id in the address: /posts/:id
 const postIdFromPath = (path) => path.match(/^\/posts\/([0-9a-f]{24})\/?$/i)?.[1] || null;
@@ -78,6 +80,7 @@ function App() {
   const [theme, setTheme] = useState(getStoredTheme); // main.jsx already applied it
   // Onboarding progress from the server: { profile, interests, done, next }; null until known
   const [setup, setSetup] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false); // shows the Admin page (utils/admin.js on the server)
   const setupLocked = isLoggedIn && setup !== null && !setup.done;
 
   // Once logged in, use the theme saved on the profile so it follows the user between browsers,
@@ -91,6 +94,7 @@ function App() {
         if (cancelled) return;
         if (res.data.theme) setTheme(applyTheme(res.data.theme));
         setSetup(res.data.setup);
+        setIsAdmin(Boolean(res.data.isAdmin));
       })
       // Pages handle expired tokens themselves; the server still blocks posting until setup is done
       .catch(() => !cancelled && setSetup({ profile: true, interests: true, done: true, next: null }));
@@ -107,6 +111,7 @@ function App() {
         // Stay on Skills & Interests until they press Finish, even if a locked page was asked for
         setPage((p) => (SETUP_LOCKED_PAGES.includes(p) ? 'interests' : p));
         setSetup(res.data.setup);
+        setIsAdmin(Boolean(res.data.isAdmin));
       })
       .catch(() => {});
   }, []);
@@ -151,6 +156,7 @@ function App() {
     disconnectSocket();
     setIsLoggedIn(false);
     setSetup(null);
+    setIsAdmin(false);
   };
 
   // Token missing or expired: log out and send them to sign in again.
@@ -339,6 +345,8 @@ function App() {
             />
           </Suspense>
         );
+      case 'admin':
+        return <Admin onUnauthorized={handleUnauthorized} />;
       case 'verify':
         return <Verify onContinue={() => setPage('profile')} onUnauthorized={handleUnauthorized} />;
       case 'interests':
@@ -415,6 +423,7 @@ function App() {
         isLoggedIn={isLoggedIn}
         setupLocked={setupLocked}
         badges={badges}
+        isAdmin={isAdmin}
         onLogout={handleLogout}
       />
       <main className="min-w-0 flex-1">

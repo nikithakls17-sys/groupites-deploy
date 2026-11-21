@@ -37,6 +37,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   const [images, setImages] = useState(post?.images || []);
   const [mode, setMode] = useState(post?.mode || 'in-person');
   const [when, setWhen] = useState(toLocalInput(post?.eventDate)); // optional event time
+  const [notice, setNotice] = useState(''); // e.g. "waiting for a quick review"
   const [peopleMin, setPeopleMin] = useState(post?.peopleNeededMin ?? '');
   const [peopleMax, setPeopleMax] = useState(post?.peopleNeededMax ?? '');
   const [error, setError] = useState('');
@@ -80,6 +81,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
     }
     setPosting(true);
     setError('');
+    setNotice('');
     try {
       if (post) {
                   const people = { peopleNeededMin: peopleMin, peopleNeededMax: peopleMax };
@@ -91,7 +93,9 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
         return;
       }
             const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax, eventDate: fromLocalInput(when) || null }, { headers: authHeaders() });
-      onPosted(res.data);
+      // Held back by content moderation: say so instead of showing it in the feed yet
+      if (res.data.status === 'pending') setNotice(res.data.notice || 'Your post is waiting for a quick review.');
+      else onPosted(res.data);
       setText('');
       setImages([]);
       setWhen('');
@@ -214,6 +218,11 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
       </div>
 
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      {notice && (
+        <p role="status" className="mt-2 text-sm text-primary">
+          {notice}
+        </p>
+      )}
 
       <div className="mt-3 flex items-center justify-between">
         <input
@@ -421,6 +430,8 @@ export function PostCard({
           {author && <VerifiedBadge verified={author.verified} showUnverified className="ml-2 align-middle" />}
           <p className="text-xs text-muted">
             {details.join(' · ')}
+            {post.status === 'pending' && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 font-medium text-on-accent">Waiting for review</span>}
+            {post.status === 'rejected' && <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 font-medium text-danger">Not approved</span>}
             {onOpenPage && (
               <>
                 {' · '}

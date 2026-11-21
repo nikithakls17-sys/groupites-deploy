@@ -94,7 +94,7 @@ const check = (ok, label) => {
     // --- Posts can carry a "When" ---
     const past = await call('POST', '/api/posts', t13, { category: 'Outdoors', text: `${MARK} past`, eventDate: new Date(Date.now() - DAY).toISOString() });
     check(past.status === 400 && /past/.test(past.data.message), 'a post date in the past is refused');
-    const dated = await call('POST', '/api/posts', t13, { category: 'Outdoors', text: `${MARK} dated`, eventDate: new Date(Date.now() + 5 * DAY).toISOString() });
+    const dated = await call('POST', '/api/posts', t13, { category: 'Outdoors', text: `${MARK} Ultimate frisbee on the quad, all levels welcome`, eventDate: new Date(Date.now() + 5 * DAY).toISOString() });
     check(dated.status === 201 && dated.data.eventDate, 'a post can be created with a date');
     if (dated.data.id) {
       created.push(dated.data.id);

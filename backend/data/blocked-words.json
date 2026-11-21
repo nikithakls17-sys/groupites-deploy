@@ -1,0 +1,20 @@
+{
+  "_about": "Words and phrases that stop a post before the AI check (utils/moderation.js). Matched as whole words, ignoring case and common look-alike characters (0->o, 1->i, 3->e, 4->a, 5->s, @->a, $->s). Add to a list to block more.",
+  "hate": [
+    "nigger", "nigga", "faggot", "fag", "kike", "spic", "chink", "wetback", "tranny", "retard",
+    "white power", "heil hitler", "gas the jews"
+  ],
+  "harassment": [
+    "kill yourself", "kys", "go die", "i will kill you", "i'll kill you", "you should die",
+    "slut", "whore", "worthless piece of"
+  ],
+  "sexual": [
+    "porn", "porno", "nudes", "send nudes", "onlyfans", "blowjob", "handjob", "cumshot", "dick pic",
+    "sex chat", "hookup for cash", "escort service"
+  ],
+  "spam": [
+    "buy followers", "cheap followers", "free followers", "crypto giveaway", "double your money",
+    "guaranteed returns", "work from home and earn", "click this link", "dm me for deals",
+    "viagra", "casino bonus", "bitcoin doubler", "make $1000 a day"
+  ]
+}

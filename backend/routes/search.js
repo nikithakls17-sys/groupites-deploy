@@ -200,7 +200,7 @@ router.get('/', auth, async (req, res) => {
 
     const posts = [];
     if (type !== 'people') {
-      const and = [{ author: { $nin: hidden } }];
+      const and = [{ author: { $nin: hidden } }, Post.VISIBLE];
       // Each keyword can match the post's text, its card, or the author's name
       const authorsPerWord = await Promise.all(
         words.map((rx) => User.find({ name: rx }).select('_id').limit(200).lean())
@@ -264,6 +264,7 @@ router.get('/fun-now', auth, async (req, res) => {
 
     const hidden = await hiddenUserIds(req.user.id);
     const found = await Post.find({
+      ...Post.VISIBLE,
       author: { $nin: [req.user.id, ...hidden] },
       category: { $in: FUN_CARDS },
       mode: { $ne: 'online' },
@@ -316,7 +317,7 @@ router.get('/university', auth, async (req, res) => {
     })
       .select('_id')
       .lean();
-    const base = { author: { $in: classmates.map((u) => u._id) }, closed: { $ne: true } };
+    const base = { author: { $in: classmates.map((u) => u._id) }, closed: { $ne: true }, ...Post.VISIBLE };
 
     const [upcoming, undated] = await Promise.all([
       Post.find({ ...base, eventDate: { $gte: new Date() } }).sort({ eventDate: 1 }).limit(UNIVERSITY_FEED_SIZE).select(POST_FIELDS).populate('author', AUTHOR_FIELDS).lean(),
@@ -363,6 +364,7 @@ router.get('/surprise', auth, async (req, res) => {
 
     const hidden = await hiddenUserIds(req.user.id);
     const found = await Post.find({
+      ...Post.VISIBLE,
       author: { $nin: [req.user.id, ...hidden] },
       closed: { $ne: true },
       $and: [

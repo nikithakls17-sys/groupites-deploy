@@ -50,6 +50,7 @@ app.use('/api/tags', require('./routes/tags'));
 app.use('/api/certifications', require('./routes/certifications'));
 app.use('/api/places', require('./routes/places'));
 app.use('/api/nearby', require('./routes/nearby'));
+app.use('/api/admin', require('./routes/admin'));
 
 // A request bigger than express.json's limit (usually too many big pictures): answer in JSON like
 // every other error, instead of Express's HTML error page

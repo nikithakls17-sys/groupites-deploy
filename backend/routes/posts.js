@@ -6,7 +6,8 @@ const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
-const { storeImages, deleteImages } = require('../utils/cloudinary');
+const { storeImagesChecked, deleteImages } = require('../utils/cloudinary');
+const { moderateText } = require('../utils/moderation');
 const { firstPictureProblem } = require('../utils/pictures');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 const Interest = require('../models/Interest');
@@ -59,6 +60,7 @@ function toPost(post, viewer) {
        peopleNeededMin: post.peopleNeededMin ?? null,
        peopleNeededMax: post.peopleNeededMax ?? null,
     eventDate: post.eventDate ?? null,
+    status: post.status || 'live', // pending posts are only shown to their author
     createdAt: post.createdAt,
     author: a && {
       id: a._id,
@@ -84,7 +86,7 @@ router.get('/categories', auth, async (req, res) => {
     if (ctx.filter.kind === 'any') return res.json(await CategoryCount.asObject(CATEGORIES));
 
     // Distance filters depend on where the viewer lives, so those are counted per request
-    const posts = await Post.find().select('category author mode').populate('author', AUTHOR_FIELDS).lean();
+    const posts = await Post.find(Post.VISIBLE).select('category author mode').populate('author', AUTHOR_FIELDS).lean();
     const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
     posts.forEach((p) => {
       if (p.category in counts && inRange(ctx.viewer, p, ctx.filter)) counts[p.category] += 1;
@@ -171,7 +173,8 @@ router.get('/', auth, async (req, res) => {
         const sort = req.query.sort === undefined ? 'newest' : req.query.sort;
     if (!SORTS.includes(sort)) return res.status(400).json({ message: 'Unknown sort' });
     // Closed posts (members found or event over) aren't shown in the feed
-    const query = { category, closed: { $ne: true }, author: { $nin: await hiddenUserIds(req.user.id) } }; // not people I blocked or who blocked me
+    // Not people I blocked or who blocked me, and not posts held back by moderation
+    const query = { category, closed: { $ne: true }, author: { $nin: await hiddenUserIds(req.user.id) }, ...Post.VISIBLE };
         if (sort === 'newest' && req.query.cursor !== undefined) {
       const cursor = parseCursor(req.query.cursor);
       if (!cursor) return res.status(400).json({ message: 'Invalid cursor' });
@@ -248,28 +251,50 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
     const pictureError = firstPictureProblem(images);
     if (pictureError) return res.status(400).json({ message: pictureError });
 
-    let stored;
+    // Content moderation: words list + AI on the text (utils/moderation.js)
+    const textCheck = await moderateText(text);
+    if (textCheck.verdict === 'rejected') {
+      return res.status(400).json({ code: 'POST_REJECTED', categories: textCheck.categories, message: textCheck.reason });
+    }
+
+    // Pictures are uploaded and checked by Cloudinary's moderation together (utils/cloudinary.js)
+    let pictures;
     try {
-      stored = await storeImages(images);
+      pictures = await storeImagesChecked(images);
     } catch (err) {
       console.error(err);
       return res.status(502).json({ message: 'Could not upload your pictures. Please try again.' });
     }
+    if (pictures.verdict === 'rejected') return res.status(400).json({ code: 'POST_REJECTED', message: pictures.reason });
+    const stored = pictures.urls;
+
+    // Held back when the AI check failed / timed out or pictures still need a human look
+    const pending = textCheck.verdict === 'pending' || pictures.verdict === 'pending';
     let created;
     try {
             created = await Post.create({
         author: req.user.id, category, text, images: stored, mode,
         peopleNeededMin: people.min, peopleNeededMax: people.max,
         eventDate: when.value,
+        status: pending ? 'pending' : 'live',
+        moderation: {
+          by: textCheck.verdict === 'pending' ? 'check-failed' : textCheck.by,
+          reason: [textCheck.verdict === 'pending' ? textCheck.reason : '', pictures.verdict === 'pending' ? pictures.reason : ''].filter(Boolean).join('. '),
+          imagesPending: pictures.verdict === 'pending',
+          checkedAt: new Date(),
+        },
       });
     } catch (err) {
       await deleteImages(stored);
       throw err;
     }
-    await CategoryCount.bump(category, 1);
+    if (!pending) await CategoryCount.bump(category, 1); // card counts only include live posts
     const post = await Post.findById(created._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
-    res.status(201).json(toPost(post, viewer));
+    res.status(201).json({
+      ...toPost(post, viewer),
+      ...(pending && { notice: 'Thanks! Your post is waiting for a quick review and will show up once it’s approved.' }),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not create post' });

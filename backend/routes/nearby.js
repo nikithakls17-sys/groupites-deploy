@@ -58,6 +58,7 @@ router.get('/', auth, async (req, res) => {
       author: { $in: [...people.values()].map((u) => u._id) }, // ObjectIds: aggregate doesn't convert strings
       closed: { $ne: true },
       mode: { $ne: 'online' }, // online posts have no place on a map
+      ...Post.VISIBLE, // not posts held back by content moderation
     };
     const [counts, posts] = await Promise.all([
       Post.aggregate([{ $match: openNearby }, { $group: { _id: '$category', count: { $sum: 1 } } }]),

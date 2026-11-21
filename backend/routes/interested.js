@@ -17,7 +17,7 @@ const MAX_IDS = 200;
 // Loads the post, or sends a 404 and returns null
 async function findPost(req, res) {
   const post = mongoose.isValidObjectId(req.params.id)
-    ? await Post.findById(req.params.id).select('author closed').lean()
+    ? await Post.findOne({ _id: req.params.id, ...Post.VISIBLE }).select('author closed').lean() // pending posts can't be joined yet
     : null;
   if (!post) {
     res.status(404).json({ message: 'Post not found' });

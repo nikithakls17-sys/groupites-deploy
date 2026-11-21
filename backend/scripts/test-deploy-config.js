@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const ALLOWED = (process.env.CLIENT_ORIGINS || 'http://localhost:5173').split(',')[0].trim();
 const EVIL = 'https://not-groupites.example.com';
 const SECRETS = [
-  'MONGO_URI', 'JWT_SECRET', 'DO_MODEL_ACCESS_KEY', 'BREVO_API_KEY',
+  'MONGO_URI', 'JWT_SECRET', 'GEMINI_API_KEY', 'BREVO_API_KEY',
   'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET',
 ];
 

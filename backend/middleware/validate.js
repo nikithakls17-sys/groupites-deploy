@@ -158,6 +158,8 @@ const rules = {
     coordinate('lng', 180),
   ],
 
+  adminReject: [id('id', 'post id'), text('reason', 'Reason', 300)],
+
   verifyCode: [body('code').isString().withMessage('Enter the 6-digit code').bail().trim().matches(/^\d{6}$/).withMessage('Enter the 6-digit code')],
 
   addTag: [text('text', 'Skill or interest', 40, { required: true })],
