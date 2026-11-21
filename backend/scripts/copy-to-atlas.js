@@ -11,7 +11,7 @@ const mongoose = require('mongoose');
 const DEFAULT_SOURCE = 'mongodb://127.0.0.1:27017/groupites';
 const BATCH = 500;
 
-// "mongodb+srv://user:secret@host/db" -> "mongodb+srv://host/db", safe to print
+// "mongodb+srv://USER:PASS@host/db" -> "mongodb+srv://host/db", safe to print
 const hidePassword = (uri) => String(uri).replace(/\/\/[^@/]*@/, '//');
 
 async function open(uri) {

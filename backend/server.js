@@ -2,6 +2,7 @@ require('dotenv').config();
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const mongoose = require('mongoose');
 const auth = require('./middleware/auth');
 const { ALLOWED_ORIGINS, blockOtherOrigins } = require('./utils/allowedOrigins');
@@ -14,6 +15,9 @@ const app = express();
 // (utils/loginLimiter.js) would lock out all users after a few wrong passwords from anyone.
 // Render sets RENDER=true itself; locally nothing changes.
 if (process.env.RENDER) app.set('trust proxy', 1);
+// Security headers on every response (nosniff, HSTS, no framing, a strict CSP for anything the
+// API itself serves...) and no "X-Powered-By: Express"
+app.use(helmet());
 // Only the Groupites frontend may call the API (see utils/allowedOrigins.js)
 app.use(blockOtherOrigins);
 app.use(cors({ origin: ALLOWED_ORIGINS }));

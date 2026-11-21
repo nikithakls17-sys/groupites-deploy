@@ -68,7 +68,7 @@ async function countsOf(conn) {
     check(JSON.stringify(await countsOf(source)) === JSON.stringify(before), 'the source database was not changed');
 
     check(
-      hidePassword('mongodb+srv://bob:s3cret@cluster0.x.mongodb.net/groupites') === 'mongodb+srv://cluster0.x.mongodb.net/groupites',
+      hidePassword('mongodb+srv://USER:PASS@cluster0.abcde.mongodb.net/groupites') === 'mongodb+srv://cluster0.abcde.mongodb.net/groupites',
       'printed addresses hide the username and password'
     );
   } finally {

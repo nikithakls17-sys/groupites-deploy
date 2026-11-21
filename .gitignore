@@ -1,3 +1,8 @@
 node_modules/
 dist/
+# Secrets: never commit real env files (the .env.example templates are fine)
 .env
+.env.*
+!.env.example
+# Vite's cache
+.vite/
