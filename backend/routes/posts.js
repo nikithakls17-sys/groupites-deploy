@@ -11,6 +11,7 @@ const { firstPictureProblem } = require('../utils/pictures');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 const Interest = require('../models/Interest');
   const { readPeopleRange } = require('../utils/peopleRange');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -210,7 +211,7 @@ router.get('/', auth, async (req, res) => {
 
 // POST /api/posts  { category, text, images: [dataUrl, ...], mode? }
 // The pictures are uploaded to Cloudinary and the post keeps their addresses (utils/cloudinary.js)
-router.post('/', auth, requireSetup, async (req, res) => {
+router.post('/', auth, validate(rules.createPost), requireSetup, async (req, res) => {
   try {
     const { category } = req.body;
     const text = String(req.body.text || '').trim();

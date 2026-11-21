@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Report = require('../models/Report');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 const { REASONS } = Report;
@@ -10,7 +11,7 @@ const MAX_DETAILS = 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // POST /api/reports/:userId  { reason, details? }
-router.post('/:userId', auth, async (req, res) => {
+router.post('/:userId', auth, validate(rules.report), async (req, res) => {
   try {
     const { userId } = req.params;
     const reason = req.body.reason;

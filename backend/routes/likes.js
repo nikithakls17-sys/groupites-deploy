@@ -4,6 +4,7 @@ const Like = require('../models/Like');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { hiddenUserIds } = require('../utils/blocks');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 
@@ -97,7 +98,7 @@ router.get('/received', auth, async (req, res) => {
 
 // POST /api/likes/:userId -> like (safe to call twice, never creates a duplicate)
 // Answers { liked: true, matched } where matched means they had already liked me
-router.post('/:userId', auth, async (req, res) => {
+router.post('/:userId', auth, validate(rules.userId), async (req, res) => {
   try {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) {
@@ -129,7 +130,7 @@ router.post('/:userId', auth, async (req, res) => {
 
 // POST /api/likes/:userId/unmatch -> remove a match: both likes are deleted, so the person
 // leaves Matches for both of us. Only works on a current match.
-router.post('/:userId/unmatch', auth, async (req, res) => {
+router.post('/:userId/unmatch', auth, validate(rules.userId), async (req, res) => {
   try {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) {
@@ -159,7 +160,7 @@ router.post('/:userId/unmatch', auth, async (req, res) => {
 });
 
 // DELETE /api/likes/:userId -> unlike
-router.delete('/:userId', auth, async (req, res) => {
+router.delete('/:userId', auth, validate(rules.userId), async (req, res) => {
   try {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) {

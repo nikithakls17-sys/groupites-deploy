@@ -7,6 +7,7 @@ const Block = require('../models/Block');
 const { hiddenUserIds } = require('../utils/blocks');
 const { CATEGORIES } = require('../models/Post');
 const THEMES = require('../../shared/themes.json').themes.map((t) => t.id);
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -80,7 +81,7 @@ const toCoord = (value, max) => {
 
 // PUT /api/users/me  { name, bio, city, state, country, university, lat, lng, avatar }
 // Interests are saved separately with PUT /api/users/me/categories
-router.put('/me', auth, async (req, res) => {
+router.put('/me', auth, validate(rules.profile), async (req, res) => {
   try {
     const { name = '', bio = '', city = '', state = '', country = '', avatar = '' } = req.body;
     const university = String(req.body.university ?? '').trim().replace(/\s+/g, ' ');
@@ -127,7 +128,7 @@ router.put('/me', auth, async (req, res) => {
 });
 
 // PUT /api/users/me/categories  { categories: ["Tech", ...] } -> the saved list
-router.put('/me/categories', auth, async (req, res) => {
+router.put('/me/categories', auth, validate(rules.categories), async (req, res) => {
   try {
     const picked = Array.isArray(req.body.categories) ? req.body.categories : [];
     if (picked.some((c) => !CATEGORIES.includes(c))) {
@@ -147,7 +148,7 @@ router.put('/me/categories', auth, async (req, res) => {
 });
 
 // PUT /api/users/me/theme  { theme: "espresso" } -> the saved theme
-router.put('/me/theme', auth, async (req, res) => {
+router.put('/me/theme', auth, validate(rules.theme), async (req, res) => {
   try {
     const { theme } = req.body;
     if (!THEMES.includes(theme)) {

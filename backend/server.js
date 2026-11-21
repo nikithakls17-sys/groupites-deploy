@@ -5,6 +5,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const mongoose = require('mongoose');
 const auth = require('./middleware/auth');
+const { sanitizeInput } = require('./middleware/validate');
 const { ALLOWED_ORIGINS, blockOtherOrigins } = require('./utils/allowedOrigins');
 const initSocket = require('./socket');
 const CategoryCount = require('./models/CategoryCount');
@@ -22,6 +23,8 @@ app.use(helmet());
 app.use(blockOtherOrigins);
 app.use(cors({ origin: ALLOWED_ORIGINS }));
 app.use(express.json({ limit: '10mb' })); // posts can carry a few resized pictures
+// Remove MongoDB operators ({"$gt": ""}) from request bodies before any route sees them
+app.use(sanitizeInput);
 
 app.get('/', (req, res) => res.send('Groupites API is running'));
 
@@ -55,6 +58,10 @@ app.use((err, req, res, next) => {
     return res
       .status(413)
       .json({ message: "That's too much to send at once. Pictures must be JPG, PNG or WebP, up to 5 MB each." });
+  }
+  // Broken JSON in the request body
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'The request body is not valid JSON.' });
   }
   return next(err);
 });

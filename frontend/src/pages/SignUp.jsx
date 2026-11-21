@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
+import { PASSWORD_RULE, passwordRules } from '../utils/password';
 
 const inputClass =
   'mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
@@ -86,11 +87,9 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
               type="password"
               autoComplete="new-password"
               className={inputClass}
-              {...register('password', {
-                required: 'Password is required',
-                minLength: { value: 8, message: 'Password must be at least 8 characters' },
-              })}
+              {...register('password', passwordRules)}
             />
+            {!errors.password && <p className="mt-1 text-xs text-muted">{PASSWORD_RULE}.</p>}
             {errors.password && (
               <p className="mt-1 text-sm text-danger">{errors.password.message}</p>
             )}

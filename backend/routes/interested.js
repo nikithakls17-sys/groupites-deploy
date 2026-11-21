@@ -6,6 +6,7 @@ const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds } = require('../utils/blocks');
 const { roomOf } = require('../utils/groupChat');
+const { validate, rules } = require('../middleware/validate');
 
 // "Interested" on posts. Mounted on /api/posts BEFORE routes/postEdits.js,
 // so GET /interested here isn't read as GET /:id there.
@@ -65,7 +66,7 @@ router.get('/interested', auth, async (req, res) => {
 });
 
 // PUT /api/posts/:id/interested -> I'm interested (pressing it twice never makes a duplicate)
-router.put('/:id/interested', auth, requireSetup, async (req, res) => {
+router.put('/:id/interested', auth, validate(rules.postId), requireSetup, async (req, res) => {
   try {
     const post = await findPost(req, res);
     if (!post) return;
@@ -95,7 +96,7 @@ router.put('/:id/interested', auth, requireSetup, async (req, res) => {
 });
 
 // DELETE /api/posts/:id/interested -> I'm not interested any more
-router.delete('/:id/interested', auth, async (req, res) => {
+router.delete('/:id/interested', auth, validate(rules.postId), async (req, res) => {
   try {
     const post = await findPost(req, res);
     if (!post) return;

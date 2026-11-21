@@ -8,6 +8,7 @@ const Interest = require('../models/Interest');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { hiddenUserIds } = require('../utils/blocks');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 const LIMIT = 30; // items in the notifications panel
@@ -168,7 +169,7 @@ router.get('/recent', auth, async (req, res) => {
 const SEEN_FIELD = { matches: 'matchesSeenAt', interested: 'interestedSeenAt' };
 
 // POST /api/notifications/seen  { kind: 'matches' | 'interested' } -> I've looked at them, clear that badge
-router.post('/seen', auth, async (req, res) => {
+router.post('/seen', auth, validate(rules.seen), async (req, res) => {
   try {
     const kind = req.body?.kind;
     if (typeof kind !== 'string' || !Object.hasOwn(SEEN_FIELD, kind)) {

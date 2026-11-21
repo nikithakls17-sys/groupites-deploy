@@ -5,6 +5,7 @@ const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
+const { validate, rules } = require('../middleware/validate');
 
 // Reactions and comments on posts. Mounted on /api/posts BEFORE routes/postEdits.js,
 // so GET /activity here isn't read as GET /:id there.
@@ -79,7 +80,7 @@ router.get('/activity', auth, async (req, res) => {
 });
 
 // PUT /api/posts/:id/reaction  { kind } -> sets or switches my reaction (never a duplicate)
-router.put('/:id/reaction', auth, requireSetup, async (req, res) => {
+router.put('/:id/reaction', auth, validate(rules.reaction), requireSetup, async (req, res) => {
   try {
     const { kind } = req.body;
     if (!REACTIONS.includes(kind)) {
@@ -97,7 +98,7 @@ router.put('/:id/reaction', auth, requireSetup, async (req, res) => {
 });
 
 // DELETE /api/posts/:id/reaction -> removes my reaction
-router.delete('/:id/reaction', auth, async (req, res) => {
+router.delete('/:id/reaction', auth, validate(rules.postId), async (req, res) => {
   try {
     const postId = await findPostId(req, res);
     if (!postId) return;
@@ -132,7 +133,7 @@ router.get('/:id/comments', auth, async (req, res) => {
 });
 
 // POST /api/posts/:id/comments  { text }
-router.post('/:id/comments', auth, requireSetup, async (req, res) => {
+router.post('/:id/comments', auth, validate(rules.comment), requireSetup, async (req, res) => {
   try {
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
     if (!text) {
@@ -154,7 +155,7 @@ router.post('/:id/comments', auth, requireSetup, async (req, res) => {
 });
 
 // DELETE /api/posts/:id/comments/:commentId -> only whoever wrote the comment
-router.delete('/:id/comments/:commentId', auth, async (req, res) => {
+router.delete('/:id/comments/:commentId', auth, validate(rules.deleteComment), async (req, res) => {
   try {
     const { id, commentId } = req.params;
     if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(commentId)) {

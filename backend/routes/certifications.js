@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Certification = require('../models/Certification');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { validate, rules } = require('../middleware/validate');
 
 // Optional certifications on a profile. Any logged-in user can read them;
 // only the owner can add, edit or delete.
@@ -109,7 +110,7 @@ router.get('/user/:userId', auth, async (req, res) => {
 const mySkills = async (userId) => (await User.findById(userId).select('interests').lean())?.interests || [];
 
 // POST /api/certifications  { name, issuer, skill, date?, link? }
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, validate(rules.certification), async (req, res) => {
   try {
     const { fields, error } = readFields(req.body, await mySkills(req.user.id));
     if (error) return res.status(400).json({ message: error });
@@ -128,7 +129,7 @@ router.post('/', auth, async (req, res) => {
 });
 
 // PUT /api/certifications/:id  { name, issuer, skill, date?, link? } -> replaces all the fields
-router.put('/:id', auth, async (req, res) => {
+router.put('/:id', auth, validate(rules.editCertification), async (req, res) => {
   try {
     const certification = await loadOwnCertification(req, res);
     if (!certification) return;
@@ -146,7 +147,7 @@ router.put('/:id', auth, async (req, res) => {
 });
 
 // DELETE /api/certifications/:id
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', auth, validate(rules.certificationId), async (req, res) => {
   try {
     const certification = await loadOwnCertification(req, res);
     if (!certification) return;

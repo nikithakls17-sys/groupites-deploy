@@ -13,6 +13,7 @@ const { storeImages, deleteImages } = require('../utils/cloudinary');
 const { isBlockedBetween } = require('../utils/blocks');
 const { firstPictureProblem } = require('../utils/pictures');
   const { readPeopleRange } = require('../utils/peopleRange');
+const { validate, rules } = require('../middleware/validate');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
@@ -99,7 +100,7 @@ router.get('/:id', auth, async (req, res) => {
 // PUT /api/posts/:id  { category?, text?, images?, mode? } -> only the fields sent change
 // images: the post's current picture addresses to keep, plus data URLs for new ones (uploaded
 // to Cloudinary). Pictures left out are removed from Cloudinary.
-router.put('/:id', auth, async (req, res) => {
+router.put('/:id', auth, validate(rules.editPost), async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;
@@ -183,7 +184,7 @@ router.put('/:id', auth, async (req, res) => {
 });
 
 // POST /api/posts/:id/close -> marks the post done (members found or event over)
-router.post('/:id/close', auth, async (req, res) => {
+router.post('/:id/close', auth, validate(rules.postId), async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;
@@ -200,7 +201,7 @@ router.post('/:id/close', auth, async (req, res) => {
 });
 
 // DELETE /api/posts/:id -> its comments, reactions and Cloudinary pictures go with it
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', auth, validate(rules.postId), async (req, res) => {
   try {
     const post = await loadOwnPost(req, res);
     if (!post) return;

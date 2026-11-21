@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Block = require('../models/Block');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 
@@ -25,7 +26,7 @@ router.get('/', auth, async (req, res) => {
 });
 
 // POST /api/blocks/:userId -> block (safe to call twice)
-router.post('/:userId', auth, async (req, res) => {
+router.post('/:userId', auth, validate(rules.userId), async (req, res) => {
   try {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) {
@@ -50,7 +51,7 @@ router.post('/:userId', auth, async (req, res) => {
 });
 
 // DELETE /api/blocks/:userId -> unblock
-router.delete('/:userId', auth, async (req, res) => {
+router.delete('/:userId', auth, validate(rules.userId), async (req, res) => {
   try {
     const { userId } = req.params;
     if (!mongoose.isValidObjectId(userId)) {

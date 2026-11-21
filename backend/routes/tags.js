@@ -4,6 +4,7 @@ const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { checkTag } = require('../utils/sortInterests');
 const { groups } = require('../../shared/categories.json');
+const { validate, rules } = require('../middleware/validate');
 
 // Skills & interests. The Tag collection is the shared list everyone picks from;
 // a user's own picks are stored as labels in User.interests.
@@ -115,7 +116,7 @@ router.get('/my-cards', auth, async (req, res) => {
 // know is checked by the AI: rejected if it isn't real, merged into an existing tag if it's
 // another spelling, otherwise added to the shared list for everyone.
 // merged: true when the saved name differs from what was typed ("Added as React").
-router.post('/mine', auth, async (req, res) => {
+router.post('/mine', auth, validate(rules.addTag), async (req, res) => {
   try {
     const text = String(req.body.text || '').trim();
     if (!text) {
@@ -150,7 +151,7 @@ router.post('/mine', auth, async (req, res) => {
 });
 
 // DELETE /api/tags/mine/:label -> removes it from the user (it stays on the shared list)
-router.delete('/mine/:label', auth, async (req, res) => {
+router.delete('/mine/:label', auth, validate(rules.removeTag), async (req, res) => {
   try {
     const name = Tag.normalise(req.params.label);
     const user = await User.findById(req.user.id).select('interests');

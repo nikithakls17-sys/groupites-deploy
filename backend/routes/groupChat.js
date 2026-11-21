@@ -4,6 +4,7 @@ const GroupMessage = require('../models/GroupMessage');
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { roomOf, findChatPost } = require('../utils/groupChat');
+const { validate, rules } = require('../middleware/validate');
 
 // Group chat on a post. Mounted on /api/posts BEFORE routes/postEdits.js.
 const router = express.Router();
@@ -58,7 +59,7 @@ router.get('/:id/chat', auth, async (req, res) => {
 });
 
 // POST /api/posts/:id/chat  { text } -> saves the message and sends it live to everyone in the room
-router.post('/:id/chat', auth, requireSetup, async (req, res) => {
+router.post('/:id/chat', auth, validate(rules.groupMessage), requireSetup, async (req, res) => {
   try {
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
     if (!text) return res.status(400).json({ message: 'Write a message first' });

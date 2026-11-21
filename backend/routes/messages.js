@@ -5,6 +5,7 @@ const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds, isBlockedBetween } = require('../utils/blocks');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 const PAGE_SIZE = 50; // default page when ?limit is used
@@ -12,7 +13,7 @@ const MAX_PAGE = 100;
 
 // POST /api/messages  { recipientId, text }  -> saved message
 // (Nikitha's frontend sends recipientId; plain "recipient" is accepted too)
-router.post('/', auth, requireSetup, async (req, res) => {
+router.post('/', auth, validate(rules.directMessage), requireSetup, async (req, res) => {
   try {
     const recipientId = req.body.recipientId || req.body.recipient;
     const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
@@ -151,7 +152,7 @@ router.get('/:otherUserId', auth, async (req, res) => {
 });
 
 // POST /api/messages/:otherUserId/read -> mark everything they sent me as read
-router.post('/:otherUserId/read', auth, async (req, res) => {
+router.post('/:otherUserId/read', auth, validate(rules.otherUser), async (req, res) => {
   try {
     const { otherUserId } = req.params;
     if (!mongoose.isValidObjectId(otherUserId)) {

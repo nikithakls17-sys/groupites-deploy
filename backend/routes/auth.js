@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const loginLimiter = require('../utils/loginLimiter');
+const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
 const SALT_ROUNDS = 10; // matches scripts/seed.js
@@ -14,7 +15,7 @@ const signToken = (user) =>
 const publicUser = (user) => ({ id: user._id, name: user.name, email: user.email });
 
 // POST /api/auth/signup  { email, password, name? }
-router.post('/signup', async (req, res) => {
+router.post('/signup', validate(rules.signup), async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
     const { password, name = '' } = req.body;
@@ -46,7 +47,7 @@ router.post('/signup', async (req, res) => {
 });
 
 // POST /api/auth/login  { email, password }
-router.post('/login', async (req, res) => {
+router.post('/login', validate(rules.login), async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
     const { password } = req.body;
