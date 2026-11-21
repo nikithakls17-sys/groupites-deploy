@@ -16,7 +16,7 @@ function CardHeading({ card }) {
   return (
     <h3 className="flex items-center gap-2 text-sm font-medium text-ink">
       <Icon {...ICON} size={18} />
-      {card || 'Other'}
+      {card || 'Uncategorized'}
     </h3>
   );
 }
@@ -138,7 +138,7 @@ export default function Interests({ setupMode = false, onTagsChange, onDone, onU
         state: 'added',
         message: tag.categories.length
           ? `Added${merged ? ' as' : ''} ${tag.label}${where}.`
-          : `Added ${tag.label}. It doesn't fit a card yet, so it's under Other.`,
+          : `Added ${tag.label}. It doesn't fit a card yet, so it's under Uncategorized.`,
       });
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();
@@ -165,7 +165,7 @@ export default function Interests({ setupMode = false, onTagsChange, onDone, onU
   const shownGroups =
     groups && words.length
       ? groups
-          .map((g) => ({ ...g, tags: g.tags.filter((t) => matchesAll(words, `${t.label} ${g.card || 'Other'}`)) }))
+          .map((g) => ({ ...g, tags: g.tags.filter((t) => matchesAll(words, `${t.label} ${g.card || 'Uncategorized'}`)) }))
           .filter((g) => g.tags.length > 0)
       : groups;
 

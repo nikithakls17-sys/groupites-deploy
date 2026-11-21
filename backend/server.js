@@ -9,6 +9,7 @@ const { sanitizeInput } = require('./middleware/validate');
 const { ALLOWED_ORIGINS, blockOtherOrigins } = require('./utils/allowedOrigins');
 const initSocket = require('./socket');
 const CategoryCount = require('./models/CategoryCount');
+const aiRetry = require('./utils/aiRetry');
 
 const app = express();
 // On Render every request comes through Render's proxy. Trust that one hop so req.ip is the
@@ -78,6 +79,7 @@ mongoose
     // Host and database name only (never the password), so you can see local vs Atlas
     console.log(`MongoDB connected: ${m.connection.host}/${m.connection.name}`);
     await CategoryCount.rebuild(); // start from the real numbers
+    aiRetry.start(); // every 10 minutes: re-check tags and posts whose AI check failed
     const server = http.createServer(app);
     app.set('io', initSocket(server));
     server.listen(process.env.PORT, () =>

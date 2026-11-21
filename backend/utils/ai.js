@@ -74,7 +74,10 @@ async function askJSON(prompt, { expectKey, timeoutMs = DEFAULT_TIMEOUT_MS } = {
     }
     const gemma = askGemini(GEMMA_MODEL(), prompt, controller.signal, expectKey).then((data) => ({ data, model: GEMMA_MODEL() }));
     const backup = askGemini(BACKUP_MODEL(), prompt, controller.signal, expectKey).then((data) => ({ data, model: BACKUP_MODEL() }));
-    backup.catch(() => {}); // only looked at if Gemma fails
+    let backupError = null;
+    backup.catch((e) => {
+      backupError = e; // only looked at if Gemma fails
+    });
     try {
       return await gemma; // Gemma's answer when it comes in time
     } catch (err) {
@@ -82,7 +85,8 @@ async function askJSON(prompt, { expectKey, timeoutMs = DEFAULT_TIMEOUT_MS } = {
         // Out of time: the backup may already have answered
         const early = await Promise.race([backup, Promise.resolve(null)]).catch(() => null);
         if (early) return early;
-        throw controller.signal.reason || err;
+        const reason = controller.signal.reason?.message || err.message;
+        throw new Error(`${reason} (backup: ${backupError?.message || 'no answer yet'})`);
       }
       return await backup; // Gemma failed or was busy: use the backup's answer
     }

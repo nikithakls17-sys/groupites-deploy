@@ -52,7 +52,7 @@ async function resolveTag(text, { validate = true } = {}) {
   const tag = await Tag.findOneAndUpdate(
     { name },
     {
-      $setOnInsert: { name, label: check.canonical, categories: check.cards, source: check.source },
+      $setOnInsert: { name, label: check.canonical, categories: check.cards, source: check.source, aiPending: Boolean(check.aiPending) },
       ...(name === typed ? {} : { $addToSet: { aliases: typed } }),
     },
     { upsert: true, returnDocument: 'after' }

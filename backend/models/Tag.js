@@ -12,6 +12,10 @@ const tagSchema = new mongoose.Schema(
     // Other spellings people typed that were merged into this tag ("reactjs" -> React), normalised
     aliases: { type: [String], default: [] },
     source: { type: String, enum: ['seed', 'ai', 'keywords'], required: true },
+    // The AI check failed or took over 8 s when this was added: it was sorted by keywords (or left
+    // Uncategorized) and utils/aiRetry.js asks the AI again later
+    aiPending: { type: Boolean, default: false },
+    aiAttempts: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
