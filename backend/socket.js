@@ -2,6 +2,8 @@ const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const { ALLOWED_ORIGINS, isAllowedOrigin } = require('./utils/allowedOrigins');
 const { roomOf, findChatPost, chatPostIdsOf } = require('./utils/groupChat');
+const { markRead } = require('./utils/chatReads');
+const User = require('./models/User');
 
 // Real-time server. Clients connect with: io(URL, { auth: { token } })
 module.exports = function initSocket(httpServer) {
@@ -47,6 +49,57 @@ module.exports = function initSocket(httpServer) {
       } catch (err) {
         console.error(err);
         reply({ ok: false, message: 'Could not join the chat' });
+      }
+    });
+
+    // My name, for "… is typing" and "Seen by …"
+    User.findById(socket.user.id)
+      .select('name')
+      .lean()
+      .then((u) => {
+        socket.user.name = u?.name || 'Someone';
+      })
+      .catch((err) => console.error(err));
+    const who = () => ({ id: socket.user.id, name: socket.user.name || 'Someone' });
+
+    // Only people in a post's chat may send typing or read news to it. Being in the room is the quick
+    // check (joined on connect, on Interested and on group:join; Leave takes it away); right after
+    // pressing Interested the room may lag, so fall back to the same check as group:join.
+    const inChat = async (postId) => {
+      if (socket.rooms.has(roomOf(postId))) return true;
+      if (!(await findChatPost(postId, socket.user.id))) return false;
+      socket.join(roomOf(postId));
+      return true;
+    };
+
+    // Typing in a post's chat: typing = true while typing (sent every couple of seconds),
+    // false when they stop or send. Everyone else in the room sees "… is typing".
+    socket.on('group:typing', async (postId, typing) => {
+      try {
+        if (!(await inChat(postId))) return;
+        socket.to(roomOf(postId)).emit('group:typing', { post: String(postId), user: who(), typing: Boolean(typing) });
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    // I've read a post's chat up to this message: save it, and tell the room for "Seen by"
+    socket.on('group:read', async (postId, messageId) => {
+      try {
+        if (!(await inChat(postId))) return;
+        const lastRead = await markRead(postId, socket.user.id, messageId);
+        if (lastRead) io.to(roomOf(postId)).emit('group:seen', { post: String(postId), user: who(), lastRead });
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    // Closing the tab mid-sentence: stop showing me as typing in my chats
+    socket.on('disconnecting', () => {
+      for (const room of socket.rooms) {
+        if (room.startsWith(roomOf(''))) {
+          socket.to(room).emit('group:typing', { post: room.slice(roomOf('').length), user: who(), typing: false });
+        }
       }
     });
 

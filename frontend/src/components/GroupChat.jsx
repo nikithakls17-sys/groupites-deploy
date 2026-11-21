@@ -6,9 +6,34 @@ import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { ICON } from './icons';
 
 const MAX_TEXT = 2000; // matches backend/routes/groupChat.js
+const TYPING_EVERY_MS = 2000; // while I type, tell the others at most this often
+const TYPING_STOP_MS = 3000; // no key pressed for this long = I stopped typing
+const TYPING_SHOWN_MS = 5000; // someone's "typing" goes away if no news comes for this long (e.g. lost signal)
 
 const formatTime = (iso) =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+// "Jordan", "Jordan and Priya", "Jordan, Priya and Sam", "Jordan, Priya and 2 others"
+function nameList(names) {
+  if (names.length <= 2) return names.join(' and ');
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} others`;
+}
+
+// Read marks by user id: { name, lastRead }. Keeps the further one (message ids grow over time).
+function withRead(reads, user, lastRead) {
+  const id = String(user.id);
+  const mark = String(lastRead);
+  const had = reads[id];
+  if (had && had.lastRead >= mark) return reads;
+  return { ...reads, [id]: { name: user.name || had?.name || 'Someone', lastRead: mark } };
+}
+
+function without(obj, key) {
+  const next = { ...obj };
+  delete next[key];
+  return next;
+}
 
 // The group chat of one post: whoever wrote it and everyone who pressed Interested.
 // Render with key={postId} so state starts fresh per post.
@@ -28,8 +53,14 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState('');
+  const [reads, setReads] = useState({}); // how far each member has read, for "Seen by"
+  const [typers, setTypers] = useState({}); // user id -> name: who else is typing right now
   const listRef = useRef(null);
   const keepScroll = useRef(null); // the box height before older messages were added
+  const typerTimers = useRef({}); // user id -> timer that hides their "typing"
+  const typingSentAt = useRef(0); // when I last said I'm typing; 0 = not typing
+  const stopTimer = useRef(null);
+  const lastReported = useRef(null); // the newest message I've told the server I read
   const me = getCurrentUserId();
 
   // The latest messages
@@ -42,6 +73,7 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
         setClosed(Boolean(res.data.closed));
         setIsAuthor(Boolean(res.data.isAuthor));
         setHasMore(Boolean(res.data.hasMore));
+        setReads((prev) => (res.data.reads || []).reduce((all, r) => withRead(all, r.user, r.lastRead), prev));
         // Keep anything that arrived live while this was loading
         setMessages((prev) => {
           const saved = new Set(res.data.messages.map((m) => m.id));
@@ -72,20 +104,71 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
     if (!socket) return undefined;
 
     const join = () => socket.emit('group:join', postId, () => {});
+    const stopShowingTyping = (id) => {
+      clearTimeout(typerTimers.current[id]);
+      setTypers((prev) => (id in prev ? without(prev, id) : prev));
+    };
     const handleNew = (msg) => {
       if (String(msg.post) !== String(postId)) return;
       // My own sends arrive twice (the reply and the room), so skip ids we already have
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+      if (msg.sender) stopShowingTyping(String(msg.sender.id)); // they've sent it
+    };
+    // "Seen by": someone in the chat read up to a message
+    const handleSeen = (e) => {
+      if (String(e.post) !== String(postId)) return;
+      setReads((prev) => withRead(prev, e.user, e.lastRead));
+    };
+    // "… is typing": shown until they stop, send, or go quiet for TYPING_SHOWN_MS
+    const handleTyping = (e) => {
+      const id = String(e.user.id);
+      if (String(e.post) !== String(postId) || id === String(me)) return;
+      if (!e.typing) return stopShowingTyping(id);
+      clearTimeout(typerTimers.current[id]);
+      setTypers((prev) => (prev[id] ? prev : { ...prev, [id]: e.user.name || 'Someone' }));
+      typerTimers.current[id] = setTimeout(() => stopShowingTyping(id), TYPING_SHOWN_MS);
     };
 
+    const timers = typerTimers.current;
     join();
     socket.on('connect', join);
     socket.on('group:message', handleNew);
+    socket.on('group:seen', handleSeen);
+    socket.on('group:typing', handleTyping);
     return () => {
       socket.off('connect', join);
       socket.off('group:message', handleNew);
+      socket.off('group:seen', handleSeen);
+      socket.off('group:typing', handleTyping);
+      Object.values(timers).forEach(clearTimeout);
     };
-  }, [postId]);
+  }, [postId, me]);
+
+  // Tell the server how far I've read: the newest message showing, when it changes and when I come
+  // back to this tab (nothing is "seen" while the tab is in the background)
+  useEffect(() => {
+    const report = () => {
+      const last = messages[messages.length - 1];
+      if (!last || loading || error || document.visibilityState !== 'visible') return;
+      if (lastReported.current === last.id) return;
+      const socket = getSocket();
+      if (!socket) return;
+      lastReported.current = last.id;
+      socket.emit('group:read', postId, last.id);
+    };
+    report();
+    document.addEventListener('visibilitychange', report);
+    return () => document.removeEventListener('visibilitychange', report);
+  }, [messages, loading, error, postId]);
+
+  // Closing the chat mid-sentence: stop showing me as typing
+  useEffect(
+    () => () => {
+      clearTimeout(stopTimer.current);
+      if (typingSentAt.current) getSocket()?.emit('group:typing', postId, false);
+    },
+    [postId]
+  );
 
   // New message: scroll to the bottom. Older messages added above: stay where you were reading.
   useEffect(() => {
@@ -123,11 +206,34 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
     }
   };
 
+  // Tell the others I stopped typing (if I'd said I was)
+  const stopTyping = () => {
+    clearTimeout(stopTimer.current);
+    if (!typingSentAt.current) return;
+    typingSentAt.current = 0;
+    getSocket()?.emit('group:typing', postId, false);
+  };
+
+  // Typing: "I'm typing" at most every TYPING_EVERY_MS, and "stopped" after TYPING_STOP_MS without a key
+  const handleTextChange = (value) => {
+    setText(value);
+    if (!value.trim()) return stopTyping();
+    const socket = getSocket();
+    if (!socket) return;
+    clearTimeout(stopTimer.current);
+    stopTimer.current = setTimeout(stopTyping, TYPING_STOP_MS);
+    if (Date.now() - typingSentAt.current > TYPING_EVERY_MS) {
+      typingSentAt.current = Date.now();
+      socket.emit('group:typing', postId, true);
+    }
+  };
+
   const handleSend = async (e) => {
     e.preventDefault();
     const trimmed = text.trim();
     if (!trimmed || sending || closed) return;
 
+    stopTyping();
     setSending(true);
     setSendError('');
     try {
@@ -164,6 +270,15 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
   };
 
   const inputOff = loading || Boolean(error) || closed;
+
+  // "Seen by": everyone else who has read up to the newest message (not me, not whoever sent it)
+  const newest = messages[messages.length - 1];
+  const seenBy = newest
+    ? Object.entries(reads)
+        .filter(([id, r]) => id !== String(me) && id !== String(newest.sender?.id) && r.lastRead >= String(newest.id))
+        .map(([, r]) => r.name)
+    : [];
+  const typingNames = Object.values(typers);
 
   return (
     <div className="mt-3 flex h-80 flex-col overflow-hidden rounded-2xl bg-surface ring-1 ring-line">
@@ -262,6 +377,7 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
                   </div>
                   <p className={`mt-0.5 text-xs text-muted ${mine ? 'text-right' : 'text-left'}`}>
                     {formatTime(m.createdAt)}
+                    {m === newest && seenBy.length > 0 && ` · Seen by ${nameList(seenBy)}`}
                   </p>
                 </div>
               </div>
@@ -269,13 +385,20 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
           })}
       </div>
 
+      {/* Who else is typing. Always there (empty when nobody is) so screen readers announce changes. */}
+      <p aria-live="polite" className="h-5 truncate px-4 pt-1 text-xs italic text-muted">
+        {typingNames.length > 0 &&
+          `${nameList(typingNames)} ${typingNames.length === 1 ? 'is' : 'are'} typing…`}
+      </p>
+
       {sendError && <p className="px-4 pt-2 text-sm text-danger">{sendError}</p>}
       <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-line p-3">
         <input
           type="text"
           value={text}
           maxLength={MAX_TEXT}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => handleTextChange(e.target.value)}
+          onBlur={stopTyping}
           placeholder={closed ? 'This post is closed' : 'Message the group'}
           disabled={inputOff}
           className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"

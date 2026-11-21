@@ -4,6 +4,7 @@ const GroupMessage = require('../models/GroupMessage');
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { roomOf, findChatPost } = require('../utils/groupChat');
+const { readsFor } = require('../utils/chatReads');
 
 // Group chat on a post. Mounted on /api/posts BEFORE routes/postEdits.js.
 const router = express.Router();
@@ -22,7 +23,8 @@ const NOT_A_MEMBER = { message: 'Only the poster and the people who are interest
 const POST_CLOSED = { message: 'This post is closed, so no new messages can be sent' };
 
 // GET /api/posts/:id/chat?before=<message id>
-//   -> { messages: [oldest first], hasMore, closed, isAuthor }
+//   -> { messages: [oldest first], hasMore, closed, isAuthor, reads: [{ user: { id, name }, lastRead }] }
+// reads = how far each member has read, for "Seen by" (utils/chatReads.js)
 // Without "before" it returns the newest PAGE_SIZE messages; with it, the PAGE_SIZE just older than that message.
 router.get('/:id/chat', auth, async (req, res) => {
   try {
@@ -50,6 +52,7 @@ router.get('/:id/chat', auth, async (req, res) => {
       hasMore,
       closed: Boolean(post.closed),
       isAuthor: String(post.author) === String(req.user.id),
+      reads: await readsFor(post),
     });
   } catch (err) {
     console.error(err);
