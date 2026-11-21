@@ -62,7 +62,7 @@ const hasCriteria = (s) =>
 
 // "People needed: 3-5", "People needed: 4+" ...
 function peopleText(min, max) {
-  if (min && max) return min === max ? `${min} people needed` : `${min}-${max} people needed`;
+  if (min && max) return min === max ? `${min} ${min === 1 ? 'person' : 'people'} needed` : `${min}-${max} people needed`;
   if (min) return `${min}+ people needed`;
   if (max) return `Up to ${max} people`;
   return '';

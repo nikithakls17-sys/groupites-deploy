@@ -28,7 +28,7 @@ const POST_MODES = [
 // "10–15 people needed", "5+ people needed" or "Up to 8 people needed"; '' when not set
 function peopleLabel({ peopleNeededMin: lo, peopleNeededMax: hi }) {
   if (lo == null && hi == null) return '';
-  if (lo != null && hi != null) return `${lo === hi ? lo : `${lo}–${hi}`} people needed`;
+  if (lo != null && hi != null) return lo === hi ? `${lo} ${lo === 1 ? 'person' : 'people'} needed` : `${lo}–${hi} people needed`;
   return lo != null ? `${lo}+ people needed` : `Up to ${hi} people needed`;
 }
 // Writes a new post, or edits one when `post` is passed
