@@ -3,7 +3,9 @@
 // @seed.test accounts together with everything that belonged to them. Real accounts are never touched.
 //   npm run seed
 // Demo login: user13@seed.test / Password123 (Taylor Nguyen). The test scripts use user1..user11.
+// Taylor is the only verified student (the only seeded account that can create posts).
 require('dotenv').config();
+const VERIFIED_SEED_USER = 13;
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
@@ -179,7 +181,12 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
     const users = await User.insertMany(
       people.map((p, i) => {
         const { at, ...fields } = p;
-        return { ...fields, ...COORDS[p.city], ...at, email: `user${i + 1}@seed.test`, password };
+        // Only the demo login (user13, Taylor) is a verified student, so the demo can show posting.
+        // Everyone else is not verified: they can browse but not create posts.
+        const verified = i === VERIFIED_SEED_USER - 1
+          ? { verified: true, verifiedAt: new Date(), university: UCM, universityDomain: 'ucmo.edu' }
+          : { verified: false };
+        return { ...fields, ...COORDS[p.city], ...at, email: `user${i + 1}@seed.test`, password, ...verified };
       })
     );
     const id = (i) => users[i]._id;
@@ -240,7 +247,7 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
       `Seeded ${users.length} users, ${created.length} posts, ${interests.length} interested, ` +
         `${likes.length} likes, ${dms.length} messages and ${groupChats.length} group messages in ${seconds}s`
     );
-    console.log('Demo login: user13@seed.test / Password123 (Taylor Nguyen)');
+    console.log('Demo login: user13@seed.test / Password123 (Taylor Nguyen, verified student - can post)');
   } catch (err) {
     console.error(err);
     process.exitCode = 1;

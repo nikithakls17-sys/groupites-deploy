@@ -4,6 +4,9 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const loginLimiter = require('../utils/loginLimiter');
 const { validate, rules } = require('../middleware/validate');
+const auth = require('../middleware/auth');
+const { universityForEmail } = require('../utils/universities');
+const { sendCode, checkCode } = require('../utils/verification');
 
 const router = express.Router();
 const SALT_ROUNDS = 10; // matches scripts/seed.js
@@ -34,8 +37,17 @@ router.post('/signup', validate(rules.signup), async (req, res) => {
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
     const user = await User.create({ name: String(name).trim(), email, password: hashed });
 
+    // A university email gets a 6-digit code to confirm it; anyone else can browse right away
+    // (but only verified students can post). The account exists even if the email fails.
+    const uni = universityForEmail(email);
+    let verification = { needed: false };
+    if (uni) {
+      const sent = await sendCode(user);
+      verification = { needed: true, university: uni.name, sent: !sent.error, ...(sent.error && { message: sent.error.message }) };
+    }
+
     // Signup logs the user straight in, so it returns a token just like /login
-    res.status(201).json({ token: signToken(user), user: publicUser(user) });
+    res.status(201).json({ token: signToken(user), user: publicUser(user), verification });
   } catch (err) {
     // Two signups racing past the exists() check above hit the unique index instead
     if (err.code === 11000) {
@@ -78,6 +90,32 @@ router.post('/login', validate(rules.login), async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Login failed' });
+  }
+});
+
+// POST /api/auth/verify/send -> emails a new 6-digit code to my university email
+router.post('/verify/send', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('+verifyCode email verified');
+    if (!user) return res.status(401).json({ message: 'User not found' });
+    const result = await sendCode(user);
+    if (result.error) return res.status(result.status).json(result.error);
+    res.json({ message: `We sent a code to ${user.email}.`, university: result.university });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not send a code' });
+  }
+});
+
+// POST /api/auth/verify  { code: "123456" } -> { verified: true, university }
+router.post('/verify', auth, validate(rules.verifyCode), async (req, res) => {
+  try {
+    const result = await checkCode(req.user.id, req.body.code);
+    if (result.error) return res.status(result.status).json(result.error);
+    res.json({ verified: true, university: result.university, message: `You're verified as a student at ${result.university}.` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not check the code' });
   }
 });
 

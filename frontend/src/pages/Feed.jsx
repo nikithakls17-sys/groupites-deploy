@@ -11,6 +11,7 @@ import LikeButton from '../components/LikeButton';
 import PostActivity from '../components/PostActivity';
    import InterestedButton from '../components/InterestedButton';
 import SearchBox from '../components/SearchBox';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 import { EmptyState, LoadError, Loading } from '../components/PageStates';
@@ -40,6 +41,20 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
+  // Only verified students can create posts (the server checks too). null = still checking.
+  const [canPost, setCanPost] = useState(post ? true : null);
+
+  useEffect(() => {
+    if (post) return undefined;
+    let ignore = false;
+    axios
+      .get('/api/users/me', { headers: authHeaders() })
+      .then((res) => !ignore && setCanPost(Boolean(res.data.verified)))
+      .catch(() => !ignore && setCanPost(true)); // let the server decide if this check fails
+    return () => {
+      ignore = true;
+    };
+  }, [post]);
 
   const addImages = async (files) => {
     // Only JPG, PNG and WebP up to 5 MB get in; each one left out says why
@@ -88,6 +103,22 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   };
 
   const textId = post ? `post-text-${post.id}` : 'post-text';
+
+  if (canPost === null) return null;
+  if (!canPost) {
+    return (
+      <div className="rounded-2xl bg-surface p-5 text-sm shadow-sm ring-1 ring-line">
+        <p className="font-medium text-ink">Only verified students can create posts</p>
+        <p className="mt-1 text-muted">
+          You can still browse, join posts and message people. To post, verify your university email under{' '}
+          <a href="/settings" className="text-link hover:underline">
+            Settings
+          </a>
+          .
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -365,6 +396,7 @@ export function PostCard({
           ) : (
             <span className="font-medium text-muted">Deleted user</span>
           )}
+          {author && <VerifiedBadge verified={author.verified} showUnverified className="ml-2 align-middle" />}
           <p className="text-xs text-muted">
             {details.join(' · ')}
             {onOpenPage && (

@@ -8,6 +8,7 @@ const { hiddenUserIds } = require('../utils/blocks');
 const { CATEGORIES } = require('../models/Post');
 const THEMES = require('../../shared/themes.json').themes.map((t) => t.id);
 const { validate, rules } = require('../middleware/validate');
+const { universityForEmail } = require('../utils/universities');
 
 const router = express.Router();
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -55,18 +56,32 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme interests';
-const PUBLIC_FIELDS = 'name bio city state country university avatar interests'; // what other users can see
+const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme interests verified';
+const PUBLIC_FIELDS = 'name bio city state country university avatar interests verified'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
+
+// What the frontend needs about student verification: verified, canVerify (their email is from
+// a known university and they haven't verified yet) and that university's name
+function verificationOf(user) {
+  const uni = universityForEmail(user.email);
+  return { verified: Boolean(user.verified), canVerify: Boolean(uni) && !user.verified, university: uni?.name || '' };
+}
+const toMe = (user) => ({
+  id: user._id,
+  ...user,
+  _id: undefined,
+  verified: Boolean(user.verified),
+  verification: verificationOf(user),
+  setup: setupStatus(user), // which onboarding steps are done (see utils/setup.js)
+});
 
 // GET /api/users/me -> the logged-in user's profile
 router.get('/me', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select(PROFILE_FIELDS).lean();
     if (!user) return res.status(404).json({ message: 'User not found' });
-    // setup: which onboarding steps are done (see utils/setup.js)
-    res.json({ id: user._id, ...user, _id: undefined, setup: setupStatus(user) });
+    res.json(toMe(user));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load profile' });
@@ -99,6 +114,10 @@ router.put('/me', auth, validate(rules.profile), async (req, res) => {
       return res.status(400).json({ message: 'Profile picture must be a PNG, JPEG or WebP image' });
     }
 
+    // A verified student's university comes from their email and can't be changed here
+    const current = await User.findById(req.user.id).select('verified').lean();
+    if (!current) return res.status(404).json({ message: 'User not found' });
+
     // Only these fields are editable here; email/password are never touched
     const user = await User.findByIdAndUpdate(
       req.user.id,
@@ -108,7 +127,7 @@ router.put('/me', auth, validate(rules.profile), async (req, res) => {
         city: String(city).trim(),
         state: String(state).trim(),
         country: String(country).trim(),
-        university,
+        ...(current.verified ? {} : { university }),
         lat,
         lng,
         avatar,
@@ -119,8 +138,7 @@ router.put('/me', auth, validate(rules.profile), async (req, res) => {
       .lean();
 
     if (!user) return res.status(404).json({ message: 'User not found' });
-    // setup: which onboarding steps are done (see utils/setup.js)
-    res.json({ id: user._id, ...user, _id: undefined, setup: setupStatus(user) });
+    res.json(toMe(user));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save profile' });

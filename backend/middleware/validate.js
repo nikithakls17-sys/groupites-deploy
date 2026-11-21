@@ -145,6 +145,8 @@ const rules = {
   editCertification: [id('id', 'certification id')],
   certificationId: [id('id', 'certification id')],
 
+  verifyCode: [body('code').isString().withMessage('Enter the 6-digit code').bail().trim().matches(/^\d{6}$/).withMessage('Enter the 6-digit code')],
+
   addTag: [text('text', 'Skill or interest', 40, { required: true })],
   removeTag: [param('label').isLength({ min: 1, max: 60 }).withMessage('Invalid skill or interest')],
 };

@@ -17,6 +17,7 @@ import PostPage from './pages/PostPage';
 import { Loading } from './components/PageStates';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
+import Verify from './pages/Verify';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyTheme, getStoredTheme } from './utils/theme';
@@ -27,7 +28,7 @@ import useNotifications from './utils/useNotifications';
 const Profile = lazy(() => import('./pages/Profile'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post'];
+const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
 const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
@@ -48,6 +49,7 @@ const PAGE_PATHS = {
   profile: '/profile',
   interests: '/interests',
   settings: '/settings',
+  verify: '/verify',
 };
 // A post's own page has its id in the address: /posts/:id
 const postIdFromPath = (path) => path.match(/^\/posts\/([0-9a-f]{24})\/?$/i)?.[1] || null;
@@ -333,6 +335,8 @@ function App() {
             onUnauthorized={handleUnauthorized}
           />
         );
+      case 'verify':
+        return <Verify onContinue={() => setPage('profile')} onUnauthorized={handleUnauthorized} />;
       case 'interests':
         return (
           <Interests
@@ -353,7 +357,8 @@ function App() {
       case 'signup':
         return (
           <SignUp
-            onSignUpSuccess={(token) => handleLoginSuccess(token, 'profile')}
+            // A university email gets a code first (pages/Verify.jsx); everyone else goes to Profile
+            onSignUpSuccess={(token, verification) => handleLoginSuccess(token, verification?.needed ? 'verify' : 'profile')}
             onShowLogin={() => setPage('login')}
           />
         );

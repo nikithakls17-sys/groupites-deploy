@@ -27,6 +27,22 @@ async function cleanUp() {
   }
 }
 
+// Only verified students can create posts, and only user13 is verified in the seed data. The older
+// test scripts create posts as user1..user4, so they count as verified while the tests run and
+// go back to not verified afterwards (test-verification.js checks the real rule).
+const TEST_POSTERS = [1, 2, 3, 4].map((n) => `user${n}@seed.test`);
+async function setTestPosters(verified) {
+  if (!process.env.MONGO_URI) return;
+  try {
+    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 3000 });
+    await mongoose.connection.db.collection('users').updateMany({ email: { $in: TEST_POSTERS } }, { $set: { verified } });
+  } catch (err) {
+    console.log(`(could not ${verified ? 'prepare' : 'reset'} the test posters: ${err.message})`);
+  } finally {
+    await mongoose.disconnect().catch(() => {});
+  }
+}
+
 (async () => {
   try {
     await fetch(`${API}/api/notifications`); // any answer (even 401) means the backend is up
@@ -48,6 +64,7 @@ async function cleanUp() {
 
   console.log(`Running ${files.length} test script(s) against ${API}\n`);
   await cleanUp();
+  await setTestPosters(true);
 
   const failures = [];
   let totalChecks = 0;
@@ -70,6 +87,7 @@ async function cleanUp() {
   }
 
   await cleanUp();
+  await setTestPosters(false);
 
   console.log(`\n${files.length - failures.length} passed, ${failures.length} failed (${totalChecks} checks in total)`);
   for (const f of failures) {

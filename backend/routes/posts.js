@@ -12,6 +12,7 @@ const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 const Interest = require('../models/Interest');
   const { readPeopleRange } = require('../utils/peopleRange');
 const { validate, rules } = require('../middleware/validate');
+const { requireVerified } = require('../utils/verification');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -19,7 +20,7 @@ const { CATEGORIES, MODES } = Post;
 const PAGE_SIZE = 10; // posts per "Load more"
 const FILTER_BATCH = 50; // posts read at a time while skipping ones outside the distance filter
 const MAX_IMAGES = 4;
-const AUTHOR_FIELDS = 'name city state country lat lng interests';
+const AUTHOR_FIELDS = 'name city state country lat lng interests verified';
 
 // Loads the viewer and checks they can use the requested distance filter.
 // Sends the error response itself and returns null when they can't.
@@ -64,6 +65,7 @@ function toPost(post, viewer) {
       state: a.state,
       country: a.country,
       interests: a.interests || [], // skills & interests, so the feed search can match them
+      verified: Boolean(a.verified), // "Verified student" badge
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },
@@ -211,7 +213,8 @@ router.get('/', auth, async (req, res) => {
 
 // POST /api/posts  { category, text, images: [dataUrl, ...], mode? }
 // The pictures are uploaded to Cloudinary and the post keeps their addresses (utils/cloudinary.js)
-router.post('/', auth, validate(rules.createPost), requireSetup, async (req, res) => {
+// Only verified students can post (utils/verification.js); everyone else can still browse
+router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified, async (req, res) => {
   try {
     const { category } = req.body;
     const text = String(req.body.text || '').trim();

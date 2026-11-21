@@ -21,7 +21,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
     setServerError('');
     try {
       const res = await axios.post('/api/auth/signup', { name, email, password });
-      onSignUpSuccess(res.data.token);
+      onSignUpSuccess(res.data.token, res.data.verification);
     } catch (err) {
       setServerError(
         err.response?.data?.message || 'Could not create your account. Please try again.'

@@ -18,6 +18,18 @@ const userSchema = new mongoose.Schema({
   // School they go to, e.g. "University of Central Missouri"; '' = not given.
   // Used by Find to show what's happening at your university.
   university: { type: String, default: '', maxlength: 120 },
+  // Verified student: confirmed a 6-digit code sent to their university email. Then `university`
+  // comes from the email's domain (data/universities.json) and can't be edited. Only verified
+  // students can create posts (utils/verification.js).
+  verified: { type: Boolean, default: false },
+  verifiedAt: { type: Date, default: null },
+  universityDomain: { type: String, default: '' }, // e.g. "ucmo.edu"
+  // The current code, as a keyed hash (never the code itself). Not loaded unless asked for.
+  verifyCode: {
+    type: { hash: String, expiresAt: Date, attempts: { type: Number, default: 0 }, sentAt: Date },
+    select: false,
+    default: undefined,
+  },
   // Coordinates of the user's city, used for "within N miles" filters
   lat: { type: Number, default: null },
   lng: { type: Number, default: null },

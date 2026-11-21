@@ -6,6 +6,7 @@ import Certifications from '../components/Certifications';
 import LikeButton from '../components/LikeButton';
 import SafetyActions from '../components/SafetyActions';
 import TagChips from '../components/TagChips';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { ArrowLeft, GraduationCap, MapPin, MessageCircle } from 'lucide-react';
 import { ICON } from '../components/icons';
 
@@ -96,6 +97,7 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                 <Avatar src={user.avatar} name={user.name} />
                 <div>
                   <h1 className="text-ink">{user.name || 'Unnamed user'}</h1>
+                  <VerifiedBadge verified={user.verified} showUnverified className="mt-1" />
                   {place && (
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted">
                       <MapPin {...ICON} size={16} />

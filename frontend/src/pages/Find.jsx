@@ -8,6 +8,7 @@ import Avatar from '../components/Avatar';
 import DistanceFilter from '../components/DistanceFilter';
 import SearchBox from '../components/SearchBox';
 import TagChips from '../components/TagChips';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { ICON } from '../components/icons';
 import { EMPTY_SEARCH } from '../utils/findSearch';
 
@@ -63,7 +64,10 @@ function PersonResult({ person, onOpen }) {
     >
       <Avatar src={person.avatar} name={person.name} className="h-11 w-11 text-lg" />
       <span className="min-w-0 flex-1">
-        <span className="block font-medium text-ink">{person.name || 'Unnamed user'}</span>
+        <span className="flex flex-wrap items-center gap-2 font-medium text-ink">
+          {person.name || 'Unnamed user'}
+          <VerifiedBadge verified={person.verified} />
+        </span>
         <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
           {person.place && (
             <span className="flex items-center gap-1">
@@ -110,7 +114,10 @@ function PostResult({ post, onOpen }) {
     >
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         <span className="rounded-full bg-soft px-2 py-0.5 font-medium text-on-soft">{post.category}</span>
-        <span className="font-medium text-ink">{post.author.name || 'Unnamed user'}</span>
+        <span className="inline-flex items-center gap-1 font-medium text-ink">
+          {post.author.name || 'Unnamed user'}
+          <VerifiedBadge verified={post.author.verified} compact />
+        </span>
         <span>{timeAgo(post.createdAt)}</span>
         {post.where && (
           <span className="flex items-center gap-1">

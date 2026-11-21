@@ -8,6 +8,7 @@ import { getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import Certifications from '../components/Certifications';
 import TagChips from '../components/TagChips';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { MapPin, Pencil } from 'lucide-react';
 import { ICON } from '../components/icons';
 
@@ -174,6 +175,8 @@ function AvatarPicker({ value, name, onChange }) {
 export default function ProfilePage({ setupMode = false, onEditInterests, onSaved, onUnauthorized }) {
   const [loadState, setLoadState] = useState('loading'); // loading | ready | error
   const [interests, setInterests] = useState([]); // skills & interests, edited on the Interests page
+  const [verification, setVerification] = useState(null); // { verified, canVerify, university }
+  const isVerified = Boolean(verification?.verified);
   const [savedProfile, setSavedProfile] = useState(DEFAULT_VALUES);
   const [saveState, setSaveState] = useState('idle'); // idle | saving | success | error
   const [saveError, setSaveError] = useState('');
@@ -258,6 +261,7 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
         await applyProfile(res.data).catch(() => setPlacesError(PLACES_ERROR));
         if (cancelled) return;
         setInterests(res.data.interests || []);
+        setVerification(res.data.verification || null);
         setLoadState('ready');
       })
       .catch((err) => {
@@ -469,6 +473,7 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
               </div>
               <div className="text-on-primary">
                 <h1>My Profile</h1>
+                {isVerified && <VerifiedBadge verified className="mt-1" />}
                 <p className="text-on-primary/80">
                   Your picture, name, location, bio and skills &amp; interests.
                 </p>
@@ -635,6 +640,8 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
                 autoComplete="off"
                 className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 placeholder="e.g. University of Central Missouri"
+                readOnly={isVerified}
+                aria-describedby="university-help"
                 {...register('university')}
               />
               <datalist id="university-options">
@@ -642,8 +649,12 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
                   <option key={u} value={u} />
                 ))}
               </datalist>
-              <p className="mt-1 text-xs text-muted">
-                Lets Find show you what’s happening at your university.
+              <p id="university-help" className="mt-1 text-xs text-muted">
+                {isVerified
+                  ? 'Set from your verified university email, so it can’t be changed.'
+                  : verification?.canVerify
+                    ? `Verify your student email in Settings to confirm ${verification.university} and get the Verified student badge.`
+                    : 'Lets Find show you what’s happening at your university.'}
               </p>
             </div>
 

@@ -5,6 +5,7 @@ import { THEMES } from '../utils/theme';
 import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
 import BlockedUsers from '../components/BlockedUsers';
+import VerifyEmail from '../components/VerifyEmail';
 
 // A tiny mock of the app drawn in the theme's own colours. The data-theme
 // attribute scopes the theme variables to this box only.
@@ -51,9 +52,21 @@ export default function Settings({ theme, onThemeChange, isLoggedIn, onUnauthori
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-4xl">
         <h1 className="text-ink">Settings</h1>
-        <p className="mt-1 text-muted">Choose how Groupites looks. Your pick is saved for next time.</p>
+        <p className="mt-1 text-muted">Your account, verification and how Groupites looks.</p>
+
+        {isLoggedIn && (
+          <section aria-labelledby="verify-heading">
+            <h2 id="verify-heading" className="mt-8 text-h3 text-ink">
+              Student verification
+            </h2>
+            <div className="mt-4">
+              <VerifyEmail onUnauthorized={onUnauthorized} />
+            </div>
+          </section>
+        )}
 
         <h2 className="mt-8 text-h3 text-ink">Theme</h2>
+        <p className="mt-1 text-sm text-muted">Your pick is saved for next time.</p>
         {error && <p className="mt-2 text-sm text-danger">{error}</p>}
         <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {THEMES.map((t) => {
