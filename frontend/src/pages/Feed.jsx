@@ -12,6 +12,7 @@ import PostActivity from '../components/PostActivity';
    import InterestedButton from '../components/InterestedButton';
 import SearchBox from '../components/SearchBox';
 import VerifiedBadge from '../components/VerifiedBadge';
+import { MeetSafelyReminder } from '../components/MeetSafely';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 import { EmptyState, LoadError, Loading } from '../components/PageStates';
@@ -498,10 +499,16 @@ export function PostCard({
           ))}
         </div>
       )}
+      {/* In-person meet-ups: a reminder, and a safety notice before joining (components/MeetSafely.jsx) */}
+      {!isOnline && !isMine && author && (
+        <MeetSafelyReminder authorName={author.name} onOpenAuthor={() => onOpenProfile(author.id)} />
+      )}
       <InterestedButton
         postId={post.id}
         isMine={isMine}
         closed={post.closed}
+        inPerson={!isOnline}
+        author={author}
         onOpenProfile={onOpenProfile}
         onUnauthorized={onUnauthorized}
       />

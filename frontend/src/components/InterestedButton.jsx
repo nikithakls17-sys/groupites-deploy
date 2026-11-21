@@ -4,6 +4,7 @@ import { Check, MessageCircle, Users } from 'lucide-react';
 import { authHeaders } from '../utils/auth';
 import { ICON } from './icons';
 import GroupChat from './GroupChat';
+import MeetSafelyNotice from './MeetSafely';
 
 const CHAT_BUTTON =
   'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft';
@@ -11,13 +12,15 @@ const CHAT_BUTTON =
 // The "Interested" button on a post. Other people press it to say they'd like to join.
 // On your own post it shows how many people are interested, and who.
 // The poster and everyone who is interested also get the post's group chat.
-export default function InterestedButton({ postId, isMine, closed, onOpenProfile, onUnauthorized }) {
+// inPerson posts show a short safety notice before joining (components/MeetSafely.jsx).
+export default function InterestedButton({ postId, isMine, closed, inPerson = false, author, onOpenProfile, onUnauthorized }) {
   const [state, setState] = useState(null); // { count, mine }; null until loaded
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false); // the poster's list is showing
   const [people, setPeople] = useState(null); // null until loaded
   const [chatOpen, setChatOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false); // the meet-safely notice before joining
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +41,12 @@ export default function InterestedButton({ postId, isMine, closed, onOpenProfile
   // Other people: switch my interest on or off. busy stops a double click sending two requests.
   const toggle = async () => {
     if (busy || !state) return;
+    // Joining an in-person meet-up: show the safety notice first
+    if (!state.mine && inPerson && !safetyOpen) {
+      setSafetyOpen(true);
+      return;
+    }
+    setSafetyOpen(false);
     setBusy(true);
     setError('');
     try {
@@ -157,6 +166,16 @@ export default function InterestedButton({ postId, isMine, closed, onOpenProfile
         </button>
         {state.mine && chatButton}
       </div>
+      {safetyOpen && (
+        <MeetSafelyNotice
+          authorName={author?.name}
+          authorVerified={author?.verified}
+          busy={busy}
+          onConfirm={toggle}
+          onCancel={() => setSafetyOpen(false)}
+          onOpenAuthor={author?.id && onOpenProfile ? () => onOpenProfile(author.id) : undefined}
+        />
+      )}
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
       {chat}
     </div>
