@@ -145,6 +145,18 @@ const rules = {
   editCertification: [id('id', 'certification id')],
   certificationId: [id('id', 'certification id')],
 
+  changePassword: [
+    body('currentPassword').isString().withMessage('Enter your current password').bail().notEmpty().withMessage('Enter your current password').isLength({ max: 128 }),
+    strongPassword('newPassword'),
+  ],
+  location: [
+    text('country', 'Country', 100, { required: true }),
+    text('state', 'State', 100),
+    text('city', 'City', 100, { required: true }),
+    coordinate('lat', 90),
+    coordinate('lng', 180),
+  ],
+
   verifyCode: [body('code').isString().withMessage('Enter the 6-digit code').bail().trim().matches(/^\d{6}$/).withMessage('Enter the 6-digit code')],
 
   addTag: [text('text', 'Skill or interest', 40, { required: true })],

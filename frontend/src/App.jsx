@@ -12,7 +12,6 @@ import Matches from './pages/Matches';
 import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
-import Settings from './pages/Settings';
 import PostPage from './pages/PostPage';
 import { Loading } from './components/PageStates';
 import Login from './pages/Login';
@@ -26,6 +25,8 @@ import useNotifications from './utils/useNotifications';
 // Lazy-loaded so its code only downloads when someone opens their profile.
 // (Its place lists come from /api/places one at a time, see utils/places.js.)
 const Profile = lazy(() => import('./pages/Profile'));
+// Settings (verification, password, location, themes) is only opened now and then
+const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
 const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify'];
@@ -328,12 +329,14 @@ function App() {
         );
       case 'settings':
         return (
-          <Settings
-            theme={theme}
-            onThemeChange={changeTheme}
-            isLoggedIn={isLoggedIn}
-            onUnauthorized={handleUnauthorized}
-          />
+          <Suspense fallback={<div className="p-8 text-base text-muted">Loading settings…</div>}>
+            <Settings
+              theme={theme}
+              onThemeChange={changeTheme}
+              isLoggedIn={isLoggedIn}
+              onUnauthorized={handleUnauthorized}
+            />
+          </Suspense>
         );
       case 'verify':
         return <Verify onContinue={() => setPage('profile')} onUnauthorized={handleUnauthorized} />;

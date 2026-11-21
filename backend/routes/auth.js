@@ -93,6 +93,38 @@ router.post('/login', validate(rules.login), async (req, res) => {
   }
 });
 
+// PUT /api/auth/password  { currentPassword, newPassword } -> changes my password (Settings)
+// A wrong current password answers 400, not 401 (401 would log them out), and counts toward the
+// same lockout as wrong logins so it can't be used to guess passwords.
+router.put('/password', auth, validate(rules.changePassword), async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const user = await User.findById(req.user.id).select('email password');
+    if (!user) return res.status(401).json({ message: 'User not found' });
+
+    const waitMs = loginLimiter.retryAfter(user.email, req.ip);
+    if (waitMs > 0) {
+      const minutes = Math.ceil(waitMs / 60000);
+      return res.status(429).json({ message: `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.` });
+    }
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      loginLimiter.recordFailure(user.email, req.ip);
+      return res.status(400).json({ code: 'WRONG_PASSWORD', message: 'Your current password is not right.' });
+    }
+    if (await bcrypt.compare(newPassword, user.password)) {
+      return res.status(400).json({ message: 'Choose a new password that is different from your current one.' });
+    }
+
+    user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    await user.save();
+    loginLimiter.recordSuccess(user.email);
+    res.json({ message: 'Your password was changed.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not change your password' });
+  }
+});
+
 // POST /api/auth/verify/send -> emails a new 6-digit code to my university email
 router.post('/verify/send', auth, async (req, res) => {
   try {

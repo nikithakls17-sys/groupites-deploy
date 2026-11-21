@@ -6,6 +6,8 @@ import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
 import BlockedUsers from '../components/BlockedUsers';
 import VerifyEmail from '../components/VerifyEmail';
+import ChangePassword from '../components/ChangePassword';
+import LocationSettings from '../components/LocationSettings';
 
 // A tiny mock of the app drawn in the theme's own colours. The data-theme
 // attribute scopes the theme variables to this box only.
@@ -61,6 +63,29 @@ export default function Settings({ theme, onThemeChange, isLoggedIn, onUnauthori
             </h2>
             <div className="mt-4">
               <VerifyEmail onUnauthorized={onUnauthorized} />
+            </div>
+          </section>
+        )}
+
+        {isLoggedIn && (
+          <section aria-labelledby="password-heading">
+            <h2 id="password-heading" className="mt-8 text-h3 text-ink">
+              Change password
+            </h2>
+            <div className="mt-4">
+              <ChangePassword onUnauthorized={onUnauthorized} />
+            </div>
+          </section>
+        )}
+
+        {isLoggedIn && (
+          <section aria-labelledby="location-heading">
+            <h2 id="location-heading" className="mt-8 text-h3 text-ink">
+              Location
+            </h2>
+            <p className="mt-1 text-sm text-muted">Used for distance filters, Surprise Me and the nearby map.</p>
+            <div className="mt-4">
+              <LocationSettings onUnauthorized={onUnauthorized} />
             </div>
           </section>
         )}

@@ -145,6 +145,29 @@ router.put('/me', auth, validate(rules.profile), async (req, res) => {
   }
 });
 
+// PUT /api/users/me/location  { country, state, city, lat?, lng? } -> set my location by hand
+// (Settings). Only the place changes; lat/lng come from the picked city and power the
+// "within N miles" filters, so a city without coordinates clears them.
+router.put('/me/location', auth, validate(rules.location), async (req, res) => {
+  try {
+    let lat = toCoord(req.body.lat, 90);
+    let lng = toCoord(req.body.lng, 180);
+    if (lat === null || lng === null) lat = lng = null;
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { country: req.body.country.trim(), state: String(req.body.state ?? '').trim(), city: req.body.city.trim(), lat, lng },
+      { returnDocument: 'after', runValidators: true }
+    )
+      .select('city state country lat lng')
+      .lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ city: user.city, state: user.state, country: user.country, hasCoordinates: lat !== null, message: 'Your location was saved.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save your location' });
+  }
+});
+
 // PUT /api/users/me/categories  { categories: ["Tech", ...] } -> the saved list
 router.put('/me/categories', auth, validate(rules.categories), async (req, res) => {
   try {
