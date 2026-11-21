@@ -50,10 +50,16 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
+if (!process.env.MONGO_URI) {
+  console.error('MONGO_URI is not set. Add it to backend/.env (see the README).');
+  process.exit(1);
+}
+
 mongoose
-  .connect(process.env.MONGO_URI)
-  .then(async () => {
-    console.log('MongoDB connected');
+  .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 })
+  .then(async (m) => {
+    // Host and database name only (never the password), so you can see local vs Atlas
+    console.log(`MongoDB connected: ${m.connection.host}/${m.connection.name}`);
     await CategoryCount.rebuild(); // start from the real numbers
     const server = http.createServer(app);
     app.set('io', initSocket(server));
@@ -61,4 +67,13 @@ mongoose
       console.log(`API running on port ${process.env.PORT}`)
     );
   })
-  .catch((err) => console.error('MongoDB connection failed:', err.message));
+  .catch((err) => {
+    // Stop instead of staying up without a port, so the problem is obvious (and Render restarts it)
+    console.error('MongoDB connection failed:', err.message);
+    if (/bad auth|authentication failed/i.test(err.message)) {
+      console.error('Check the username and password in MONGO_URI (Atlas > Database Access).');
+    } else if (/ENOTFOUND|querySrv|timed out|Server selection/i.test(err.message)) {
+      console.error('Check the cluster address, and that Atlas > Network Access allows your IP (or 0.0.0.0/0).');
+    }
+    process.exit(1);
+  });
