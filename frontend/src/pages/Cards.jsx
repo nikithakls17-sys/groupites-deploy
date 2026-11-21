@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { ChevronUp, Compass, Sparkles } from 'lucide-react';
+import { ChevronUp, Compass, FileText, Sparkles } from 'lucide-react';
 import { FEED_CATEGORIES } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import { ICON } from '../components/icons';
+import MyPosts from '../components/MyPosts';
 
 const buttonClass =
   'flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft';
@@ -39,7 +40,10 @@ const gridClass = 'mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3';
 // Category cards. "My Cards" are the cards the user's skills & interests fall under
 // (worked out by the backend); the "Explore more cards" button reveals all the others.
 // Each card shows how many posts it has within the chosen distance.
-export default function Cards({ distance, onDistanceChange, onEditInterests, onOpenCategory, onUnauthorized }) {
+// showMine / onShowMineChange: the "My posts" view (all my posts from every card, in one list,
+// instead of the card grid). Kept in App.jsx so Back from a post returns to it.
+export default function Cards({ distance, onDistanceChange, onEditInterests, onOpenCategory, onOpenPost, showMine = false, onShowMineChange, onUnauthorized }) {
+  const toggleMine = () => onShowMineChange?.(!showMine);
   const [counts, setCounts] = useState(null);
   const [locationError, setLocationError] = useState('');
   const [myCards, setMyCards] = useState(null); // card names; null until loaded
@@ -98,11 +102,31 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
               Pick a card to see what people are working on and share your own projects.
             </p>
           </div>
-          <button type="button" onClick={onEditInterests} className={buttonClass}>
-            <Sparkles {...ICON} size={18} />
-            Edit skills &amp; interests
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={toggleMine}
+              aria-pressed={showMine}
+              className={showMine ? 'flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover' : buttonClass}
+            >
+              <FileText {...ICON} size={18} />
+              My posts
+            </button>
+            <button type="button" onClick={onEditInterests} className={buttonClass}>
+              <Sparkles {...ICON} size={18} />
+              Edit skills &amp; interests
+            </button>
+          </div>
         </div>
+
+        {showMine && (
+          <div className="mt-8">
+            <MyPosts onNewPost={toggleMine} onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />
+          </div>
+        )}
+
+        {!showMine && (
+        <>
 
         <div className="mt-6">
           <DistanceFilter value={distance} onChange={onDistanceChange} />
@@ -154,6 +178,8 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
               </section>
             )}
           </>
+        )}
+        </>
         )}
       </div>
     </div>

@@ -74,7 +74,8 @@ const check = (ok, label) => {
   }
 
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
-  process.exit(failed ? 1 : 0);
+  // exitCode, not process.exit(): exiting while a request is still closing crashes Node on Windows
+  process.exitCode = failed ? 1 : 0;
 })().catch((err) => {
   console.error('FAIL test crashed:', err.message);
   process.exit(1);

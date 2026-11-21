@@ -95,7 +95,9 @@ function PlacePosts({ place, onOpenPost }) {
 // into numbered clusters when zoomed out, and buttons to show one card's posts.
 // Leaflet owns the map element; React only renders what's inside the open pop-up.
 // onRetry: also called on "Try again" (Home reloads its greeting too)
-export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUnauthorized, onRetry }) {
+// fullScreen: the map fills its container (Home); the title and card filters float on top of it and
+// the city buttons become a strip along the bottom. Scrolling zooms the map there.
+export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUnauthorized, onRetry, fullScreen = false }) {
   const [data, setData] = useState(null); // null until loaded; kept while another card loads
   const [category, setCategory] = useState(''); // '' = every card
   const [loadingCategory, setLoadingCategory] = useState(false);
@@ -190,8 +192,11 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
   const radiusMiles = data?.radiusMiles;
   useEffect(() => {
     if (centerLat === undefined || !mapEl.current) return;
-    // One finger on a phone scrolls the page; pinch zooms the map
-    const leaflet = L.map(mapEl.current, { scrollWheelZoom: false, dragging: !L.Browser.mobile, maxZoom: 18 });
+    // One finger on a phone scrolls the page; pinch zooms the map. A full-screen map has no page
+    // to scroll, so it drags and zooms with the wheel too.
+    const leaflet = L.map(mapEl.current, { scrollWheelZoom: fullScreen, dragging: fullScreen || !L.Browser.mobile, maxZoom: 18, zoomControl: !fullScreen });
+    // Full screen: the title panel covers the top-left, so the zoom buttons go bottom-right
+    if (fullScreen) L.control.zoom({ position: 'bottomright' }).addTo(leaflet);
     map.current = leaflet;
     L.tileLayer(TILE_URL, { maxZoom: 18, attribution: ATTRIBUTION }).addTo(leaflet);
 
@@ -219,7 +224,7 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
       map.current = null;
       pins.current = null;
     };
-  }, [centerLat, centerLng, radiusMiles, popupEl, drawPins]);
+  }, [centerLat, centerLng, radiusMiles, popupEl, drawPins, fullScreen]);
 
   // New posts (first load or another card picked): close any pop-up and redraw the pins
   useEffect(() => {
@@ -233,15 +238,18 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
     if (selected) popup.current?.update();
   }, [selected]);
 
+  // Full screen: messages sit centred where the map would be
+  const centred = (node) => (fullScreen ? <div className="flex h-full items-center justify-center p-6"><div className="w-full max-w-md">{node}</div></div> : node);
+
   if (noLocation) {
-    return (
+    return centred(
       <EmptyState icon={MapPin} title={noLocation} action={{ label: 'Add your city', onClick: onEditProfile }}>
         The map shows open posts within 100 miles of your city.
       </EmptyState>
     );
   }
   if (loadError) {
-    return (
+    return centred(
       <LoadError
         error={loadError}
         what="posts near you"
@@ -253,12 +261,79 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
       />
     );
   }
-  if (!data) return <Loading label="Loading the map…" />;
+  if (!data) return centred(<Loading label="Loading the map…" />);
 
   const total = data.places.reduce((sum, p) => sum + p.posts.length, 0);
   const allCount = Object.values(data.categories).reduce((sum, n) => sum + n, 0);
   const shownCategories = FEED_CATEGORIES.filter((c) => data.categories[c.name] > 0); // in card order
   const where = `within ${data.radiusMiles} miles of ${data.center.city || 'your city'}`;
+
+  if (fullScreen) {
+    return (
+      <div className="relative isolate h-full overflow-hidden">
+        <div ref={mapEl} className="nearby-map absolute inset-0" role="region" aria-label="Map of open posts near you" />
+
+        {/* Title and card filters float over the top of the map */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3 sm:p-4">
+          <div className="pointer-events-auto max-w-3xl rounded-2xl bg-surface/95 p-4 shadow-lg ring-1 ring-line backdrop-blur">
+            <h1 className="text-h3 text-ink">Happening near you</h1>
+            <p className="mt-0.5 text-sm text-muted">
+              {allCount > 0
+                ? `${postCount(total)}${data.category ? ` in ${data.category}` : ''} in ${data.places.length} ${data.places.length === 1 ? 'city' : 'cities'} ${where}. Tap a pin to see them.`
+                : `Nothing posted ${where} yet.`}
+            </p>
+            {allCount > 0 && (
+              <div role="group" aria-label="Show posts from one card" className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
+                <button type="button" onClick={() => pickCategory('')} disabled={loadingCategory} aria-pressed={category === ''} className={`shrink-0 ${chipClass(category === '')}`}>
+                  All · {allCount}
+                </button>
+                {shownCategories.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => pickCategory(c.name)}
+                    disabled={loadingCategory}
+                    aria-pressed={category === c.name}
+                    className={`shrink-0 ${chipClass(category === c.name)}`}
+                  >
+                    {c.name} · {data.categories[c.name]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {allCount === 0 && onOpenCards && (
+              <button type="button" onClick={onOpenCards} className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">
+                Share a post
+              </button>
+            )}
+            {filterError && <p className="mt-2 text-sm text-danger">{filterError}</p>}
+          </div>
+        </div>
+
+        {/* Pins of nearby cities can overlap, so each city also gets a button along the bottom */}
+        {data.places.length > 0 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1000] p-3 sm:p-4">
+            <ul className="pointer-events-auto flex gap-2 overflow-x-auto pb-1" aria-label="Cities on the map">
+              {data.places.map((place, i) => (
+                <li key={`${place.city}|${place.state}|${i}`} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openPlace(place)}
+                    className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-sm text-ink shadow-md ring-1 ring-line hover:bg-soft"
+                  >
+                    <MapPin {...ICON} size={16} className="text-primary" />
+                    {placeName(place)} · {place.posts.length}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {selected && createPortal(<PlacePosts place={selected} onOpenPost={onOpenPost} />, popupEl)}
+      </div>
+    );
+  }
+
   return (
     <>
       {allCount > 0 && (

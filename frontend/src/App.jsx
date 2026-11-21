@@ -70,7 +70,8 @@ function App() {
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map) | notifications
   const [postPageId, setPostPageId] = useState(() => postIdFromPath(window.location.pathname)); // /posts/:id
-  const [postPageFrom, setPostPageFrom] = useState('feed'); // where the post page's Back goes: feed | find | home
+  const [postPageFrom, setPostPageFrom] = useState('feed'); // where the post page's Back goes: feed | find | home | cards
+  const [cardsShowMine, setCardsShowMine] = useState(false); // Cards page showing "My posts"
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -215,6 +216,9 @@ function App() {
               setFeedCategory(category);
               setPage('feed');
             }}
+            showMine={cardsShowMine}
+            onShowMineChange={setCardsShowMine}
+            onOpenPost={(post) => openPostPage(post.id, 'cards')}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -247,7 +251,7 @@ function App() {
           <PostPage
             key={postPageId}
             postId={postPageId}
-            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : undefined}
+            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : postPageFrom === 'cards' ? 'Back to my posts' : undefined}
             onBack={(post) => {
               if (postPageFrom !== 'feed') return setPage(postPageFrom);
               if (!post) return setPage('cards');
@@ -418,8 +422,6 @@ function App() {
             onSignUp={() => setPage('signup')}
             onLogin={() => setPage('login')}
             onOpenCards={() => setPage('cards')}
-            onOpenMessages={() => setPage('messages')}
-            onOpenInterests={() => setPage('interests')}
             onOpenPost={(post) => openPostPage(post.id, 'home')}
             onEditProfile={() => setPage('profile')}
             onUnauthorized={handleUnauthorized}
