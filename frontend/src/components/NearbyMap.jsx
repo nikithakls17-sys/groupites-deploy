@@ -94,7 +94,8 @@ function PlacePosts({ place, onOpenPost }) {
 // Map of open posts near my city (backend/routes/nearby.js): one pin per city, nearby pins merged
 // into numbered clusters when zoomed out, and buttons to show one card's posts.
 // Leaflet owns the map element; React only renders what's inside the open pop-up.
-export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUnauthorized }) {
+// onRetry: also called on "Try again" (Home reloads its greeting too)
+export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUnauthorized, onRetry }) {
   const [data, setData] = useState(null); // null until loaded; kept while another card loads
   const [category, setCategory] = useState(''); // '' = every card
   const [loadingCategory, setLoadingCategory] = useState(false);
@@ -247,6 +248,7 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
         onRetry={() => {
           setLoadError(null);
           setAttempt((n) => n + 1);
+          onRetry?.();
         }}
       />
     );

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, ShieldCheck, Sparkles, User } from 'lucide-react';
+import { Bell, Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Moon, Search, Settings, ShieldCheck, Sparkles, User } from 'lucide-react';
 import { ICON } from './icons';
 
 // locked: shown greyed out with a padlock until setup (profile, then skills) is done
@@ -45,7 +45,43 @@ function NavLink({ label, icon: Icon, active, onClick, locked = false, badge = 0
   );
 }
 
-export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, badges = {}, isAdmin = false, onLogout }) {
+// Dark mode on/off for every page, logged in or not (App saves it)
+function DarkModeSwitch({ on, onToggle }) {
+  return (
+    <div className="mt-6 border-t border-sidebar-hover pt-4">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        onClick={onToggle}
+        className="flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-on-sidebar hover:bg-sidebar-hover"
+      >
+        <Moon {...ICON} />
+        <span className="flex-1">Dark mode</span>
+        <span
+          aria-hidden="true"
+          className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none ${
+            on ? 'justify-end bg-accent' : 'justify-start bg-sidebar-hover'
+          }`}
+        >
+          <span className={`h-5 w-5 rounded-full shadow-sm ${on ? 'bg-on-accent' : 'bg-on-sidebar'}`} />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+export default function SideNav({
+  page,
+  setPage,
+  isLoggedIn,
+  setupLocked = false,
+  badges = {},
+  isAdmin = false,
+  onLogout,
+  darkMode = false,
+  onToggleDarkMode,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const go = (key) => {
@@ -125,6 +161,7 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
           </>
         )}
       </nav>
+      {onToggleDarkMode && <DarkModeSwitch on={darkMode} onToggle={onToggleDarkMode} />}
     </>
   );
 

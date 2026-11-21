@@ -20,8 +20,12 @@ import Verify from './pages/Verify';
 import Admin from './pages/Admin';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
-import { applyTheme, getStoredTheme } from './utils/theme';
+import { applyTheme, DEFAULT_THEME, getStoredTheme } from './utils/theme';
 import useNotifications from './utils/useNotifications';
+
+// The side menu's Dark mode switch turns Espresso on, and off again back to the last light theme used
+const DARK_THEME = 'espresso';
+const LIGHT_THEME_KEY = 'groupites-light-theme';
 
 // Lazy-loaded so its code only downloads when someone opens their profile.
 // (Its place lists come from /api/places one at a time, see utils/places.js.)
@@ -128,6 +132,23 @@ function App() {
 
   // Applies instantly and saves locally; the profile copy is saved by the Settings page
   const changeTheme = (id) => setTheme(applyTheme(id));
+
+  // Remember the last light theme (from Settings, the profile or this browser) for switching dark mode off
+  useEffect(() => {
+    if (theme !== DARK_THEME) window.localStorage.setItem(LIGHT_THEME_KEY, theme);
+  }, [theme]);
+
+  // Dark mode switch: applies at once, and when logged in it's saved on the profile like a Settings pick,
+  // so it's still there after logging out and back in
+  const toggleDarkMode = () => {
+    const next = theme === DARK_THEME ? window.localStorage.getItem(LIGHT_THEME_KEY) || DEFAULT_THEME : DARK_THEME;
+    changeTheme(next);
+    if (isLoggedIn) {
+      axios.put('/api/users/me/theme', { theme: next }, { headers: authHeaders() }).catch(() => {
+        // Not saved on the profile: it still applies on this browser, and Settings can save it later
+      });
+    }
+  };
 
   // Keep the address bar in step with the page, and let Back/Forward change pages
   useEffect(() => {
@@ -425,6 +446,8 @@ function App() {
         badges={badges}
         isAdmin={isAdmin}
         onLogout={handleLogout}
+        darkMode={theme === DARK_THEME}
+        onToggleDarkMode={toggleDarkMode}
       />
       <main className="min-w-0 flex-1">
         {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}

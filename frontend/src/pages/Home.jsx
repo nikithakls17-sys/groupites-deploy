@@ -101,8 +101,8 @@ function Landing({ onSignUp, onLogin }) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // My own posts, open and closed, newest first, a few at a time (backend/routes/myPosts.js).
-// Each one opens in its card's feed.
-function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
+// Each one opens in its card's feed. onRetry: also called on "Try again" (the greeting reloads too).
+function MyPosts({ onOpenCards, onOpenPost, onUnauthorized, onRetry }) {
   const [posts, setPosts] = useState(null); // null until loaded
   const [nextCursor, setNextCursor] = useState(null); // where "Show more" carries on from
   const [activity, setActivity] = useState({}); // reaction and comment counts by post id
@@ -181,6 +181,7 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
           onRetry={() => {
             setLoadError(null);
             setAttempt((n) => n + 1);
+            onRetry?.();
           }}
         />
       )}
@@ -265,6 +266,14 @@ function MyPosts({ onOpenCards, onOpenPost, onUnauthorized }) {
 // Logged in: a greeting with shortcuts, my posts, then a map of posts nearby
 function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenPost, onEditProfile, onUnauthorized }) {
   const [me, setMe] = useState(null); // null until loaded; {} if it couldn't load
+  const [meAttempt, setMeAttempt] = useState(0); // bumped to load the greeting again
+
+  // The server was down when the page opened: when someone presses "Try again" below,
+  // load the greeting again too, so it doesn't stay "Welcome back ?"
+  const meFailed = me !== null && !me.id;
+  const retryGreeting = useCallback(() => {
+    if (meFailed) setMeAttempt((n) => n + 1);
+  }, [meFailed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -281,7 +290,7 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenPost, o
     return () => {
       cancelled = true;
     };
-  }, [onUnauthorized]);
+  }, [onUnauthorized, meAttempt]);
 
   const firstName = me?.name?.trim().split(/\s+/)[0];
   const place = me ? [me.city, me.state].filter(Boolean).join(', ') : '';
@@ -323,7 +332,12 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenPost, o
         </div>
       </section>
 
-      <MyPosts onOpenCards={onOpenCards} onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />
+      <MyPosts
+        onOpenCards={onOpenCards}
+        onOpenPost={onOpenPost}
+        onUnauthorized={onUnauthorized}
+        onRetry={retryGreeting}
+      />
 
       <section className="mt-10">
         <h2 className="text-h3 text-ink">Happening near you</h2>
@@ -333,6 +347,7 @@ function Dashboard({ onOpenCards, onOpenMessages, onOpenInterests, onOpenPost, o
             onOpenCards={onOpenCards}
             onEditProfile={onEditProfile}
             onUnauthorized={onUnauthorized}
+            onRetry={retryGreeting}
           />
         </Suspense>
       </section>

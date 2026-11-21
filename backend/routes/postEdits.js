@@ -7,6 +7,7 @@ const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const Interest = require('../models/Interest');
 const GroupMessage = require('../models/GroupMessage');
+const ChatRead = require('../models/ChatRead');
 const auth = require('../middleware/auth');
 const { milesBetween, hasCoords } = require('../utils/distance');
 const { storeImagesChecked, deleteImages } = require('../utils/cloudinary');
@@ -260,6 +261,7 @@ router.delete('/:id', auth, validate(rules.postId), async (req, res) => {
       Reaction.deleteMany({ post: post._id }),
       Interest.deleteMany({ post: post._id }),
       GroupMessage.deleteMany({ post: post._id }),
+      ChatRead.deleteMany({ post: post._id }),
       deleteImages(post.images),
     ]);
     res.json({ message: 'Post deleted', id: post._id });
