@@ -1,5 +1,5 @@
 # Render Blueprint: the backend (Express + Socket.io) as a free Web Service and the frontend as
-# a free Static Site, both deploying automatically from the main branch.
+# a free Static Site, both deploying automatically from the niki branch.
 # Render > New > Blueprint reads this file. Values marked "sync: false" are secrets: Render asks
 # for them when the Blueprint is created and keeps them in its environment settings, never here.
 services:
@@ -8,7 +8,7 @@ services:
     runtime: node
     plan: free
     region: ohio
-    branch: main
+    branch: niki
     autoDeployTrigger: commit
     # Builds run from the repo root because backend and frontend both read shared/
     buildCommand: cd backend && npm ci
@@ -43,7 +43,7 @@ services:
   - type: web
     name: groupites
     runtime: static
-    branch: main
+    branch: niki
     autoDeployTrigger: commit
     buildCommand: cd frontend && npm ci && npm run build
     staticPublishPath: frontend/dist

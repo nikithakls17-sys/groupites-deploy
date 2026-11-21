@@ -48,7 +48,7 @@ function trySocket(origin, token) {
   // render.yaml
   const yaml = read('render.yaml');
   check(/runtime: node[\s\S]*plan: free/.test(yaml) && /runtime: static/.test(yaml), 'render.yaml has a free Web Service and a Static Site');
-  check((yaml.match(/branch: main/g) || []).length === 2 && (yaml.match(/autoDeployTrigger: commit/g) || []).length === 2, 'both deploy automatically from main');
+  check((yaml.match(/branch: niki/g) || []).length === 2 && (yaml.match(/autoDeployTrigger: commit/g) || []).length === 2, 'both deploy automatically from niki');
   check(/type: rewrite\s+source: \/\*\s+destination: \/index\.html/.test(yaml), 'rewrite rule /* -> /index.html for React Router pages');
   const leaked = SECRETS.filter((key) => {
     const block = yaml.split(`key: ${key}`)[1]?.split('- key:')[0] || '';
