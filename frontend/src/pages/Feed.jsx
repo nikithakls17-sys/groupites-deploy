@@ -4,7 +4,7 @@ import { ArrowLeft, CircleCheck, Globe, ImagePlus, MapPin, MessageCircle, Pencil
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { PICTURE_RULE, PICTURE_TYPES, pictureProblem, resizeImage } from '../utils/images';
-import { timeAgo } from '../utils/time';
+import { formatEventDate, fromLocalInput, timeAgo, toLocalInput } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import SortPicker from '../components/SortPicker';
 import LikeButton from '../components/LikeButton';
@@ -36,6 +36,7 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
   const [text, setText] = useState(post?.text || '');
   const [images, setImages] = useState(post?.images || []);
   const [mode, setMode] = useState(post?.mode || 'in-person');
+  const [when, setWhen] = useState(toLocalInput(post?.eventDate)); // optional event time
   const [peopleMin, setPeopleMin] = useState(post?.peopleNeededMin ?? '');
   const [peopleMax, setPeopleMax] = useState(post?.peopleNeededMax ?? '');
   const [error, setError] = useState('');
@@ -83,14 +84,17 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
       if (post) {
                   const people = { peopleNeededMin: peopleMin, peopleNeededMax: peopleMax };
                   const changes = images === post.images ? { text, mode, ...people } : { text, mode, images, ...people };
+                  // Only send the date when it changed (an untouched past date stays as it was)
+                  if (when !== toLocalInput(post.eventDate)) changes.eventDate = fromLocalInput(when);
                   const res = await axios.put(`/api/posts/${post.id}`, changes, { headers: authHeaders() });
         onPosted(res.data);
         return;
       }
-            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax }, { headers: authHeaders() });
+            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax, eventDate: fromLocalInput(when) || null }, { headers: authHeaders() });
       onPosted(res.data);
       setText('');
       setImages([]);
+      setWhen('');
       setMode('in-person');
       setPeopleMin('');
       setPeopleMax('');
@@ -191,6 +195,23 @@ function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
              className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
            />
          </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink">
+        <label htmlFor={`${textId}-when`}>When (optional)</label>
+        <input
+          id={`${textId}-when`}
+          type="datetime-local"
+          value={when}
+          min={post ? undefined : toLocalInput(new Date())}
+          onChange={(e) => setWhen(e.target.value)}
+          className="rounded-lg border border-line bg-surface px-2 py-1 text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        />
+        {when && (
+          <button type="button" onClick={() => setWhen('')} className="text-xs text-link hover:underline">
+            Clear
+          </button>
+        )}
+      </div>
 
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
@@ -350,6 +371,7 @@ export function PostCard({
   const { label: modeLabel, icon: ModeIcon } = POST_MODES.find((m) => m.value === post.mode) || POST_MODES[0];
   // Where someone lives only matters for in-person posts
   const details = [
+    post.eventDate ? `When: ${formatEventDate(post.eventDate)}` : '',
     isOnline ? '' : place,
     !isOnline && author?.milesAway != null ? `${author.milesAway} mi away` : '',
     timeAgo(post.createdAt),

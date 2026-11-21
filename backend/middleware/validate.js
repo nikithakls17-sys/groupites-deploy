@@ -92,6 +92,7 @@ const postFields = [
   body('mode').optional({ values: 'null' }).isString().withMessage('Choose Online or In Person'),
   wholeNumber('peopleNeededMin', 'People needed', 1, 1000),
   wholeNumber('peopleNeededMax', 'People needed', 1, 1000),
+  body('eventDate').optional({ values: 'falsy' }).isISO8601().withMessage('Enter a valid date and time'),
 ];
 
 // --- Rules per route ---

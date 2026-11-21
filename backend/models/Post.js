@@ -19,11 +19,14 @@ const postSchema = new mongoose.Schema(
     mode: { type: String, enum: MODES, default: 'in-person' },
     peopleNeededMin: { type: Number, min: 1, max: 1000, default: null },
     peopleNeededMax: { type: Number, min: 1, max: 1000, default: null },
+    // Optional "When": the event or meet-up time (utils/eventDate.js). null = no set time.
+    eventDate: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
 postSchema.index({ category: 1, createdAt: -1 });
+postSchema.index({ eventDate: 1 });
 
 module.exports = mongoose.model('Post', postSchema);
 module.exports.CATEGORIES = CATEGORIES;

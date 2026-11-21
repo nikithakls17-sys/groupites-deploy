@@ -13,6 +13,7 @@ const Interest = require('../models/Interest');
   const { readPeopleRange } = require('../utils/peopleRange');
 const { validate, rules } = require('../middleware/validate');
 const { requireVerified } = require('../utils/verification');
+const { readEventDate } = require('../utils/eventDate');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -57,6 +58,7 @@ function toPost(post, viewer) {
     mode: post.mode || 'in-person', // older posts have no mode
        peopleNeededMin: post.peopleNeededMin ?? null,
        peopleNeededMax: post.peopleNeededMax ?? null,
+    eventDate: post.eventDate ?? null,
     createdAt: post.createdAt,
     author: a && {
       id: a._id,
@@ -230,6 +232,8 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
     }
            const people = readPeopleRange(req.body);
        if (people.error) return res.status(400).json({ message: people.error });
+    const when = readEventDate(req.body.eventDate);
+    if (when.error) return res.status(400).json({ message: when.error });
 
     if (!text && images.length === 0) {
       return res.status(400).json({ message: 'Write something or add a picture' });
@@ -256,6 +260,7 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
             created = await Post.create({
         author: req.user.id, category, text, images: stored, mode,
         peopleNeededMin: people.min, peopleNeededMax: people.max,
+        eventDate: when.value,
       });
     } catch (err) {
       await deleteImages(stored);

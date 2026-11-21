@@ -309,6 +309,7 @@ function App() {
             search={findSearch}
             onSearchChange={setFindSearch}
             onEditProfile={() => setPage('profile')}
+            onEditInterests={() => setPage('interests')}
             onOpenPerson={(userId) => {
               setViewedUserId(userId);
               setProfileFrom('find');

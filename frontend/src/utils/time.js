@@ -10,3 +10,30 @@ export function timeAgo(date) {
   const [label, size] = units.find(([, s]) => seconds >= s);
   return `${Math.floor(seconds / size)}${label} ago`;
 }
+
+// A post's "When", e.g. "Sat, Dec 6, 7:00 PM" (the year only when it isn't this year)
+export function formatEventDate(date) {
+  const d = new Date(date);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleString([], {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+// Date <-> the value of an <input type="datetime-local"> ("2026-12-06T19:00", local time)
+const pad = (n) => String(n).padStart(2, '0');
+export function toLocalInput(date) {
+  if (!date) return '';
+  const d = new Date(date);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export const fromLocalInput = (value) => (value ? new Date(value).toISOString() : '');
+
+// Start / end of a picked local day ("2026-12-06" from <input type="date">) as ISO strings
+export const startOfDay = (day) => (day ? new Date(`${day}T00:00:00`).toISOString() : '');
+export const endOfDay = (day) => (day ? new Date(`${day}T23:59:59.999`).toISOString() : '');

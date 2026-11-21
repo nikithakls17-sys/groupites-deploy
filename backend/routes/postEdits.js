@@ -14,6 +14,7 @@ const { isBlockedBetween } = require('../utils/blocks');
 const { firstPictureProblem } = require('../utils/pictures');
   const { readPeopleRange } = require('../utils/peopleRange');
 const { validate, rules } = require('../middleware/validate');
+const { readEventDate } = require('../utils/eventDate');
 
 // Get / edit / delete / close a single post. Mounted on /api/posts AFTER routes/posts.js,
 // so its GET /categories and GET / are matched there before GET /:id here.
@@ -37,6 +38,7 @@ function toPost(post, viewer) {
     mode: post.mode || 'in-person', // older posts have no mode
     peopleNeededMin: post.peopleNeededMin ?? null,
     peopleNeededMax: post.peopleNeededMax ?? null,
+    eventDate: post.eventDate ?? null,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     author: a && {
@@ -128,6 +130,11 @@ router.put('/:id', auth, validate(rules.editPost), async (req, res) => {
       if (people.error) return res.status(400).json({ message: people.error });
       post.peopleNeededMin = people.min;
       post.peopleNeededMax = people.max;
+    }
+    if (req.body.eventDate !== undefined) {
+      const when = readEventDate(req.body.eventDate, post.eventDate);
+      if (when.error) return res.status(400).json({ message: when.error });
+      post.eventDate = when.value;
     }
     if (text !== undefined) {
       const trimmed = String(text).trim();
