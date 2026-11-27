@@ -92,7 +92,7 @@ router.get('/conversations', auth, async (req, res) => {
     ]);
 
     const users = await User.find({ _id: { $in: rows.map((r) => r._id) } })
-      .select('name avatar') // never email/password
+      .select('name avatar figure verified') // never email/password
       .lean();
     const byId = Object.fromEntries(users.map((u) => [String(u._id), u]));
 
@@ -101,6 +101,8 @@ router.get('/conversations', auth, async (req, res) => {
         userId: r._id,
         name: byId[String(r._id)]?.name || 'Unknown',
         avatar: byId[String(r._id)]?.avatar || null,
+        figure: byId[String(r._id)]?.figure || null,
+        verified: Boolean(byId[String(r._id)]?.verified),
         lastMessage: r.lastMessage,
         lastCreatedAt: r.lastCreatedAt,
         unread: r.unread,

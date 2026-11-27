@@ -79,6 +79,8 @@ mongoose
     // Host and database name only (never the password), so you can see local vs Atlas
     console.log(`MongoDB connected: ${m.connection.host}/${m.connection.name}`);
     await CategoryCount.rebuild(); // start from the real numbers
+    const given = await require('./utils/figure').giveMissingFigures(require('./models/User'));
+    if (given) console.log(`Gave ${given} older account(s) a random stick figure`);
     aiRetry.start(); // every 10 minutes: re-check tags and posts whose AI check failed
     const server = http.createServer(app);
     app.set('io', initSocket(server));

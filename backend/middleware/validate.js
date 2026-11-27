@@ -116,6 +116,7 @@ const rules = {
   ],
   categories: listOfText('categories', 'Categories', 100, 60),
   theme: [text('theme', 'Theme', 40), text('mode', 'Mode', 10)],
+  describeFigure: [text('text', 'Description', 200, { required: true })],
 
   createPost: [text('category', 'Category', 60, { required: true }), ...postFields],
   editPost: [id('id', 'post id'), text('category', 'Category', 60), ...postFields],

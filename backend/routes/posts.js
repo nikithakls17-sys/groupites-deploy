@@ -22,7 +22,7 @@ const { CATEGORIES, MODES } = Post;
 const PAGE_SIZE = 10; // posts per "Load more"
 const FILTER_BATCH = 50; // posts read at a time while skipping ones outside the distance filter
 const MAX_IMAGES = 4;
-const AUTHOR_FIELDS = 'name city state country lat lng interests verified';
+const AUTHOR_FIELDS = 'name city state country lat lng interests verified figure';
 
 // Loads the viewer and checks they can use the requested distance filter.
 // Sends the error response itself and returns null when they can't.
@@ -70,6 +70,7 @@ function toPost(post, viewer) {
       country: a.country,
       interests: a.interests || [], // skills & interests, so the feed search can match them
       verified: Boolean(a.verified), // "Verified student" badge
+      figure: a.figure || null, // stick figure character
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },

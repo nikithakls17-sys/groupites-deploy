@@ -12,6 +12,7 @@ const { universityForEmail } = require('../utils/universities');
 const { isAdmin } = require('../utils/admin');
 
 const router = express.Router();
+const { validateFigure, describeFigure } = require('../utils/figure');
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // GET /api/users/search?interest=react,piano&location=missouri
@@ -57,8 +58,8 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar categories theme themeMode interests verified role';
-const PUBLIC_FIELDS = 'name bio city state country university avatar interests verified'; // what other users can see
+const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar figure categories theme themeMode interests verified role';
+const PUBLIC_FIELDS = 'name bio city state country university avatar figure interests verified'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
 
@@ -220,6 +221,34 @@ router.put('/me/theme', auth, validate(rules.theme), async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not save theme' });
+  }
+});
+
+// PUT /api/users/me/figure  { color, body, eyes, arms, hat } -> the saved figure
+// Only the options in shared/figure.json are accepted.
+router.put('/me/figure', auth, async (req, res) => {
+  try {
+    const { figure, error } = validateFigure(req.body);
+    if (error) return res.status(400).json({ message: error });
+    const user = await User.findByIdAndUpdate(req.user.id, { figure }, { returnDocument: 'after' }).select('figure').lean();
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ figure: user.figure });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save your character' });
+  }
+});
+
+// POST /api/users/me/figure/describe  { text } -> { figure, source: 'ai' | 'random' }
+// The AI picks from the allowed options only; if it fails, a random one ("Surprise me").
+// Nothing is saved: the builder shows it and the user presses Save.
+router.post('/me/figure/describe', auth, validate(rules.describeFigure), async (req, res) => {
+  try {
+    const { figure, source } = await describeFigure(req.body.text);
+    res.json({ figure, source });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not read that description' });
   }
 });
 

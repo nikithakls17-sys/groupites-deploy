@@ -34,7 +34,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
+const PROTECTED_PAGES = ['character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
 const SETUP_LOCKED_PAGES = ['newpost', 'cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
@@ -60,9 +60,10 @@ const PAGE_PATHS = {
   newpost: '/post',
   me: '/me',
   myposts: '/me/posts',
+  character: '/me/character',
 };
 // Pages not yet built show up in Me later (item by item)
-const ME_HIDDEN = ['character', 'wishes'];
+const ME_HIDDEN = ['wishes'];
 // A post's own page has its id in the address: /posts/:id
 const postIdFromPath = (path) => path.match(/^\/posts\/([0-9a-f]{24})\/?$/i)?.[1] || null;
 const pageFromPath = (path) =>
@@ -365,6 +366,7 @@ function App() {
           />
         );
       case 'settings':
+      case 'character':
         return (
           <Suspense fallback={<div className="p-8 text-base text-muted">Loading settings…</div>}>
             <Settings
@@ -374,6 +376,8 @@ function App() {
               onModeChange={changeMode}
               isLoggedIn={isLoggedIn}
               onUnauthorized={handleUnauthorized}
+              key={current}
+              initialSection={current === 'character' ? 'character' : undefined}
             />
           </Suspense>
         );

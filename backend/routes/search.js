@@ -45,7 +45,7 @@ const FUN_DAYS = 3; // "right now" = posted in the last 3 days and still open
 const FUN_MILES = 10;
 
 const VIEWER_FIELDS = 'city state country lat lng university';
-const AUTHOR_FIELDS = 'name avatar city state country lat lng university verified';
+const AUTHOR_FIELDS = 'name avatar figure city state country lat lng university verified';
 
 // Where a post's author is, said from the viewer's side
 function whereText(viewer, post) {
@@ -67,7 +67,7 @@ const toPostResult = (viewer) => (p) => ({
   peopleNeededMin: p.peopleNeededMin ?? null,
   peopleNeededMax: p.peopleNeededMax ?? null,
   where: whereText(viewer, p),
-  author: { id: p.author._id, name: p.author.name, avatar: p.author.avatar, verified: Boolean(p.author.verified) },
+  author: { id: p.author._id, name: p.author.name, avatar: p.author.avatar, figure: p.author.figure || null, verified: Boolean(p.author.verified) },
 });
 
 // Skills each person has a certification for: { userId: ["Guitar", ...] }
@@ -179,7 +179,7 @@ router.get('/', auth, async (req, res) => {
       if (uniOnly) and.push({ university: exactRegex(viewer.university) });
 
       const found = await User.find({ $and: and })
-        .select('name avatar city state country lat lng university interests verified')
+        .select('name avatar figure city state country lat lng university interests verified')
         .limit(filter.kind === 'any' ? MAX_RESULTS : 200)
         .lean();
       const inRange = found.filter((u) => withinDistance(viewer, u, filter)).slice(0, MAX_RESULTS);
@@ -189,6 +189,7 @@ router.get('/', auth, async (req, res) => {
           id: u._id,
           name: u.name,
           avatar: u.avatar,
+          figure: u.figure || null,
           place: [u.city, u.state].filter(Boolean).join(', '),
           university: u.university || '',
           verified: Boolean(u.verified),

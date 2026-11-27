@@ -138,7 +138,7 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
   return (
     <div className="flex h-[calc(100dvh-8rem)] max-h-[720px] min-h-[400px] flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
       <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <Avatar src={otherUser.avatar} name={otherUser.name} className="h-9 w-9 text-sm" />
+        <Avatar src={otherUser.avatar} name={otherUser.name} figure={otherUser.figure} className="h-9 w-9 text-sm" />
         <h2 className="truncate text-h3 text-ink">
           {otherUser.name || 'Unnamed user'}
         </h2>

@@ -85,10 +85,10 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
           <li key={c.userId}>
             <button
               type="button"
-              onClick={() => onOpenChat({ id: c.userId, name: c.name, avatar: c.avatar })}
+              onClick={() => onOpenChat({ id: c.userId, name: c.name, avatar: c.avatar, figure: c.figure, verified: c.verified })}
               className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-soft"
             >
-              <Avatar src={c.avatar} name={c.name} className="h-10 w-10 text-sm" />
+              <Avatar src={c.avatar} name={c.name} figure={c.figure} className="h-10 w-10 text-sm" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className={`truncate text-ink ${unread > 0 ? 'font-semibold' : 'font-medium'}`}>

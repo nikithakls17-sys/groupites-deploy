@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
+import StickFigure from '../components/StickFigure';
 import Certifications from '../components/Certifications';
 import LikeButton from '../components/LikeButton';
 import SafetyActions from '../components/SafetyActions';
@@ -95,6 +96,7 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
             <>
               <div className="flex items-center gap-4">
                 <Avatar src={user.avatar} name={user.name} />
+                <StickFigure figure={user.figure} size={80} title={`${user.name || 'Their'} character`} className="shrink-0" />
                 <div>
                   <h1 className="text-ink">{user.name || 'Unnamed user'}</h1>
                   <VerifiedBadge verified={user.verified} showUnverified className="mt-1" />

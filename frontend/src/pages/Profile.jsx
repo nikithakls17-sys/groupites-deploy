@@ -6,6 +6,7 @@ import { locateMe } from '../utils/geolocation';
 import { resizeImage } from '../utils/images';
 import { getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
+import StickFigure from '../components/StickFigure';
 import Certifications from '../components/Certifications';
 import TagChips from '../components/TagChips';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -176,6 +177,7 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
   const [loadState, setLoadState] = useState('loading'); // loading | ready | error
   const [interests, setInterests] = useState([]); // skills & interests, edited on the Interests page
   const [verification, setVerification] = useState(null); // { verified, canVerify, university }
+  const [figure, setFigure] = useState(null); // my stick figure (edited in Settings > My character)
   const isVerified = Boolean(verification?.verified);
   const [savedProfile, setSavedProfile] = useState(DEFAULT_VALUES);
   const [saveState, setSaveState] = useState('idle'); // idle | saving | success | error
@@ -262,6 +264,7 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
         if (cancelled) return;
         setInterests(res.data.interests || []);
         setVerification(res.data.verification || null);
+        setFigure(res.data.figure || null);
         setLoadState('ready');
       })
       .catch((err) => {
@@ -471,6 +474,11 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
               <div className="rounded-full ring-4 ring-on-primary/30">
                 <Avatar src={watch('avatar')} name={watch('name')} />
               </div>
+              {figure && (
+                <div className="flex h-20 w-20 items-end justify-center rounded-full bg-surface ring-4 ring-on-primary/30">
+                  <StickFigure figure={figure} size={72} title="My character" />
+                </div>
+              )}
               <div className="text-on-primary">
                 <h1>My Profile</h1>
                 {isVerified && <VerifiedBadge verified className="mt-1" />}

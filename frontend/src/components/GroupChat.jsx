@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import StickFigure from './StickFigure';
 import axios from 'axios';
 import { X } from 'lucide-react';
 import { getSocket } from '../services/socket';
@@ -364,7 +365,8 @@ export default function GroupChat({ postId, onClose, onUnauthorized, onLeft }) {
               <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                 <div className="max-w-[80%]">
                   {!mine && (
-                    <p className="mb-0.5 text-xs font-medium text-muted">
+                    <p className="mb-0.5 flex items-end gap-1 text-xs font-medium text-muted">
+                      <StickFigure figure={m.sender?.figure} size={20} />
                       {m.sender?.name || 'Unnamed user'}
                     </p>
                   )}

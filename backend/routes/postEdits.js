@@ -27,7 +27,7 @@ const { CATEGORIES, MODES } = Post;
 // Same limits as POST /api/posts in routes/posts.js
 const MAX_TEXT = 2000;
 const MAX_IMAGES = 4;
-const AUTHOR_FIELDS = 'name city state country lat lng interests verified';
+const AUTHOR_FIELDS = 'name city state country lat lng interests verified figure';
 
 // Same shape as the posts in routes/posts.js, so the frontend can treat them alike
 function toPost(post, viewer) {
@@ -53,6 +53,7 @@ function toPost(post, viewer) {
       country: a.country,
       interests: a.interests || [], // skills & interests, so the feed search can match them
       verified: Boolean(a.verified), // "Verified student" badge
+      figure: a.figure || null, // stick figure character
       milesAway:
         hasCoords(viewer) && hasCoords(a) ? Math.round(milesBetween(viewer, a)) : null,
     },

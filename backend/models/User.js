@@ -14,6 +14,14 @@ const userSchema = new mongoose.Schema({
   themeMode: { type: String, enum: ['', 'light', 'dark', 'system'], default: '' },
   // Profile picture as a small JPEG data URL (resized in the browser)
   avatar: { type: String, default: '' },
+  // Stick figure character (utils/figure.js, shared/figure.json). New users get a random one.
+  figure: {
+    type: new mongoose.Schema(
+      { color: String, body: String, eyes: String, arms: String, hat: String },
+      { _id: false }
+    ),
+    default: () => require('../utils/figure').randomFigure(),
+  },
   city: { type: String, default: '' },
   state: { type: String, default: '' },
   country: { type: String, default: '' },

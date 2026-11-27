@@ -84,7 +84,7 @@ function PersonResult({ person, onOpen }) {
       onClick={() => onOpen(person.id)}
       className="flex w-full items-start gap-3 rounded-2xl bg-surface p-4 text-left shadow-sm ring-1 ring-line hover:ring-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      <Avatar src={person.avatar} name={person.name} className="h-11 w-11 text-lg" />
+      <Avatar src={person.avatar} name={person.name} figure={person.figure} className="h-11 w-11 text-lg" />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 font-medium text-ink">
           {person.name || 'Unnamed user'}

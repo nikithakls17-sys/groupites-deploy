@@ -12,6 +12,7 @@ import PostActivity from '../components/PostActivity';
    import InterestedButton from '../components/InterestedButton';
 import SearchBox from '../components/SearchBox';
 import VerifiedBadge from '../components/VerifiedBadge';
+import StickFigure from '../components/StickFigure';
 import { MeetSafelyReminder } from '../components/MeetSafely';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
@@ -417,7 +418,9 @@ export function PostCard({
       {/* On phones Like and Message move under the name when there's no room beside it, instead
           of pushing off the card; from tablets up they stay beside it */}
       <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-2">
+          {author && <StickFigure figure={author.figure} size={36} className="shrink-0" />}
+          <div className="min-w-0">
           {author ? (
             <button
               type="button"
@@ -458,6 +461,7 @@ export function PostCard({
                 Closed
               </span>
             )}
+          </div>
           </div>
         </div>
         {/* You can't like or message yourself (the API rejects both), so no buttons on your own posts */}

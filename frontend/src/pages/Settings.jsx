@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { Check, KeyRound, MapPin, Monitor, Moon, Palette, ShieldOff, Sun, UserCheck } from 'lucide-react';
+import { Check, KeyRound, MapPin, Monitor, Moon, Palette, ShieldOff, Smile, Sun, UserCheck } from 'lucide-react';
 import { MODES, resolveMode, THEMES } from '../utils/theme';
 import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
@@ -8,10 +8,12 @@ import BlockedUsers from '../components/BlockedUsers';
 import VerifyEmail from '../components/VerifyEmail';
 import ChangePassword from '../components/ChangePassword';
 import LocationSettings from '../components/LocationSettings';
+import CharacterBuilder from '../components/CharacterBuilder';
 
 // One section at a time, picked from the menu on the left (a row of tabs on phones), so nothing
 // needs long scrolling. #password, #location ... in the address open that section directly.
 const SECTIONS = [
+  { id: 'character', label: 'My character', icon: Smile, needsLogin: true, intro: 'Your stick figure on your profile, posts, chats and the map.' },
   { id: 'email', label: 'University email', icon: UserCheck, needsLogin: true, intro: 'Verify a university email to create posts and get the Verified student badge.' },
   { id: 'password', label: 'Password', icon: KeyRound, needsLogin: true, intro: 'Change the password you log in with.' },
   { id: 'location', label: 'Location', icon: MapPin, needsLogin: true, intro: 'Used for distance filters, Surprise me and the nearby map.' },
@@ -130,10 +132,10 @@ function Appearance({ theme, mode, onThemeChange, onModeChange, isLoggedIn, onUn
   );
 }
 
-export default function Settings({ theme, onThemeChange, mode, onModeChange, isLoggedIn, onUnauthorized }) {
+export default function Settings({ theme, onThemeChange, mode, onModeChange, isLoggedIn, onUnauthorized, initialSection }) {
   const sections = SECTIONS.filter((s) => isLoggedIn || !s.needsLogin);
   const fromHash = () => sections.find((s) => `#${s.id}` === window.location.hash)?.id;
-  const [active, setActive] = useState(() => fromHash() || sections[0].id);
+  const [active, setActive] = useState(() => initialSection || fromHash() || sections[0].id);
   const section = sections.find((s) => s.id === active) || sections[0];
 
   const open = (id) => {
@@ -178,6 +180,7 @@ export default function Settings({ theme, onThemeChange, mode, onModeChange, isL
             </h2>
             <p className="mt-1 text-sm text-muted">{section.intro}</p>
             <div className="mt-5 max-w-2xl">
+              {section.id === 'character' && <CharacterBuilder onUnauthorized={onUnauthorized} />}
               {section.id === 'email' && <VerifyEmail onUnauthorized={onUnauthorized} />}
               {section.id === 'password' && <ChangePassword onUnauthorized={onUnauthorized} />}
               {section.id === 'location' && <LocationSettings onUnauthorized={onUnauthorized} />}

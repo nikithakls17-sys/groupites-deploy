@@ -1,0 +1,34 @@
+{
+  "colors": [
+    { "id": "cocoa", "label": "Cocoa", "hex": "#7a4e2d" },
+    { "id": "honey", "label": "Honey", "hex": "#d9a441" },
+    { "id": "terracotta", "label": "Terracotta", "hex": "#c8553d" },
+    { "id": "olive", "label": "Olive", "hex": "#6b8e4e" },
+    { "id": "teal", "label": "Teal", "hex": "#2a7f80" },
+    { "id": "plum", "label": "Plum", "hex": "#7d4e7a" },
+    { "id": "navy", "label": "Navy", "hex": "#34495e" },
+    { "id": "rose", "label": "Rose", "hex": "#d97c8a" }
+  ],
+  "body": [
+    { "id": "short", "label": "Short" },
+    { "id": "tall", "label": "Tall" },
+    { "id": "round", "label": "Round" }
+  ],
+  "eyes": [
+    { "id": "dots", "label": "Dots" },
+    { "id": "happy", "label": "Happy" },
+    { "id": "sleepy", "label": "Sleepy" },
+    { "id": "none", "label": "None" }
+  ],
+  "arms": [
+    { "id": "one", "label": "1" },
+    { "id": "two", "label": "2" },
+    { "id": "many", "label": "Too many" }
+  ],
+  "hat": [
+    { "id": "none", "label": "None" },
+    { "id": "cap", "label": "Cap" },
+    { "id": "beanie", "label": "Beanie" },
+    { "id": "tophat", "label": "Top hat" }
+  ]
+}

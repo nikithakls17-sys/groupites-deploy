@@ -42,7 +42,7 @@ export default function Me({ onOpen, badges = {}, isAdmin = false, onLogout, onU
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center gap-4">
-          <Avatar src={me?.avatar} name={me?.name} className="h-16 w-16 text-2xl" />
+          <Avatar src={me?.avatar} name={me?.name} figure={me?.figure} className="h-16 w-16 text-2xl" />
           <div className="min-w-0">
             <h1 className="truncate text-ink">{me?.name || 'Me'}</h1>
             {me && <VerifiedBadge verified={me.verified} showUnverified />}
