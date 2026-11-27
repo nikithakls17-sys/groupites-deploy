@@ -15,6 +15,7 @@ const Message = require('../models/Message');
 const Interest = require('../models/Interest');
 const GroupMessage = require('../models/GroupMessage');
 const Seen = require('../models/Seen');
+const FreeNow = require('../models/FreeNow');
 const Comment = require('../models/Comment');
 const Reaction = require('../models/Reaction');
 const CategoryCount = require('../models/CategoryCount');
@@ -158,6 +159,7 @@ async function wipeSeedData() {
     Like.deleteMany({ $or: [{ liker: { $in: userIds } }, { liked: { $in: userIds } }] }),
     Message.deleteMany({ $or: [{ sender: { $in: userIds } }, { recipient: { $in: userIds } }] }),
     Seen.deleteMany({ user: { $in: userIds } }),
+    FreeNow.deleteMany({ user: { $in: userIds } }),
     Interest.deleteMany({ $or: [{ user: { $in: userIds } }, { post: { $in: postIds } }] }),
     GroupMessage.deleteMany({ $or: [{ sender: { $in: userIds } }, { post: { $in: postIds } }] }),
     Comment.deleteMany({ post: { $in: postIds } }),
@@ -238,6 +240,12 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
     // The demo login last looked at its matches and interested people 3 days ago, so the
     // Notifications panel and the side-menu badges show new things right away
     await Seen.insertMany([{ user: id(TAYLOR), matchesSeenAt: ago(72), interestedSeenAt: ago(72) }]);
+
+    // Two people near campus are "free right now" on the map (spots already ~200 m off)
+    await FreeNow.insertMany([
+      { user: id(AVERY), activity: 'coffee', until: new Date(Date.now() + 3 * 3600e3), lat: 38.7655, lng: -93.7392 },
+      { user: id(RILEY), activity: 'sports', until: new Date(Date.now() + 2 * 3600e3), lat: 38.7584, lng: -93.7318 },
+    ]);
 
     // The Cards page counts per category
     await CategoryCount.rebuild();

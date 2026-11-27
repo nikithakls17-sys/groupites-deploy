@@ -5,7 +5,8 @@ import { Loading } from '../components/PageStates';
 import { ICON } from '../components/icons';
 
 // Lazy-loaded: the map library is only downloaded for logged-in people who reach this page
-const NearbyMap = lazy(() => import('../components/NearbyMap'));
+// The 3D map (MapLibre). It falls back to Raja's NearbyMap by itself when WebGL isn't available.
+const LivingMap = lazy(() => import('../components/LivingMap'));
 
 const STEPS = [
   {
@@ -97,7 +98,7 @@ function Dashboard({ onOpenCards, onOpenPost, onEditProfile, onUnauthorized }) {
   return (
     <div className="h-[calc(100dvh-7.5rem)] sm:h-dvh">
       <Suspense fallback={<Loading label="Loading the map…" />}>
-        <NearbyMap fullScreen onOpenPost={onOpenPost} onOpenCards={onOpenCards} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
+        <LivingMap onOpenPost={onOpenPost} onOpenCards={onOpenCards} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
       </Suspense>
     </div>
   );

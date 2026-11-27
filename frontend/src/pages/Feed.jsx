@@ -32,6 +32,17 @@ function peopleLabel({ peopleNeededMin: lo, peopleNeededMax: hi }) {
   if (lo != null && hi != null) return lo === hi ? `${lo} ${lo === 1 ? 'person' : 'people'} needed` : `${lo}–${hi} people needed`;
   return lo != null ? `${lo}+ people needed` : `Up to ${hi} people needed`;
 }
+// The browser's location, or null when it isn't shared (the post then stands near the author's city)
+const currentSpot = () =>
+  new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve(null),
+      { timeout: 8000, maximumAge: 5 * 60 * 1000 }
+    );
+  });
+
 // Writes a new post, or edits one when `post` is passed. `draft` pre-fills a new post
 // ({ text, mode, eventDate, peopleNeededMin, peopleNeededMax }), e.g. from Make a wish or a campus event.
 export function Composer({ category, post, draft, onPosted, onCancel, onUnauthorized }) {
@@ -43,6 +54,7 @@ export function Composer({ category, post, draft, onPosted, onCancel, onUnauthor
   const [notice, setNotice] = useState(''); // e.g. "waiting for a quick review"
   const [peopleMin, setPeopleMin] = useState(start.peopleNeededMin ?? '');
   const [peopleMax, setPeopleMax] = useState(start.peopleNeededMax ?? '');
+  const [where, setWhere] = useState('city'); // map spot for in-person posts: 'city' | 'here'
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
@@ -95,7 +107,9 @@ export function Composer({ category, post, draft, onPosted, onCancel, onUnauthor
         onPosted(res.data);
         return;
       }
-            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax, eventDate: fromLocalInput(when) || null }, { headers: authHeaders() });
+      // "Where I am now": the browser's location (the server moves it 150-300 m before saving)
+      const here = mode === 'in-person' && where === 'here' ? await currentSpot() : null;
+            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax, eventDate: fromLocalInput(when) || null, ...(here && { here }) }, { headers: authHeaders() });
       // Held back by content moderation: say so instead of showing it in the feed yet
       if (res.data.status === 'pending') setNotice(res.data.notice || 'Your post is waiting for a quick review.');
       else onPosted(res.data);
@@ -185,6 +199,22 @@ export function Composer({ category, post, draft, onPosted, onCancel, onUnauthor
           </button>
         ))}
       </div>
+
+      {!post && mode === 'in-person' && (
+        <fieldset className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink">
+          <legend className="sr-only">Where on the map</legend>
+          <span>Where on the map:</span>
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name={`${textId}-where`} checked={where === 'city'} onChange={() => setWhere('city')} />
+            Around my city
+          </label>
+          <label className="flex items-center gap-1.5">
+            <input type="radio" name={`${textId}-where`} checked={where === 'here'} onChange={() => setWhere('here')} />
+            Where I am now
+          </label>
+          <span className="w-full text-xs text-muted">Never your exact spot: it is moved a little before anyone sees it.</span>
+        </fieldset>
+      )}
        
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink">
            <span>People needed (approx.)</span>

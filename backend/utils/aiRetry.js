@@ -10,6 +10,7 @@ const CategoryCount = require('../models/CategoryCount');
 const ai = require('./ai');
 const { checkWithAI } = require('./sortInterests');
 const { moderateText } = require('./moderation');
+const { aiTopic, topicFromText } = require('./mapPlaces');
 
 const RETRY_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
@@ -65,10 +66,30 @@ async function retryPosts(only = {}) {
   return result;
 }
 
+// Map speech bubbles: a few AI-written words for new in-person posts (utils/mapPlaces.js). Done
+// here, a few at a time, so posting never waits on (or competes with) an extra AI call; until
+// then the bubble uses the first words of the post.
+const BUBBLES_PER_RUN = 10;
+async function writeBubbles(only = {}) {
+  const posts = await Post.find({ bubbleTopic: '', mode: { $ne: 'online' }, closed: { $ne: true }, status: 'live', text: { $ne: '' }, ...only })
+    .sort({ createdAt: -1 })
+    .limit(BUBBLES_PER_RUN)
+    .select('category text')
+    .lean();
+  let written = 0;
+  for (const post of posts) {
+    const topic = await aiTopic(post);
+    // No answer: mark it with the plain words so it isn't asked again and again
+    await Post.updateOne({ _id: post._id }, { bubbleTopic: topic || topicFromText(post) });
+    if (topic) written += 1;
+  }
+  return { tried: posts.length, written };
+}
+
 // One pass over both. Safe to call any time. `only` narrows it, e.g. { tags: { name: /x/ } } (tests).
 async function runOnce(only = {}) {
   if (!ai.isConfigured()) return { tags: { tried: 0, fixed: 0 }, posts: { tried: 0, live: 0, rejected: 0 } };
-  return { tags: await retryTags(only.tags), posts: await retryPosts(only.posts) };
+  return { tags: await retryTags(only.tags), posts: await retryPosts(only.posts), bubbles: await writeBubbles(only.bubbles) };
 }
 
 let running = false;
@@ -91,4 +112,4 @@ function start() {
   return timer;
 }
 
-module.exports = { runOnce, start, MAX_ATTEMPTS, RETRY_MINUTES };
+module.exports = { runOnce, writeBubbles, start, MAX_ATTEMPTS, RETRY_MINUTES };

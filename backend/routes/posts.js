@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const CategoryCount = require('../models/CategoryCount');
@@ -8,6 +9,7 @@ const { hiddenUserIds } = require('../utils/blocks');
 const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = require('../utils/distance');
 const { storeImagesChecked, deleteImages } = require('../utils/cloudinary');
 const { moderateText } = require('../utils/moderation');
+const { spotForNewPost } = require('../utils/mapPlaces');
 const { firstPictureProblem } = require('../utils/pictures');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 const Interest = require('../models/Interest');
@@ -273,7 +275,13 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
     const pending = textCheck.verdict === 'pending' || pictures.verdict === 'pending';
     let created;
     try {
+      // Map spot (in person only): near where they are now, or near their city centre; never exact
+      const newId = new mongoose.Types.ObjectId();
+      const poster = await User.findById(req.user.id).select('lat lng').lean();
+      const here = req.body.here && { lat: Number(req.body.here.lat), lng: Number(req.body.here.lng) };
+      const location = mode === 'online' ? undefined : spotForNewPost(newId, poster, here) || undefined;
             created = await Post.create({
+        _id: newId, location,
         author: req.user.id, category, text, images: stored, mode,
         peopleNeededMin: people.min, peopleNeededMax: people.max,
         eventDate: when.value,

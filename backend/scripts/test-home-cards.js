@@ -15,7 +15,7 @@ const check = (ok, label) => {
 
 (async () => {
   const home = read('pages/Home.jsx');
-  check(/<NearbyMap fullScreen/.test(home), 'Home (logged in) shows the map full screen');
+  check(/<LivingMap/.test(home), 'Home (logged in) shows the map full screen');
   check(!/MyPosts|Welcome back/.test(home), 'Home no longer has My Posts or the greeting');
   check(/h-\[calc\(100dvh-7\.5rem\)\] sm:h-dvh/.test(home), 'the map fills the screen height (between the phone top bar and tab bar)');
 

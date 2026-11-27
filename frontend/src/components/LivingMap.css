@@ -1,0 +1,156 @@
+/* 3D map figures (components/LivingMap.jsx). Colours come from the theme variables. */
+.living-map {
+  isolation: isolate; /* keeps MapLibre's layers under the tab bar and menus */
+}
+
+.lm-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  /* the marker moves with the map; this element only animates inside it */
+}
+.lm-pin:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.lm-bubble {
+  position: relative;
+  max-width: 11rem;
+  margin-bottom: 4px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+  border: 1px solid var(--border);
+  transform-origin: 50% 100%;
+  animation: lm-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--delay, 0s) * 0.4);
+}
+.lm-bubble-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lm-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: translateX(-50%) rotate(45deg);
+}
+.lm-free .lm-bubble {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+.lm-free .lm-bubble-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lm-bubble::after {
+  background: var(--accent);
+  border-color: transparent;
+}
+.lm-mine .lm-bubble {
+  outline: 2px solid var(--primary);
+}
+
+.lm-figure {
+  display: block;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.25));
+  animation: lm-bounce 2.4s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+.lm-pin:hover .lm-figure {
+  animation-duration: 0.6s;
+}
+
+.lm-cluster {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 6px 10px 2px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  animation: lm-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.lm-crowd {
+  display: flex;
+  align-items: flex-end;
+  min-width: 48px;
+  min-height: 30px;
+}
+.lm-crowd svg {
+  margin: 0 -5px;
+  animation: lm-bounce 2s ease-in-out infinite;
+}
+.lm-crowd svg:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.lm-crowd svg:nth-child(3) {
+  animation-delay: 0.6s;
+}
+.lm-count {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@keyframes lm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lm-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-bubble,
+  .lm-figure,
+  .lm-cluster,
+  .lm-crowd svg {
+    animation: none;
+  }
+}

@@ -93,6 +93,8 @@ const postFields = [
   wholeNumber('peopleNeededMin', 'People needed', 1, 1000),
   wholeNumber('peopleNeededMax', 'People needed', 1, 1000),
   body('eventDate').optional({ values: 'falsy' }).isISO8601().withMessage('Enter a valid date and time'),
+  coordinate('here.lat', 90),
+  coordinate('here.lng', 180),
 ];
 
 // --- Rules per route ---
@@ -116,6 +118,7 @@ const rules = {
   ],
   categories: listOfText('categories', 'Categories', 100, 60),
   theme: [text('theme', 'Theme', 40), text('mode', 'Mode', 10)],
+  freeNow: [text('activity', 'Activity', 20, { required: true }), wholeNumber('hours', 'Hours', 1, 4), coordinate('lat', 90), coordinate('lng', 180)],
   describeFigure: [text('text', 'Description', 200, { required: true })],
 
   createPost: [text('category', 'Category', 60, { required: true }), ...postFields],

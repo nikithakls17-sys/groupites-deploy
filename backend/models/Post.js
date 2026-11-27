@@ -24,6 +24,14 @@ const postSchema = new mongoose.Schema(
     peopleNeededMax: { type: Number, min: 1, max: 1000, default: null },
     // Optional "When": the event or meet-up time (utils/eventDate.js). null = no set time.
     eventDate: { type: Date, default: null },
+    // Where it stands on the map (utils/mapPlaces.js): already moved away from where the poster
+    // really is. Older posts have none and get a stable spot near the author's city centre.
+    location: {
+      type: new mongoose.Schema({ lat: Number, lng: Number }, { _id: false }),
+      default: undefined,
+    },
+    // A few words for the map speech bubble, written by the AI when posted ('' = use the text)
+    bubbleTopic: { type: String, default: '' },
     // Content moderation (utils/moderation.js). live = everyone sees it; pending = only the author
     // and admins see it until a retry passes or an admin approves; rejected = an admin said no.
     // Older posts have no status and count as live.
