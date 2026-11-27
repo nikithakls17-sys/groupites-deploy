@@ -95,7 +95,7 @@ function Landing({ onSignUp, onLogin }) {
 // (phones: the space under the top bar; wider screens: the whole height beside the side menu)
 function Dashboard({ onOpenCards, onOpenPost, onEditProfile, onUnauthorized }) {
   return (
-    <div className="h-[calc(100dvh-3.5rem)] sm:h-dvh">
+    <div className="h-[calc(100dvh-7.5rem)] sm:h-dvh">
       <Suspense fallback={<Loading label="Loading the map…" />}>
         <NearbyMap fullScreen onOpenPost={onOpenPost} onOpenCards={onOpenCards} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
       </Suspense>

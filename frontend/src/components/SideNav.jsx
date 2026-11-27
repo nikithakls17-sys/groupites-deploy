@@ -1,21 +1,54 @@
-import { useState } from 'react';
-import { Bell, Heart, House, LayoutGrid, Lock, LogIn, LogOut, Menu, MessageCircle, Search, Settings, ShieldCheck, Sparkles, User } from 'lucide-react';
+import { House, Lock, LogIn, MessageCircle, Plus, Search, Settings, User } from 'lucide-react';
 import { ICON } from './icons';
 
-// locked: shown greyed out with a padlock until setup (profile, then skills) is done
-// badge: number of new things (unread messages, new likes); nothing shows at 0
-function NavLink({ label, icon: Icon, active, onClick, locked = false, badge = 0 }) {
-  if (locked) {
+// The 5 tabs. Every page belongs to one of them, so the right tab lights up wherever you are
+// (and nothing is unreachable: Me links to everything that isn't a tab of its own).
+const TABS = [
+  { key: 'home', label: 'Home', icon: House, pages: ['home'] },
+  { key: 'find', label: 'Find', icon: Search, pages: ['find', 'cards', 'feed', 'user', 'post', 'university'], locked: true },
+  { key: 'newpost', label: 'Post', icon: Plus, pages: ['newpost'], locked: true },
+  { key: 'messages', label: 'Chats', icon: MessageCircle, pages: ['messages'], locked: true, badge: 'messages' },
+  {
+    key: 'me',
+    label: 'Me',
+    icon: User,
+    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'matches', 'settings', 'admin', 'verify'],
+    badge: 'me',
+  },
+];
+
+const tabOf = (page) => TABS.find((t) => t.pages.includes(page))?.key || 'home';
+
+const LOCKED_TITLE = 'Finish your profile and skills & interests first';
+
+function Badge({ count, active }) {
+  if (!count) return null;
+  return (
+    <span
+      aria-label={`${count} new`}
+      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${active ? 'bg-on-accent text-accent' : 'bg-accent text-on-accent'}`}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+// Desktop: one row of the side menu
+function SideLink({ tab, active, locked, count, onClick }) {
+  const Icon = tab.icon;
+  if (tab.key === 'newpost') {
     return (
       <button
         type="button"
-        disabled
-        title="Finish your profile and skills & interests first"
-        className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-on-sidebar opacity-50"
+        onClick={onClick}
+        disabled={locked}
+        title={locked ? LOCKED_TITLE : undefined}
+        aria-current={active ? 'page' : undefined}
+        className="my-2 flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary shadow-sm hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <Icon {...ICON} />
-        <span className="flex-1">{label}</span>
-        <Lock {...ICON} size={14} />
+        <Plus {...ICON} />
+        Post
+        {locked && <Lock {...ICON} size={14} />}
       </button>
     );
   }
@@ -23,165 +56,109 @@ function NavLink({ label, icon: Icon, active, onClick, locked = false, badge = 0
     <button
       type="button"
       onClick={onClick}
+      disabled={locked}
+      title={locked ? LOCKED_TITLE : undefined}
+      aria-current={active ? 'page' : undefined}
       className={
         active
           ? 'flex w-full items-center gap-3 rounded-lg bg-accent px-4 py-2.5 text-left text-sm font-medium text-on-accent'
-          : 'flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-on-sidebar hover:bg-sidebar-hover'
+          : 'flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-left text-sm font-medium text-on-sidebar hover:bg-sidebar-hover disabled:cursor-not-allowed disabled:opacity-50'
       }
     >
       <Icon {...ICON} />
-      {label}
-      {badge > 0 && (
-        <span
-          aria-label={`${badge} new`}
-          className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${
-            active ? 'bg-on-accent text-accent' : 'bg-accent text-on-accent'
-          }`}
-        >
-          {badge > 99 ? '99+' : badge}
+      <span className="flex-1">{tab.label}</span>
+      {locked ? <Lock {...ICON} size={14} /> : <Badge count={count} active={active} />}
+    </button>
+  );
+}
+
+// Phone: one button of the bottom bar. Post is the big round one in the middle.
+function BottomLink({ tab, active, locked, count, onClick }) {
+  const Icon = tab.icon;
+  if (tab.key === 'newpost') {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={locked}
+        aria-label="Post"
+        aria-current={active ? 'page' : undefined}
+        className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-lg ring-4 ring-page disabled:opacity-50"
+      >
+        <Plus {...ICON} size={28} />
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={locked}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium disabled:opacity-40 ${active ? 'text-primary' : 'text-on-sidebar'}`}
+    >
+      <Icon {...ICON} size={22} />
+      {tab.label}
+      {count > 0 && (
+        <span className="absolute left-1/2 top-1 ml-2">
+          <Badge count={count} />
         </span>
       )}
     </button>
   );
 }
 
-export default function SideNav({
-  page,
-  setPage,
-  isLoggedIn,
-  setupLocked = false,
-  badges = {},
-  isAdmin = false,
-  onLogout,
-}) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const go = (key) => {
-    setPage(key);
-    setMobileOpen(false);
+export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false, badges = {} }) {
+  const current = tabOf(page);
+  const counts = {
+    messages: badges.messages || 0,
+    // Me: new likes and new interested people (messages have their own Chats badge)
+    me: (badges.matches || 0) + (badges.interested || 0),
   };
 
-  // Everything new in one number: unread messages, new likes, new interested people
-  const totalNew = (badges.messages || 0) + (badges.matches || 0) + (badges.interested || 0);
-
-  const navLinks = (
-    <>
-      <div className="mb-8">
-        <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
-      </div>
-      <nav className="flex flex-col gap-1">
-        <NavLink label="Home" icon={House} active={page === 'home'} onClick={() => go('home')} />
-        {isLoggedIn ? (
-          <>
-            <NavLink label="Find" icon={Search} active={page === 'find'} locked={setupLocked} onClick={() => go('find')} />
-            <NavLink
-              label="Cards"
-              icon={LayoutGrid}
-              locked={setupLocked}
-              active={['cards', 'feed', 'user'].includes(page)}
-              onClick={() => go('cards')}
-            />
-            <NavLink label="Skills & Interests" icon={Sparkles} active={page === 'interests'} onClick={() => go('interests')} />
-            <NavLink
-              label="Matches"
-              icon={Heart}
-              active={page === 'matches'}
-              locked={setupLocked}
-              badge={badges.matches}
-              onClick={() => go('matches')}
-            />
-            <NavLink
-              label="Messages"
-              icon={MessageCircle}
-              active={page === 'messages'}
-              locked={setupLocked}
-              badge={badges.messages}
-              onClick={() => go('messages')}
-            />
-            <NavLink
-              label="Notifications"
-              icon={Bell}
-              active={page === 'notifications'}
-              locked={setupLocked}
-              badge={totalNew}
-              onClick={() => go('notifications')}
-            />
-            <NavLink label="Profile" icon={User} active={page === 'profile'} onClick={() => go('profile')} />
-            <NavLink label="Settings" icon={Settings} active={page === 'settings'} onClick={() => go('settings')} />
-            {/* Only our team's admin accounts: review posts held back by moderation */}
-            {isAdmin && <NavLink label="Admin" icon={ShieldCheck} active={page === 'admin'} onClick={() => go('admin')} />}
-            <NavLink
-              label="Log out"
-              icon={LogOut}
-              active={false}
-              onClick={() => {
-                onLogout();
-                go('home');
-              }}
-            />
-          </>
-        ) : (
-          // Sign up is reached from the Login page, not the nav
-          <>
-            <NavLink
-              label="Login"
-              icon={LogIn}
-              active={page === 'login' || page === 'signup'}
-              onClick={() => go('login')}
-            />
-            <NavLink label="Settings" icon={Settings} active={page === 'settings'} onClick={() => go('settings')} />
-          </>
-        )}
-      </nav>
-    </>
-  );
+  const loggedOutTabs = [
+    TABS[0],
+    { key: 'login', label: 'Log in', icon: LogIn, pages: ['login', 'signup'] },
+    { key: 'settings', label: 'Settings', icon: Settings, pages: ['settings'] },
+  ];
+  const tabs = isLoggedIn ? TABS : loggedOutTabs;
+  const isActive = (tab) => (isLoggedIn ? current === tab.key : tab.pages.includes(page));
+  const props = (tab) => ({
+    tab,
+    active: isActive(tab),
+    locked: isLoggedIn && setupLocked && Boolean(tab.locked),
+    count: tab.badge ? counts[tab.badge] : 0,
+    onClick: () => setPage(tab.key),
+  });
 
   return (
     <>
-      {/* Mobile top bar: stays at the top while the page scrolls under it */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-sidebar px-4 py-3 sm:hidden">
+      {/* Phone top bar */}
+      <div className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-sidebar px-4 sm:hidden">
         <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
-        <div className="flex items-center gap-1">
-          {isLoggedIn && !setupLocked && (
-            <button
-              type="button"
-              onClick={() => go('find')}
-              aria-label="Find posts and people"
-              className="rounded-lg p-2 text-on-sidebar hover:bg-sidebar-hover"
-            >
-              <Search {...ICON} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
-            className="rounded-lg p-2 text-on-sidebar hover:bg-sidebar-hover"
-          >
-            <Menu {...ICON} />
-          </button>
-        </div>
       </div>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 sm:hidden">
-          <div
-            className="absolute inset-0 bg-scrim"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute inset-y-0 left-0 w-64 bg-sidebar p-6 shadow-xl">
-            {navLinks}
-          </div>
-        </div>
-      )}
+      {/* Phone bottom bar */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-line bg-sidebar px-2 pb-[env(safe-area-inset-bottom)] sm:hidden"
+      >
+        {tabs.map((tab) => (
+          <BottomLink key={tab.key} {...props(tab)} />
+        ))}
+      </nav>
 
-      {/* Desktop sidebar */}
+      {/* Desktop side menu */}
       <aside className="hidden w-64 shrink-0 border-r border-line bg-sidebar p-6 sm:flex sm:flex-col">
-        {navLinks}
+        <div className="mb-8">
+          <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
+        </div>
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          {tabs.map((tab) => (
+            <SideLink key={tab.key} {...props(tab)} />
+          ))}
+        </nav>
       </aside>
     </>
   );
 }
-

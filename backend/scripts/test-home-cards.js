@@ -17,7 +17,7 @@ const check = (ok, label) => {
   const home = read('pages/Home.jsx');
   check(/<NearbyMap fullScreen/.test(home), 'Home (logged in) shows the map full screen');
   check(!/MyPosts|Welcome back/.test(home), 'Home no longer has My Posts or the greeting');
-  check(/h-\[calc\(100dvh-3\.5rem\)\] sm:h-dvh/.test(home), 'the map fills the screen height (under the phone top bar)');
+  check(/h-\[calc\(100dvh-7\.5rem\)\] sm:h-dvh/.test(home), 'the map fills the screen height (between the phone top bar and tab bar)');
 
   const map = read('components/NearbyMap.jsx');
   check(/scrollWheelZoom: fullScreen/.test(map) && /position: 'bottomright'/.test(map), 'full-screen map zooms with the wheel, zoom buttons bottom-right');
@@ -25,7 +25,7 @@ const check = (ok, label) => {
 
   const cards = read('pages/Cards.jsx');
   check(/<MyPosts/.test(cards) && /aria-pressed=\{showMine\}/.test(cards), 'Cards has a "My posts" button showing my posts');
-  check(/postPageFrom === 'cards' \? 'Back to my posts'/.test(read('App.jsx')), 'Back from a post returns to My posts');
+  check(/\['cards', 'myposts'\]\.includes\(postPageFrom\) \? 'Back to my posts'/.test(read('App.jsx')), 'Back from a post returns to My posts');
   const myPosts = read('components/MyPosts.jsx');
   check(/Waiting for review/.test(myPosts) && /Not approved/.test(myPosts) && /Closed/.test(myPosts), 'My posts shows Closed / Waiting for review / Not approved labels');
 

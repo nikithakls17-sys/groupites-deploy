@@ -2,6 +2,11 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const User = require('../models/User');
+const Post = require('../models/Post');
+const GroupMessage = require('../models/GroupMessage');
+const ChatRead = require('../models/ChatRead');
+const { chatPostIdsOf } = require('../utils/groupChat');
+const { VISIBLE } = Post;
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds, isBlockedBetween } = require('../utils/blocks');
@@ -104,6 +109,61 @@ router.get('/conversations', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load conversations' });
+  }
+});
+
+// GET /api/messages/groups -> the post group chats I'm in (as poster or Interested), latest activity first:
+//   [{ postId, category, title, closed, lastMessage, lastSender, lastCreatedAt, unread }]
+// unread = messages from others after my read mark (utils/chatReads.js). Must stay above /:otherUserId.
+router.get('/groups', auth, async (req, res) => {
+  try {
+    const me = req.user.id;
+    const hidden = await hiddenUserIds(me);
+    const ids = (await chatPostIdsOf(me)).map((id) => new mongoose.Types.ObjectId(id));
+    const posts = await Post.find({ _id: { $in: ids }, author: { $nin: hidden }, ...VISIBLE })
+      .select('category text closed createdAt')
+      .lean();
+    if (!posts.length) return res.json([]);
+    const postIds = posts.map((p) => p._id);
+    const [last, reads] = await Promise.all([
+      GroupMessage.aggregate([
+        { $match: { post: { $in: postIds } } },
+        { $sort: { _id: -1 } },
+        { $group: { _id: '$post', text: { $first: '$text' }, sender: { $first: '$sender' }, createdAt: { $first: '$createdAt' } } },
+      ]),
+      ChatRead.find({ user: me, post: { $in: postIds } }).select('post lastRead').lean(),
+    ]);
+    const lastBy = Object.fromEntries(last.map((l) => [String(l._id), l]));
+    const readBy = Object.fromEntries(reads.map((r) => [String(r.post), r.lastRead]));
+    const senders = await User.find({ _id: { $in: last.map((l) => l.sender) } }).select('name').lean();
+    const nameOf = Object.fromEntries(senders.map((u) => [String(u._id), u.name]));
+    const unreadCounts = await Promise.all(
+      posts.map((p) =>
+        GroupMessage.countDocuments({
+          post: p._id,
+          sender: { $ne: me },
+          ...(readBy[String(p._id)] && { _id: { $gt: readBy[String(p._id)] } }),
+        })
+      )
+    );
+    const rows = posts.map((p, i) => {
+      const l = lastBy[String(p._id)];
+      return {
+        postId: p._id,
+        category: p.category,
+        title: (p.text || '').trim().slice(0, 60) || `${p.category} post`,
+        closed: Boolean(p.closed),
+        lastMessage: l?.text || '',
+        lastSender: l ? nameOf[String(l.sender)] || 'Someone' : '',
+        lastCreatedAt: l?.createdAt || p.createdAt,
+        unread: unreadCounts[i],
+      };
+    });
+    rows.sort((a, b) => new Date(b.lastCreatedAt) - new Date(a.lastCreatedAt));
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load group chats' });
   }
 });
 

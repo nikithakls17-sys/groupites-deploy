@@ -20,6 +20,7 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
   const [attempt, setAttempt] = useState(0); // "Try again" bumps this to load again
   const [moreError, setMoreError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
+  const [archive, setArchive] = useState(false); // Archive = my closed posts; otherwise the open ones
 
   // The counts are extra: if they fail, the posts still show without them
   const loadActivity = useCallback((page, isCancelled = () => false) => {
@@ -69,6 +70,8 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
     }
   };
 
+  const shown = posts?.filter((p) => Boolean(p.closed) === archive) ?? null;
+
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -81,6 +84,27 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
           <Plus {...ICON} size={16} />
           New post
         </button>
+      </div>
+
+      <div role="group" aria-label="Open or archived posts" className="mt-3 flex gap-2">
+        {[
+          [false, 'Open'],
+          [true, 'Archive'],
+        ].map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={archive === value}
+            onClick={() => setArchive(value)}
+            className={
+              archive === value
+                ? 'rounded-full bg-accent px-3 py-1 text-sm font-medium text-on-accent'
+                : 'rounded-full bg-surface px-3 py-1 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft'
+            }
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {posts === null && !loadError && <Loading label="Loading your posts…" />}
@@ -106,9 +130,13 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
         </EmptyState>
       )}
 
-      {posts?.length > 0 && (
+      {posts?.length > 0 && shown.length === 0 && (
+        <p className="mt-4 text-sm text-muted">{archive ? 'No closed posts yet. Posts you close move here.' : 'No open posts right now.'}</p>
+      )}
+
+      {shown?.length > 0 && (
         <ul className="mt-4 space-y-3">
-          {posts.map((post) => {
+          {shown.map((post) => {
             const CardIcon = getFeedCategory(post.category)?.icon || Star;
             const counts = activity[post.id];
             const reactions = counts ? Object.values(counts.reactions).reduce((sum, n) => sum + n, 0) : 0;

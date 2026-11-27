@@ -18,6 +18,10 @@ import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import Verify from './pages/Verify';
 import Admin from './pages/Admin';
+import NewPost from './pages/NewPost';
+import Me from './pages/Me';
+import MyPosts from './components/MyPosts';
+import FindTabs from './components/FindTabs';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyMode, applyTheme, fromAccount, getStoredMode, getStoredTheme } from './utils/theme';
@@ -30,10 +34,10 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
+const PROTECTED_PAGES = ['newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
+const SETUP_LOCKED_PAGES = ['newpost', 'cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -53,7 +57,12 @@ const PAGE_PATHS = {
   settings: '/settings',
   verify: '/verify',
   admin: '/admin',
+  newpost: '/post',
+  me: '/me',
+  myposts: '/me/posts',
 };
+// Pages not yet built show up in Me later (item by item)
+const ME_HIDDEN = ['character', 'wishes'];
 // A post's own page has its id in the address: /posts/:id
 const postIdFromPath = (path) => path.match(/^\/posts\/([0-9a-f]{24})\/?$/i)?.[1] || null;
 const pageFromPath = (path) =>
@@ -74,6 +83,7 @@ function App() {
   const [cardsShowMine, setCardsShowMine] = useState(false); // Cards page showing "My posts"
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
+  const [postDraft, setPostDraft] = useState(null); // pre-fills the Post tab (campus events, Make a wish)
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(window.localStorage.getItem('groupites-token'));
@@ -173,6 +183,7 @@ function App() {
     setIsLoggedIn(false);
     setSetup(null);
     setIsAdmin(false);
+    setPage('home');
   };
 
   // Token missing or expired: log out and send them to sign in again.
@@ -251,7 +262,7 @@ function App() {
           <PostPage
             key={postPageId}
             postId={postPageId}
-            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : postPageFrom === 'cards' ? 'Back to my posts' : undefined}
+            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : ['cards', 'myposts'].includes(postPageFrom) ? 'Back to my posts' : undefined}
             onBack={(post) => {
               if (postPageFrom !== 'feed') return setPage(postPageFrom);
               if (!post) return setPage('cards');
@@ -366,6 +377,37 @@ function App() {
             />
           </Suspense>
         );
+      case 'newpost':
+        return (
+          <NewPost
+            key={postDraft ? JSON.stringify(postDraft) : 'blank'}
+            draft={postDraft}
+            onPosted={(post) => {
+              setPostDraft(null);
+              openPostPage(post.id, 'myposts');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'me':
+        return (
+          <Me
+            onOpen={setPage}
+            badges={{ ...badges, notifications: (badges.messages || 0) + (badges.matches || 0) + (badges.interested || 0) }}
+            isAdmin={isAdmin}
+            hidden={ME_HIDDEN}
+            onLogout={handleLogout}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'myposts':
+        return (
+          <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-3xl">
+              <MyPosts onNewPost={() => setPage('newpost')} onOpenPost={(post) => openPostPage(post.id, 'myposts')} onUnauthorized={handleUnauthorized} />
+            </div>
+          </div>
+        );
       case 'admin':
         return <Admin onUnauthorized={handleUnauthorized} />;
       case 'verify':
@@ -442,10 +484,10 @@ function App() {
         isLoggedIn={isLoggedIn}
         setupLocked={setupLocked}
         badges={badges}
-        isAdmin={isAdmin}
-        onLogout={handleLogout}
       />
-      <main className="min-w-0 flex-1">
+      {/* Phones: room at the bottom for the tab bar */}
+      <main className="min-w-0 flex-1 pb-16 sm:pb-0">
+        {isLoggedIn && !setupLocked && ['find', 'cards'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
         {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}
         {renderPage()}
       </main>

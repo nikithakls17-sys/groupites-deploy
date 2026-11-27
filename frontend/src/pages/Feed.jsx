@@ -31,16 +31,17 @@ function peopleLabel({ peopleNeededMin: lo, peopleNeededMax: hi }) {
   if (lo != null && hi != null) return lo === hi ? `${lo} ${lo === 1 ? 'person' : 'people'} needed` : `${lo}–${hi} people needed`;
   return lo != null ? `${lo}+ people needed` : `Up to ${hi} people needed`;
 }
-// Writes a new post, or edits one when `post` is passed
-function Composer({ category, post, onPosted, onCancel, onUnauthorized }) {
-  
-  const [text, setText] = useState(post?.text || '');
+// Writes a new post, or edits one when `post` is passed. `draft` pre-fills a new post
+// ({ text, mode, eventDate, peopleNeededMin, peopleNeededMax }), e.g. from Make a wish or a campus event.
+export function Composer({ category, post, draft, onPosted, onCancel, onUnauthorized }) {
+  const start = post || draft || {};
+  const [text, setText] = useState(start.text || '');
   const [images, setImages] = useState(post?.images || []);
-  const [mode, setMode] = useState(post?.mode || 'in-person');
-  const [when, setWhen] = useState(toLocalInput(post?.eventDate)); // optional event time
+  const [mode, setMode] = useState(start.mode || 'in-person');
+  const [when, setWhen] = useState(toLocalInput(start.eventDate)); // optional event time
   const [notice, setNotice] = useState(''); // e.g. "waiting for a quick review"
-  const [peopleMin, setPeopleMin] = useState(post?.peopleNeededMin ?? '');
-  const [peopleMax, setPeopleMax] = useState(post?.peopleNeededMax ?? '');
+  const [peopleMin, setPeopleMin] = useState(start.peopleNeededMin ?? '');
+  const [peopleMax, setPeopleMax] = useState(start.peopleNeededMax ?? '');
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
