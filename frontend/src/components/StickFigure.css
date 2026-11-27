@@ -1,0 +1,38 @@
+/* Little gestures for stick figures (components/StickFigure.jsx): a waving hand waves,
+   cheering arms bob. */
+.fig-wave {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: fig-wave 1.3s ease-in-out infinite;
+}
+.fig-cheer {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: fig-cheer 1.6s ease-in-out infinite;
+}
+
+@keyframes fig-wave {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes fig-cheer {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.82);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fig-wave,
+  .fig-cheer {
+    animation: none;
+  }
+}

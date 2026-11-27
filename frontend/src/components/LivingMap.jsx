@@ -302,7 +302,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
           <button
             type="button"
             onClick={() => setFreeOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent shadow-lg"
+            className="flex items-center gap-2 rounded-full bg-[#2f74ff] px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-[#1f5fe6]"
           >
             <Coffee {...ICON} size={18} />
             {data.mine ? freeText(data.mine) : 'I’m free right now'}
@@ -412,7 +412,7 @@ function FreePanel({ mine, onClose, onChanged, onUnauthorized }) {
     }
   };
 
-  const chip = (on) => `rounded-full px-3 py-1 text-sm font-medium ${on ? 'bg-accent text-on-accent' : 'bg-surface text-ink ring-1 ring-line hover:bg-soft'}`;
+  const chip = (on) => `rounded-full px-3 py-1 text-sm font-medium ${on ? 'bg-[#2f74ff] text-white' : 'bg-surface text-ink ring-1 ring-line hover:bg-soft'}`;
 
   return (
     <div className="w-80 max-w-full rounded-2xl bg-surface p-4 shadow-xl ring-1 ring-line" role="dialog" aria-label="I'm free right now">

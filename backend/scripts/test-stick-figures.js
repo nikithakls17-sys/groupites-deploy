@@ -37,33 +37,63 @@ const isValid = (f) => !figures.validateFigure(f).error;
 (async () => {
   // --- The options ---
   check(options.colors.length === 8, '8 color swatches');
+  // Really bright (saturated) colours, and no yellow that would melt into the beige map
+  const hsl = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d) h = max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return { h: (h + 360) % 360, s: sat };
+  };
+  const dull = options.colors.filter((c) => c.id !== 'ink' && hsl(c.hex).s < 0.85);
+  check(dull.length === 0, `colours are really bright (dull: ${dull.map((c) => c.label).join(', ') || 'none'})`);
+  check(!options.colors.some((c) => hsl(c.hex).h > 40 && hsl(c.hex).h < 75), 'no yellow figure colours');
+  check(/drop-shadow\(1px 0 0 #fff\)/.test(read('components/LivingMap.css')), 'figures get a white outline on the map so they stand out');
+  check(!/var\(--accent\)/.test(read('components/LivingMap.css')) && !/bg-accent/.test(read('components/LivingMap.jsx')), 'the map does not use the yellow accent');
+  check(figures.ALLOWED.hair.join() === 'none,short,long,curly,buns', 'hair: none, short, long, curly, buns');
   check(figures.ALLOWED.body.join() === 'short,tall,round', 'body: short, tall, round');
   check(figures.ALLOWED.eyes.join() === 'dots,happy,sleepy,none', 'eyes: dots, happy, sleepy, none');
-  check(figures.ALLOWED.arms.join() === 'one,two,many', 'arms: 1, 2, too many');
   check(figures.ALLOWED.hat.join() === 'none,cap,beanie,tophat', 'hat: none, cap, beanie, top hat');
 
   // --- Validation ---
-  const good = { color: 'plum', body: 'tall', eyes: 'happy', arms: 'many', hat: 'tophat' };
+  const good = { color: 'violet', body: 'tall', hair: 'curly', eyes: 'happy', arms: 'many', hat: 'tophat', accessory: 'scarf', accColor: 'green', aid: 'wheelchair' };
   check(figures.validateFigure(good).figure?.hat === 'tophat', 'a valid figure passes');
-  check(Object.keys(figures.validateFigure({ ...good, wings: 'yes' }).figure).length === 5, 'extra keys are dropped');
+  check(Object.keys(figures.validateFigure({ ...good, wings: 'yes' }).figure).length === 9, 'extra keys are dropped');
+  check(figures.ALLOWED.arms.join() === 'relaxed,wave,cheer,hips,point,many', 'arms are gestures: relaxed, wave, cheer, hands on hips, point, too many');
+  check(figures.ALLOWED.accessory.join() === 'none,glasses,sunglasses,scarf,headphones,backpack', 'accessories: glasses, sunglasses, scarf, headphones, backpack');
+  check(figures.ALLOWED.accColor.length === 8, 'hats and accessories have their own colour (8 to pick from)');
+  check(['wheelchair', 'cane', 'whitecane', 'crutches', 'hearing', 'prosthetic'].every((a) => figures.ALLOWED.aid.includes(a)), 'accessibility: wheelchair, cane, white cane, crutches, hearing aid, prosthetic leg');
+  check(Boolean(figures.validateFigure({ ...good, hair: 'mohawk' }).error), 'hair that does not exist is rejected');
   check(Boolean(figures.validateFigure({ ...good, color: 'purple' }).error), 'a color outside the swatches is rejected');
   check(Boolean(figures.validateFigure({ ...good, hat: 'crown' }).error), 'a hat that does not exist is rejected');
   check(Boolean(figures.validateFigure({ ...good, body: undefined }).error), 'a missing part is rejected');
   check(Boolean(figures.validateFigure('tophat').error), 'something that is not an object is rejected');
-  check(Array.from({ length: 200 }, figures.randomFigure).every(isValid), 'Surprise me always gives an allowed combination');
+  const randoms = Array.from({ length: 300 }, () => figures.randomFigure());
+  check(randoms.every(isValid), 'Surprise me always gives an allowed combination');
+  check(randoms.every((f) => f.aid === 'none'), 'random figures never get an accessibility aid (only the person picks it)');
+  check(figures.randomFigure('wheelchair').aid === 'wheelchair', 'Surprise me keeps the accessibility aid someone chose');
 
   // --- Describe it (fake AI) ---
   const realAsk = ai.askJSON;
   let askedPrompt = '';
   ai.askJSON = async (prompt) => {
     askedPrompt = prompt;
-    return { data: { figure: { color: 'Plum', body: 'tall', eyes: 'dots', arms: 'many', hat: 'tophat' } }, model: 'test' };
+    return { data: { figure: { color: 'Violet', body: 'tall', hair: 'long', eyes: 'dots', arms: 'many', hat: 'tophat', accessory: 'glasses', accColor: 'coral' } }, model: 'test' };
   };
-  let d = await figures.describeFigure('tall purple guy with a top hat and lots of arms');
-  check(d.source === 'ai' && d.figure.color === 'plum' && d.figure.hat === 'tophat' && d.figure.arms === 'many', 'the AI answer is used when every part is allowed');
+  let d = await figures.describeFigure('tall purple person with long hair, a top hat and lots of arms');
+  check(d.source === 'ai' && d.figure.color === 'violet' && d.figure.hair === 'long' && d.figure.hat === 'tophat' && d.figure.arms === 'many', 'the AI answer is used when every part is allowed');
+  check(/never assume a gender/.test(askedPrompt), 'the AI is told never to assume a gender');
+  check(d.figure.aid === 'none' && d.figure.accessory === 'glasses', 'no aid unless asked; the accessory is used');
+  ai.askJSON = async () => ({ data: { figure: { ...good, aid: 'wheelchair' } }, model: 'test' });
+  d = await figures.describeFigure('person in a wheelchair with a green scarf');
+  check(d.source === 'ai' && d.figure.aid === 'wheelchair', 'asking for a wheelchair gives one');
   check(/ONLY these exact ids/.test(askedPrompt) && /tophat/.test(askedPrompt), 'the prompt lists the allowed options only');
 
-  ai.askJSON = async () => ({ data: { figure: { color: 'purple', body: 'giant', eyes: 'laser', arms: 'many', hat: 'crown' } }, model: 'test' });
+  ai.askJSON = async () => ({ data: { figure: { ...good, body: 'giant', eyes: 'laser', hat: 'crown' } }, model: 'test' });
   d = await figures.describeFigure('a giant with laser eyes and a crown');
   check(d.source === 'random' && isValid(d.figure), 'an AI answer with made-up options falls back to Surprise me');
 
@@ -81,8 +111,15 @@ const isValid = (f) => !figures.validateFigure(f).error;
   // --- New users get a random one; older ones get one at start-up ---
   check(isValid(new User({ email: 'x@y.z' }).figure), 'a new account gets a random figure');
   await mongoose.connect(process.env.MONGO_URI);
-  const missing = await User.countDocuments({ 'figure.color': { $exists: false } });
-  check(missing === 0, `every account has a figure (${missing} missing)`);
+  const missing = await User.countDocuments({ $or: [{ 'figure.color': { $exists: false } }, { 'figure.hair': { $exists: false } }, { 'figure.aid': { $exists: false } }] });
+  check(missing === 0, `every account has a figure with hair (${missing} missing)`);
+  // An old earthy color moves to the bright one that replaced it
+  const tmp = await User.collection.insertOne({ email: `figure-test-${Date.now()}@test.invalid`, name: 'x', figure: { color: 'plum', body: 'short', eyes: 'dots', arms: 'two', hat: 'none' } });
+  await figures.giveMissingFigures(User);
+  const upgraded = await User.findById(tmp.insertedId).lean();
+  check(upgraded.figure.color === 'violet' && figures.ALLOWED.hair.includes(upgraded.figure.hair), 'old figures get the new bright color and some hair');
+  check(upgraded.figure.arms === 'relaxed' && upgraded.figure.aid === 'none' && upgraded.figure.accessory === 'none' && isValid(upgraded.figure), 'old figures get the new parts (old "2 arms" becomes relaxed)');
+  await User.deleteOne({ _id: tmp.insertedId });
   await mongoose.disconnect();
 
   // --- Saving through the API ---
@@ -92,7 +129,7 @@ const isValid = (f) => !figures.validateFigure(f).error;
   const original = me.data.figure;
   const saved = await call('PUT', '/api/users/me/figure', u.token, good);
   check(saved.status === 200 && saved.data.figure.hat === 'tophat', 'PUT /api/users/me/figure saves it');
-  check((await call('GET', '/api/users/me', u.token)).data.figure.color === 'plum', 'the saved figure comes back');
+  check((await call('GET', '/api/users/me', u.token)).data.figure.color === 'violet', 'the saved figure comes back');
   check((await call('PUT', '/api/users/me/figure', u.token, { ...good, eyes: 'lasers' })).status === 400, 'saving an option that does not exist is rejected');
   check((await call('PUT', '/api/users/me/figure', null, good)).status === 401, 'saving needs a login');
   check((await call('POST', '/api/users/me/figure/describe', u.token, { text: '' })).status === 400, 'Describe it needs some words');
@@ -106,13 +143,31 @@ const isValid = (f) => !figures.validateFigure(f).error;
   const posts = feed.data.posts || feed.data;
   check(Array.isArray(posts) && posts.length > 0 && posts.every((p) => isValid(p.author?.figure)), 'posts include the author figure');
 
+  // --- Seeded people: a good mix of every colour, gesture, accessory and aid ---
+  await mongoose.connect(process.env.MONGO_URI);
+  const seeded = (await User.find({ email: /@seed\.test$/ }).select('figure').lean()).map((u) => u.figure);
+  await mongoose.disconnect();
+  for (const part of ['color', 'arms', 'accessory', 'hair', 'body']) {
+    const used = new Set(seeded.map((f) => f[part]));
+    const missingIds = figures.ALLOWED[part].filter((id) => !used.has(id));
+    check(missingIds.length === 0, `seeded people use every ${part} (missing: ${missingIds.join(', ') || 'none'})`);
+  }
+  check(new Set(seeded.map((f) => f.aid).filter((a) => a !== 'none')).size >= 3, 'some seeded people use accessibility aids');
+
   // --- The drawing and the builder ---
   const svg = read('components/StickFigure.jsx');
   check(['tall', 'short', 'round'].every((b) => svg.includes(`${b}: {`)) && /'cap'/.test(svg) && /'beanie'/.test(svg) && /'tophat'/.test(svg), 'StickFigure draws every body and hat');
+  check(['short', 'long', 'curly', 'buns'].every((h) => svg.includes(`kind === '${h}'`)), 'StickFigure draws every hairstyle');
+  check(['glasses', 'sunglasses', 'scarf', 'headphones'].every((a) => svg.includes(`kind === '${a}'`)) && /Backpack/.test(svg), 'StickFigure draws every accessory');
+  check(['wheelchair', 'prosthetic', 'cane', 'whitecane', 'crutches', 'hearing'].every((a) => svg.includes(`'${a}'`)), 'StickFigure draws every accessibility aid');
+  check(['wave', 'cheer', 'hips', 'point'].every((g) => svg.includes(`case '${g}'`)) && /fig-wave/.test(read('components/StickFigure.css')), 'StickFigure draws every gesture, and the wave moves');
+  const builder2 = read('components/CharacterBuilder.jsx');
+  check(/Accessibility/.test(builder2) && /Hat & accessory colour/.test(builder2), 'the builder has accessibility and an accessory colour');
+  check(!/guy|girl|boy/i.test(read('components/CharacterBuilder.jsx')), 'the builder uses gender-neutral words');
   check(/'many'/.test(svg) && /manyArms: 10/.test(svg) && /manyArms: 6/.test(svg), '"Too many" draws 6-10 wiggly arms');
   const builder = read('components/CharacterBuilder.jsx');
   check(/Surprise me/.test(builder) && /Describe it/.test(builder) && /aria-live="polite"/.test(builder), 'builder has a live preview, Surprise me and Describe it');
-  check(/setFigure\(surprise\(\)\)/.test(builder.slice(builder.indexOf('const describe'))), 'the builder falls back to Surprise me if the request fails');
+  check(/setFigure\(\(f\) => surprise\(f\?\.aid\)\)/.test(builder.slice(builder.indexOf('const describe'))), 'the builder falls back to Surprise me if the request fails');
   check(/id: 'character', label: 'My character'/.test(read('pages/Settings.jsx')), 'Settings has a My character section');
   check(/figure=\{/.test(read('components/ChatWindow.jsx')) && /StickFigure/.test(read('components/GroupChat.jsx')), 'figures show in chats');
   check(/StickFigure figure=\{author.figure\}/.test(read('pages/Feed.jsx')), 'figures show on posts');

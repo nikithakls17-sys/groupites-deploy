@@ -42,6 +42,27 @@ const ALL_CARDS = ['Tech', 'Arts & Crafts', 'Music', 'Food & Cooking', 'Entertai
 
 // user1 .. user15, in this order (the first 12 are what the test scripts use; keep their order).
 // "at" nudges a pin a little so people in the same city don't sit on top of each other on the map.
+// Stick figures for user1 .. user15 (same order as `people`): together they show every colour,
+// body, hair, gesture, hat and accessory, and several accessibility aids, so the map looks varied.
+const f = (color, body, hair, eyes, arms, hat, accessory, accColor, aid = 'none') => ({ color, body, hair, eyes, arms, hat, accessory, accColor, aid });
+const FIGURES = [
+  f('coral', 'short', 'curly', 'happy', 'wave', 'none', 'headphones', 'blue'),
+  f('tangerine', 'tall', 'long', 'dots', 'point', 'none', 'glasses', 'violet'),
+  f('pink', 'round', 'buns', 'happy', 'cheer', 'none', 'scarf', 'teal', 'wheelchair'),
+  f('green', 'tall', 'short', 'sleepy', 'hips', 'cap', 'backpack', 'coral'),
+  f('teal', 'short', 'none', 'dots', 'many', 'beanie', 'none', 'pink'),
+  f('violet', 'round', 'curly', 'happy', 'relaxed', 'none', 'sunglasses', 'tangerine', 'cane'),
+  f('blue', 'tall', 'long', 'happy', 'wave', 'tophat', 'scarf', 'pink', 'hearing'),
+  f('ink', 'short', 'short', 'dots', 'cheer', 'none', 'headphones', 'green'),
+  f('coral', 'round', 'long', 'sleepy', 'point', 'cap', 'none', 'ink', 'prosthetic'),
+  f('tangerine', 'short', 'buns', 'happy', 'relaxed', 'none', 'glasses', 'blue', 'whitecane'),
+  f('pink', 'tall', 'curly', 'dots', 'hips', 'beanie', 'backpack', 'violet'),
+  f('green', 'short', 'long', 'happy', 'wave', 'none', 'scarf', 'coral', 'crutches'),
+  f('teal', 'tall', 'buns', 'happy', 'cheer', 'none', 'backpack', 'tangerine'), // Taylor, the demo login
+  f('violet', 'short', 'short', 'dots', 'many', 'cap', 'sunglasses', 'green'),
+  f('blue', 'round', 'curly', 'happy', 'point', 'none', 'glasses', 'coral', 'wheelchair'),
+];
+
 const people = [
   { name: 'Jamie Rivera',  city: 'Warrensburg', state: 'Missouri',   country: 'United States', skills: ['Frontend', 'Piano'],               interests: ['Movies', 'Gaming'],     bio: 'CS junior who loves building small web apps and playing piano.', university: UCM },
   { name: 'Priya Nair',    city: 'Warrensburg', state: 'Missouri',   country: 'United States', skills: ['UI/UX Design', 'Photography'],     interests: ['Travel'],               bio: 'Designer and photographer. Always looking for a good photo walk.', university: UCM },
@@ -188,7 +209,7 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
         const verified = i === VERIFIED_SEED_USER - 1
           ? { verified: true, verifiedAt: new Date(), university: UCM, universityDomain: 'ucmo.edu' }
           : { verified: false };
-        return { ...fields, ...COORDS[p.city], ...at, email: `user${i + 1}@seed.test`, password, ...verified };
+        return { ...fields, ...COORDS[p.city], ...at, email: `user${i + 1}@seed.test`, password, ...verified, figure: FIGURES[i] };
       })
     );
     const id = (i) => users[i]._id;

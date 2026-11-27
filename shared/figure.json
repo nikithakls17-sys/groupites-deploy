@@ -1,18 +1,35 @@
 {
   "colors": [
-    { "id": "cocoa", "label": "Cocoa", "hex": "#7a4e2d" },
-    { "id": "honey", "label": "Honey", "hex": "#d9a441" },
-    { "id": "terracotta", "label": "Terracotta", "hex": "#c8553d" },
-    { "id": "olive", "label": "Olive", "hex": "#6b8e4e" },
-    { "id": "teal", "label": "Teal", "hex": "#2a7f80" },
-    { "id": "plum", "label": "Plum", "hex": "#7d4e7a" },
-    { "id": "navy", "label": "Navy", "hex": "#34495e" },
-    { "id": "rose", "label": "Rose", "hex": "#d97c8a" }
+    { "id": "coral", "label": "Red", "hex": "#ff2e4d" },
+    { "id": "tangerine", "label": "Orange", "hex": "#ff7a00" },
+    { "id": "pink", "label": "Hot pink", "hex": "#ff2fb0" },
+    { "id": "green", "label": "Green", "hex": "#00d25b" },
+    { "id": "teal", "label": "Cyan", "hex": "#00bcd4" },
+    { "id": "violet", "label": "Purple", "hex": "#9d4dff" },
+    { "id": "blue", "label": "Blue", "hex": "#2f74ff" },
+    { "id": "ink", "label": "Ink", "hex": "#1f2937" }
   ],
+  "oldColors": {
+    "cocoa": "ink",
+    "honey": "tangerine",
+    "terracotta": "coral",
+    "olive": "green",
+    "plum": "violet",
+    "navy": "blue",
+    "rose": "pink"
+  },
+  "oldArms": { "one": "wave", "two": "relaxed" },
   "body": [
     { "id": "short", "label": "Short" },
     { "id": "tall", "label": "Tall" },
     { "id": "round", "label": "Round" }
+  ],
+  "hair": [
+    { "id": "none", "label": "None" },
+    { "id": "short", "label": "Short" },
+    { "id": "long", "label": "Long" },
+    { "id": "curly", "label": "Curly" },
+    { "id": "buns", "label": "Buns" }
   ],
   "eyes": [
     { "id": "dots", "label": "Dots" },
@@ -21,8 +38,11 @@
     { "id": "none", "label": "None" }
   ],
   "arms": [
-    { "id": "one", "label": "1" },
-    { "id": "two", "label": "2" },
+    { "id": "relaxed", "label": "Relaxed" },
+    { "id": "wave", "label": "Wave" },
+    { "id": "cheer", "label": "Cheer" },
+    { "id": "hips", "label": "Hands on hips" },
+    { "id": "point", "label": "Point" },
     { "id": "many", "label": "Too many" }
   ],
   "hat": [
@@ -30,5 +50,22 @@
     { "id": "cap", "label": "Cap" },
     { "id": "beanie", "label": "Beanie" },
     { "id": "tophat", "label": "Top hat" }
+  ],
+  "accessory": [
+    { "id": "none", "label": "None" },
+    { "id": "glasses", "label": "Glasses" },
+    { "id": "sunglasses", "label": "Sunglasses" },
+    { "id": "scarf", "label": "Scarf" },
+    { "id": "headphones", "label": "Headphones" },
+    { "id": "backpack", "label": "Backpack" }
+  ],
+  "aid": [
+    { "id": "none", "label": "None" },
+    { "id": "wheelchair", "label": "Wheelchair" },
+    { "id": "cane", "label": "Walking cane" },
+    { "id": "whitecane", "label": "White cane" },
+    { "id": "crutches", "label": "Crutches" },
+    { "id": "hearing", "label": "Hearing aid" },
+    { "id": "prosthetic", "label": "Prosthetic leg" }
   ]
 }

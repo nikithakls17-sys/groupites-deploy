@@ -17,7 +17,7 @@ const userSchema = new mongoose.Schema({
   // Stick figure character (utils/figure.js, shared/figure.json). New users get a random one.
   figure: {
     type: new mongoose.Schema(
-      { color: String, body: String, eyes: String, arms: String, hat: String },
+      { color: String, body: String, hair: String, eyes: String, arms: String, hat: String, accessory: String, accColor: String, aid: String },
       { _id: false }
     ),
     default: () => require('../utils/figure').randomFigure(),
