@@ -1,13 +1,13 @@
 {
   "colors": [
-    { "id": "coral", "label": "Red", "hex": "#ff2e4d" },
-    { "id": "tangerine", "label": "Orange", "hex": "#ff7a00" },
-    { "id": "pink", "label": "Hot pink", "hex": "#ff2fb0" },
-    { "id": "green", "label": "Green", "hex": "#00d25b" },
-    { "id": "teal", "label": "Cyan", "hex": "#00bcd4" },
-    { "id": "violet", "label": "Purple", "hex": "#9d4dff" },
-    { "id": "blue", "label": "Blue", "hex": "#2f74ff" },
-    { "id": "ink", "label": "Ink", "hex": "#1f2937" }
+    { "id": "coral", "label": "Red", "hex": "#d64545" },
+    { "id": "tangerine", "label": "Orange", "hex": "#e07b39" },
+    { "id": "pink", "label": "Pink", "hex": "#d6589b" },
+    { "id": "green", "label": "Green", "hex": "#3c9a5f" },
+    { "id": "teal", "label": "Teal", "hex": "#2a9d8f" },
+    { "id": "violet", "label": "Purple", "hex": "#8058c7" },
+    { "id": "blue", "label": "Blue", "hex": "#2f5fa8" },
+    { "id": "ink", "label": "Ink", "hex": "#374151" }
   ],
   "oldColors": {
     "cocoa": "ink",

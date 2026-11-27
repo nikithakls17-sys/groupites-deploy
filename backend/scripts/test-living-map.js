@@ -81,6 +81,22 @@ function meters(a, b) {
   check(!map.data.posts.some((p) => onlineIds.includes(String(p.id))), 'online posts are not on the map');
   check((await call('GET', '/api/map')).status === 401, 'the map needs a login');
 
+  // --- Wherever you look: the area on screen, anywhere in the world ---
+  const la = { lat: 34.0522, lng: -118.2437 };
+  const laBox = `${la.lng - 0.5},${la.lat - 0.5},${la.lng + 0.5},${la.lat + 0.5}`;
+  const laMap = await call('GET', `/api/map?bbox=${laBox}`, taylor.token);
+  check(laMap.status === 200 && laMap.data.posts.length >= 1, `looking at Los Angeles shows its posts (${laMap.data.posts?.length})`);
+  check(laMap.data.posts.every((p) => meters(p, la) < 80000), 'and only posts in that area');
+  check(!map.data.posts.some((p) => laMap.data.posts.some((q) => q.id === p.id)), 'the first view (around my city) does not include Los Angeles');
+  const world = await call('GET', '/api/map?bbox=-180,-85,180,85', taylor.token);
+  const worldCities = new Set(world.data.posts.map((p) => `${Math.round(p.lat)},${Math.round(p.lng)}`));
+  check(world.data.posts.length > map.data.posts.length && worldCities.size >= 4, `zoomed out to the world: posts from many places (${worldCities.size})`);
+  const across = await call('GET', '/api/map?bbox=170,-50,-170,-30', taylor.token);
+  check(across.status === 200, 'an area across the date line works');
+  check((await call('GET', '/api/map?bbox=1,2,3', taylor.token)).status === 400, 'a broken area is rejected');
+  check((await call('GET', '/api/map?bbox=0,50,10,40', taylor.token)).status === 400, 'an upside-down area is rejected');
+  check(world.data.posts.length <= 500, 'at most 500 posts at once');
+
   // --- A new post with "Where I am now" ---
   const spot = { lat: 38.758, lng: -93.74 };
   const made = await call('POST', '/api/posts', taylor.token, { category: 'Outdoors', text: `${STAMP} frisbee`, mode: 'in-person', here: spot });
@@ -123,6 +139,8 @@ function meters(a, b) {
   await call('POST', `/api/blocks/${jordan.id}`, taylor.token);
   const blockedView = await call('GET', '/api/map', taylor.token);
   check(!blockedView.data.free.some((f) => f.userId === jordan.id) && !blockedView.data.posts.some((p) => String(p.author.id) === jordan.id), 'after blocking, Taylor sees none of Jordan');
+  const blockedWorld = await call('GET', '/api/map?bbox=-180,-85,180,85', taylor.token);
+  check(!blockedWorld.data.posts.some((p) => String(p.author.id) === jordan.id), 'not even when looking at the whole world');
   const otherWay = await call('GET', '/api/map', jordan.token);
   check(!otherWay.data.posts.some((p) => String(p.author.id) === taylor.id), 'and Jordan sees none of Taylor');
   await call('DELETE', `/api/blocks/${jordan.id}`, taylor.token);
@@ -161,6 +179,9 @@ function meters(a, b) {
   check(/lm-pop/.test(read('components/LivingMap.css')) && /lm-bounce/.test(read('components/LivingMap.css')), 'bubbles pop in and figures idle-bounce');
   check(/<InterestedButton/.test(living) && /VerifiedBadge/.test(living) && /spots? left|spot\$\{/.test(living), 'the card has when, spots left, verified badge and I’m interested');
   check(/import\('\.\/NearbyMap'\)/.test(living), 'falls back to the Leaflet map without WebGL');
+  check(/on\('moveend'/.test(living) && /bbox: area/.test(living), 'moving the map loads what is on screen');
+  check(/const pitchFor = /.test(living) && /setMaxPitch/.test(living), 'zooming out flattens the tilt');
+  check(/sky: \{/.test(read('utils/mapStyle.js')), 'a soft sky instead of a hard horizon line');
   check(/<LivingMap/.test(read('pages/Home.jsx')), 'Home shows the 3D map');
   check(/Where I am now/.test(read('pages/Feed.jsx')), 'the post form can place an in-person post where you are');
 

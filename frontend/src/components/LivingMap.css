@@ -56,7 +56,7 @@
   transform: translateX(-50%) rotate(45deg);
 }
 .lm-free .lm-bubble {
-  background: #2f74ff;
+  background: #2f5fa8;
   color: #fff;
   border-color: transparent;
 }
@@ -67,7 +67,7 @@
   text-overflow: ellipsis;
 }
 .lm-bubble::after {
-  background: #2f74ff;
+  background: #2f5fa8;
   border-color: transparent;
 }
 .lm-mine .lm-bubble {

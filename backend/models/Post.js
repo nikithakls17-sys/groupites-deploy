@@ -51,6 +51,7 @@ const postSchema = new mongoose.Schema(
 postSchema.index({ category: 1, createdAt: -1 });
 postSchema.index({ eventDate: 1 });
 postSchema.index({ status: 1, createdAt: -1 });
+postSchema.index({ 'location.lat': 1, 'location.lng': 1 }); // the map: posts in the area on screen
 
 module.exports = mongoose.model('Post', postSchema);
 module.exports.CATEGORIES = CATEGORIES;

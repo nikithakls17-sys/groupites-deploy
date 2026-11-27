@@ -49,8 +49,13 @@ const isValid = (f) => !figures.validateFigure(f).error;
     if (d) h = max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
     return { h: (h + 360) % 360, s: sat };
   };
-  const dull = options.colors.filter((c) => c.id !== 'ink' && hsl(c.hex).s < 0.85);
-  check(dull.length === 0, `colours are really bright (dull: ${dull.map((c) => c.label).join(', ') || 'none'})`);
+  // Clear basic colours that sit well on the map: not dull, not neon
+  const hslL = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+  };
+  const offTone = options.colors.filter((c) => c.id !== 'ink' && (hsl(c.hex).s < 0.4 || hsl(c.hex).s > 0.75 || hslL(c.hex) < 0.35 || hslL(c.hex) > 0.6));
+  check(offTone.length === 0, `colours are clear but easy on the eyes (off: ${offTone.map((c) => c.label).join(', ') || 'none'})`);
   check(!options.colors.some((c) => hsl(c.hex).h > 40 && hsl(c.hex).h < 75), 'no yellow figure colours');
   check(/drop-shadow\(1px 0 0 #fff\)/.test(read('components/LivingMap.css')), 'figures get a white outline on the map so they stand out');
   check(!/var\(--accent\)/.test(read('components/LivingMap.css')) && !/bg-accent/.test(read('components/LivingMap.jsx')), 'the map does not use the yellow accent');
@@ -145,7 +150,12 @@ const isValid = (f) => !figures.validateFigure(f).error;
 
   // --- Seeded people: a good mix of every colour, gesture, accessory and aid ---
   await mongoose.connect(process.env.MONGO_URI);
-  const seeded = (await User.find({ email: /@seed\.test$/ }).select('figure').lean()).map((u) => u.figure);
+  const seedUsers = await User.find({ email: /@seed\.test$/ }).select('figure city').lean();
+  const seeded = seedUsers.map((u) => u.figure);
+  const byPlace = {};
+  seedUsers.forEach((u) => (byPlace[u.city] = [...(byPlace[u.city] || []), u.figure.color]));
+  const clash = Object.entries(byPlace).filter(([, cs]) => new Set(cs).size !== cs.length);
+  check(clash.length === 0, `people in the same place have different colours (clash: ${clash.map(([c]) => c).join(', ') || 'none'})`);
   await mongoose.disconnect();
   for (const part of ['color', 'arms', 'accessory', 'hair', 'body']) {
     const used = new Set(seeded.map((f) => f[part]));
@@ -153,6 +163,8 @@ const isValid = (f) => !figures.validateFigure(f).error;
     check(missingIds.length === 0, `seeded people use every ${part} (missing: ${missingIds.join(', ') || 'none'})`);
   }
   check(new Set(seeded.map((f) => f.aid).filter((a) => a !== 'none')).size >= 3, 'some seeded people use accessibility aids');
+  const perColour = Object.values(seeded.reduce((n, f) => ({ ...n, [f.color]: (n[f.color] || 0) + 1 }), {}));
+  check(Math.max(...perColour) - Math.min(...perColour) <= 1, `seeded colours are spread evenly (${perColour.join(', ')})`);
 
   // --- The drawing and the builder ---
   const svg = read('components/StickFigure.jsx');

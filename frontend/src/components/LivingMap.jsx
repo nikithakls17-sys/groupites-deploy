@@ -29,6 +29,11 @@ const ACTIVITIES = [
 ];
 const REFRESH_MS = 60 * 1000;
 const FLY_ZOOM = 14.2;
+const AREA_DELAY_MS = 450; // after the map stops moving, load what's on screen
+const MIN_ZOOM = 3;
+
+// Full 3D tilt in town, flat when zoomed out to a state or country (so no straight horizon line)
+const pitchFor = (zoom) => (zoom >= 11 ? MAP_PITCH : zoom <= 6 ? 0 : ((zoom - 6) / 5) * MAP_PITCH);
 
 function canDrawWebGL() {
   try {
@@ -88,12 +93,13 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
   const markers = useRef(new Map()); // key -> maplibregl.Marker
   const itemsRef = useRef(new Map()); // key -> item
   const [center, setCenter] = useState(null); // where the map flies to: my city (set once)
+  const [area, setArea] = useState(null); // 'w,s,e,n' of the map on screen; null on the first load
 
   // --- Data ---
   useEffect(() => {
     let cancelled = false;
     axios
-      .get('/api/map', { headers: authHeaders() })
+      .get('/api/map', { params: area ? { bbox: area } : undefined, headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
         setData(res.data);
@@ -109,7 +115,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
     return () => {
       cancelled = true;
     };
-  }, [reloads, onUnauthorized]);
+  }, [reloads, area, onUnauthorized]);
 
   const reload = useCallback(() => setReloads((n) => n + 1), []);
 
@@ -150,6 +156,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
       pitch: reduceMotion ? MAP_PITCH : 0,
       bearing: reduceMotion ? -17 : 0,
       maxPitch: 70,
+      minZoom: MIN_ZOOM,
       attributionControl: { compact: true },
     });
     mapRef.current = map;
@@ -163,6 +170,23 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
       if (!reduceMotion) map.flyTo({ center: [center.lng, center.lat], zoom: FLY_ZOOM, pitch: MAP_PITCH, bearing: -17, duration: 2800, essential: true });
     });
     map.on('click', () => setPicked(null));
+
+    // Zooming out flattens the tilt (the cap follows the zoom; tilting by hand still works in town)
+    map.on('zoom', () => {
+      const cap = Math.max(pitchFor(map.getZoom()), 0);
+      if (map.getMaxPitch() !== cap) map.setMaxPitch(cap || 0.01);
+    });
+
+    // Once the map stops moving, load the posts and free people in the part that's on screen
+    let areaTimer = null;
+    map.on('moveend', () => {
+      clearTimeout(areaTimer);
+      areaTimer = setTimeout(() => {
+        const b = map.getBounds();
+        const round = (n) => Math.round(n * 1000) / 1000;
+        setArea([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(round).join(','));
+      }, AREA_DELAY_MS);
+    });
 
     // Keep one HTML marker per figure or crowd that's on screen; drop the rest
     const sync = () => {
@@ -214,6 +238,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
     map.on('items:changed', syncSoon);
 
     return () => {
+      clearTimeout(areaTimer);
       shown.forEach((m) => m.remove());
       shown.clear();
       map.remove();
@@ -302,7 +327,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
           <button
             type="button"
             onClick={() => setFreeOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-[#2f74ff] px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-[#1f5fe6]"
+            className="flex items-center gap-2 rounded-full bg-[#2f5fa8] px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:bg-[#284f8c]"
           >
             <Coffee {...ICON} size={18} />
             {data.mine ? freeText(data.mine) : 'I’m free right now'}
@@ -412,7 +437,7 @@ function FreePanel({ mine, onClose, onChanged, onUnauthorized }) {
     }
   };
 
-  const chip = (on) => `rounded-full px-3 py-1 text-sm font-medium ${on ? 'bg-[#2f74ff] text-white' : 'bg-surface text-ink ring-1 ring-line hover:bg-soft'}`;
+  const chip = (on) => `rounded-full px-3 py-1 text-sm font-medium ${on ? 'bg-[#2f5fa8] text-white' : 'bg-surface text-ink ring-1 ring-line hover:bg-soft'}`;
 
   return (
     <div className="w-80 max-w-full rounded-2xl bg-surface p-4 shadow-xl ring-1 ring-line" role="dialog" aria-label="I'm free right now">

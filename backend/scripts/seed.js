@@ -63,6 +63,17 @@ const FIGURES = [
   f('blue', 'round', 'curly', 'happy', 'point', 'none', 'glasses', 'coral', 'wheelchair'),
 ];
 
+// Body colours, user1 .. user15: every colour used about equally, and no two people in the same
+// place share one (Warrensburg: red, green, teal, purple; Knob Noster: orange, blue; ...)
+const SEED_COLORS = ['coral', 'green', 'ink', 'coral', 'tangerine', 'pink', 'green', 'teal', 'violet', 'blue', 'tangerine', 'pink', 'teal', 'violet', 'blue'];
+const COLOR_IDS = ['coral', 'tangerine', 'pink', 'green', 'teal', 'violet', 'blue', 'ink'];
+// Hat / accessory colour: as picked, unless it's the same as the body colour
+const seedFigure = (i) => {
+  const color = SEED_COLORS[i];
+  const accColor = FIGURES[i].accColor === color ? COLOR_IDS[(COLOR_IDS.indexOf(color) + 3) % COLOR_IDS.length] : FIGURES[i].accColor;
+  return { ...FIGURES[i], color, accColor };
+};
+
 const people = [
   { name: 'Jamie Rivera',  city: 'Warrensburg', state: 'Missouri',   country: 'United States', skills: ['Frontend', 'Piano'],               interests: ['Movies', 'Gaming'],     bio: 'CS junior who loves building small web apps and playing piano.', university: UCM },
   { name: 'Priya Nair',    city: 'Warrensburg', state: 'Missouri',   country: 'United States', skills: ['UI/UX Design', 'Photography'],     interests: ['Travel'],               bio: 'Designer and photographer. Always looking for a good photo walk.', university: UCM },
@@ -209,7 +220,7 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
         const verified = i === VERIFIED_SEED_USER - 1
           ? { verified: true, verifiedAt: new Date(), university: UCM, universityDomain: 'ucmo.edu' }
           : { verified: false };
-        return { ...fields, ...COORDS[p.city], ...at, email: `user${i + 1}@seed.test`, password, ...verified, figure: FIGURES[i] };
+        return { ...fields, ...COORDS[p.city], ...at, email: `user${i + 1}@seed.test`, password, ...verified, figure: seedFigure(i) };
       })
     );
     const id = (i) => users[i]._id;

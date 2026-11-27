@@ -52,6 +52,15 @@ export function mapStyle(dark = false) {
     name: 'Groupites warm',
     glyphs: GLYPHS,
     sources: { omt: { type: 'vector', url: SOURCE_URL } },
+    // A soft sky and haze where the tilted map meets the horizon (no hard straight edge)
+    sky: {
+      'sky-color': dark ? '#1b2433' : '#bcd9ee',
+      'horizon-color': dark ? '#3a3028' : '#f6ead3',
+      'fog-color': c.land,
+      'sky-horizon-blend': 0.6,
+      'horizon-fog-blend': 0.6,
+      'fog-ground-blend': 0.4,
+    },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       {
