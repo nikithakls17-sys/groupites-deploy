@@ -52,7 +52,7 @@ function pinElement(item, onPick) {
   el.style.setProperty('--delay', `${delayFor(item.key)}s`);
   el.dataset.bubble = item.bubble;
   el.setAttribute('aria-label', `${item.kind === 'free' ? 'Free now' : 'Post'} by ${item.name}: ${item.bubble}`);
-  el.innerHTML = `<span class="lm-bubble"><span class="lm-bubble-text">${escapeHtml(item.bubble)}</span></span><span class="lm-figure">${figureSvg(item.figure, 46)}</span>`;
+  el.innerHTML = `<span class="lm-bubble"><span class="lm-bubble-text">${escapeHtml(item.bubble)}</span></span><span class="lm-figure">${figureSvg(item.figure, 58)}</span>`;
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     onPick(item);
@@ -64,9 +64,9 @@ function pinElement(item, onPick) {
 function clusterElement(count, onZoom) {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = 'lm-cluster';
+  el.className = 'lm-cluster-pin'; // MapLibre positions this element; the inner one animates
   el.setAttribute('aria-label', `${count} posts here. Zoom in`);
-  el.innerHTML = `<span class="lm-crowd"></span><span class="lm-count">${count}</span>`;
+  el.innerHTML = `<span class="lm-cluster"><span class="lm-crowd"></span><span class="lm-count">${count}</span></span>`;
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     onZoom();
