@@ -29,8 +29,11 @@ function describe(item) {
       return { title: `${item.name} posted something new`, detail: [item.category, item.text && `“${item.text}”`].filter(Boolean).join(' · ') };
     case 'post_fits_skills':
       return { title: 'A new post fits your skills', detail: item.text };
-    case 'reminder':
-      return { title: item.text.replace(/^Reminder: /, 'Reminder: '), detail: '' };
+    case 'reminder': {
+      // "Reminder: Title · Mon, Nov 30, 5:30 PM CST" -> the title, and the time on its own line
+      const cut = item.text.lastIndexOf(' · ');
+      return cut > 0 ? { title: item.text.slice(0, cut), detail: item.text.slice(cut + 3) } : { title: item.text, detail: '' };
+    }
     case 'plan_changed':
       return { title: item.text, detail: 'Something you’re going to changed' };
     case 'calendar_connected':

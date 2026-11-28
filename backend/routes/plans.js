@@ -194,7 +194,8 @@ router.put('/:id/reminders', auth, async (req, res) => {
       minutes = Number(req.body?.customMinutes);
       if (!Number.isInteger(minutes) || minutes < 5 || minutes > 7 * 24 * 60) return res.status(400).json({ message: 'Pick between 5 minutes and 7 days before' });
     }
-    Object.assign(plan, { timing, customMinutes: minutes, sent: { morning: false, before: false } });
+    // What already went out stays sent, so changing the timing never repeats a reminder
+    Object.assign(plan, { timing, customMinutes: minutes });
     await plan.save();
     res.json({ plan: toPlan(plan.toObject(), await me(req)) });
   } catch (err) {
