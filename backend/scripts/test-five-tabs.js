@@ -50,7 +50,7 @@ const get = (url, token) =>
     check(new RegExp(`page: '${p}'`).test(me), `Me links to ${p}`);
   }
   check(/onOpen\('admin'\)/.test(me) && /Log out/.test(me), 'Me has Admin (for admins) and Log out');
-  check(/<FindTabs/.test(app) && /'find', 'Search'/.test(read('components/FindTabs.jsx')) && /'cards', 'Cards'/.test(read('components/FindTabs.jsx')), 'Find switches between Search and Cards');
+  check(/<FindTabs/.test(app) && ['find', 'Search', 'cards', 'Cards', 'myposts', 'My posts', 'university', 'University'].every((w) => read('components/FindTabs.jsx').includes(`'${w}'`)), 'Find switches between Search, Cards, My posts and University');
   check(/Surprise/.test(read('pages/Find.jsx')) && /UniversityFeed/.test(read('pages/Find.jsx')), 'Find still has Surprise me and the university feed');
   check(/export function Composer/.test(read('pages/Feed.jsx')) && /<Composer/.test(read('pages/NewPost.jsx')), 'the Post tab uses the normal post form');
   check(/aria-label="Open or archived posts"/.test(read('components/MyPosts.jsx')), 'My posts has Open / Archive');

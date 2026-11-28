@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { Inbox, Plus, Star } from 'lucide-react';
+import { Inbox, Star } from 'lucide-react';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import { timeAgo } from '../utils/time';
@@ -11,8 +11,9 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // My own posts from every card, open and closed, newest first, a few at a time
 // (backend/routes/myPosts.js), with Closed / Waiting for review / Not approved labels.
-// Shown by the "My posts" button on the Cards page. onNewPost: where "New post" goes.
-export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry }) {
+// Find > My posts (also linked from Me): every post I've made, Open or Archive. No posting here:
+// with nothing posted yet it points to Find > Cards. onGoToCards: opens the Cards page.
+export default function MyPosts({ onGoToCards, onOpenPost, onUnauthorized, onRetry }) {
   const [posts, setPosts] = useState(null); // null until loaded
   const [nextCursor, setNextCursor] = useState(null); // where "Show more" carries on from
   const [activity, setActivity] = useState({}); // reaction and comment counts by post id
@@ -74,17 +75,7 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
 
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-h3 text-ink">My posts</h2>
-        <button
-          type="button"
-          onClick={onNewPost}
-          className="flex items-center gap-1 text-sm font-medium text-link hover:text-link-hover"
-        >
-          <Plus {...ICON} size={16} />
-          New post
-        </button>
-      </div>
+      <h1 className="text-ink">My posts</h1>
 
       <div role="group" aria-label="Open or archived posts" className="mt-3 flex gap-2">
         {[
@@ -123,10 +114,10 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
       {posts?.length === 0 && (
         <EmptyState
           icon={Inbox}
-          title="You haven't posted anything yet"
-          action={{ label: 'Pick a card', onClick: onNewPost }}
+          title="Nothing posted yet"
+          action={onGoToCards && { label: 'Go to Cards', onClick: onGoToCards }}
         >
-          Pick a card to share what you're working on or find people to join you.
+          To post, go to Find › Cards, pick a card and post there.
         </EmptyState>
       )}
 

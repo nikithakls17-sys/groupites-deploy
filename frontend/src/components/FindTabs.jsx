@@ -1,14 +1,15 @@
-// Find tab: switch between searching and browsing the cards
+// Find tab: Search, Cards, My posts and University (also listed under Find in the desktop side menu)
 const VIEWS = [
   ['find', 'Search'],
   ['cards', 'Cards'],
+  ['myposts', 'My posts'],
   ['university', 'University'],
 ];
 
 export default function FindTabs({ page, onChange }) {
   return (
     <div className="px-4 pt-6 sm:px-6 lg:px-8">
-      <div role="tablist" aria-label="Find" className="mx-auto flex max-w-5xl gap-2">
+      <div role="tablist" aria-label="Find" className="mx-auto flex max-w-5xl flex-wrap gap-2">
         {VIEWS.map(([key, label]) => (
           <button
             key={key}

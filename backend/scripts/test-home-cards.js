@@ -23,8 +23,11 @@ const check = (ok, label) => {
   check(/scrollWheelZoom: fullScreen/.test(map) && /position: 'bottomright'/.test(map), 'full-screen map zooms with the wheel, zoom buttons bottom-right');
   check(/aria-label="Cities on the map"/.test(map) && /aria-label="Show posts from one card"/.test(map), 'card filters and city buttons are still there');
 
-  const cards = read('pages/Cards.jsx');
-  check(/<MyPosts/.test(cards) && /aria-pressed=\{showMine\}/.test(cards), 'Cards has a "My posts" button showing my posts');
+  const findTabs = read('components/FindTabs.jsx');
+  const nav = read('components/SideNav.jsx');
+  check(/\['myposts', 'My posts'\]/.test(findTabs) && /\['myposts', 'My posts'\]/.test(nav) && /'cards', 'myposts', 'university'\]\.includes\(shownPage\) && <FindTabs/.test(read('App.jsx')), 'My posts is a Find option: in the toggle and under Find in the side menu');
+  const myPostsFile = read('components/MyPosts.jsx');
+  check(!/New post/.test(myPostsFile) && /Find › Cards/.test(myPostsFile) && /Go to Cards/.test(myPostsFile), 'My posts only lists posts; with none it points to Find › Cards');
   check(/\['cards', 'myposts'\]\.includes\(postPageFrom\) \? 'Back to my posts'/.test(read('App.jsx')), 'Back from a post returns to My posts');
   const myPosts = read('components/MyPosts.jsx');
   check(/Waiting for review/.test(myPosts) && /Not approved/.test(myPosts) && /Closed/.test(myPosts), 'My posts shows Closed / Waiting for review / Not approved labels');

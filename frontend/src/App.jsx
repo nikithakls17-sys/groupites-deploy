@@ -473,9 +473,9 @@ function App() {
         );
       case 'myposts':
         return (
-          <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
+          <div className="min-h-screen bg-page px-4 py-8 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-3xl">
-              <MyPosts onNewPost={() => setPage('newpost')} onOpenPost={(post) => openPostPage(post.id, 'myposts')} onUnauthorized={handleUnauthorized} />
+              <MyPosts onGoToCards={() => setPage('cards')} onOpenPost={(post) => openPostPage(post.id, 'myposts')} onUnauthorized={handleUnauthorized} />
             </div>
           </div>
         );
@@ -565,7 +565,7 @@ function App() {
       />
       {/* Phones: room at the bottom for the tab bar */}
       <main className="min-w-0 flex-1 pb-16 sm:pb-0">
-        {isLoggedIn && !setupLocked && ['find', 'cards', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
+        {isLoggedIn && !setupLocked && ['find', 'cards', 'myposts', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
         {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}
         {renderPage()}
       </main>

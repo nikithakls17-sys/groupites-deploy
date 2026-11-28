@@ -7,16 +7,24 @@ import { ICON } from './icons';
 // (and nothing is unreachable: Me links to everything that isn't a tab of its own).
 const TABS = [
   { key: 'home', label: 'Home', icon: House, pages: ['home'] },
-  { key: 'find', label: 'Find', icon: Search, pages: ['find', 'cards', 'feed', 'user', 'post', 'university'], locked: true },
+  { key: 'find', label: 'Find', icon: Search, pages: ['find', 'cards', 'myposts', 'feed', 'user', 'post', 'university'], locked: true },
   { key: 'newpost', label: 'Post', icon: Plus, pages: ['newpost'], locked: true },
   { key: 'messages', label: 'Chats', icon: MessageCircle, pages: ['messages'], locked: true, badge: 'messages' },
   {
     key: 'me',
     label: 'Me',
     icon: User,
-    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'connections', 'settings', 'admin', 'verify'],
+    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'notifications', 'connections', 'settings', 'admin', 'verify'],
     badge: 'me',
   },
+];
+
+// Find's options, listed under Find in the desktop side menu (the same as the toggle on the page)
+const FIND_OPTIONS = [
+  ['find', 'Search'],
+  ['cards', 'Cards'],
+  ['myposts', 'My posts'],
+  ['university', 'University'],
 ];
 
 // About has its own menu item, so no tab lights up there
@@ -172,7 +180,26 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((tab) => (
-            <SideLink key={tab.key} {...props(tab)} />
+            <div key={tab.key}>
+              <SideLink {...props(tab)} />
+              {/* Find's own options, right in the menu */}
+              {tab.key === 'find' && isLoggedIn && !setupLocked && (
+                <ul aria-label="Find options" className="mb-1 ml-9 mt-1 flex flex-col gap-0.5 border-l border-on-sidebar/20 pl-3">
+                  {FIND_OPTIONS.map(([key, label]) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        onClick={() => setPage(key)}
+                        aria-current={page === key ? 'page' : undefined}
+                        className={`w-full rounded-md px-2 py-1.5 text-left text-sm ${page === key ? 'bg-on-sidebar/15 font-semibold text-on-sidebar' : 'text-on-sidebar/80 hover:bg-sidebar-hover hover:text-on-sidebar'}`}
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ))}
         </nav>
         {/* Separate from the five tabs: About and Feedback, on every page */}
