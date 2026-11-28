@@ -1,1 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#6b2717"/><g fill="none" stroke-linecap="round" transform="translate(5 4) scale(.85)"><circle cx="16" cy="17" r="7" fill="#ff8577"/><path d="M16 26 L16 42 M16 42 L10 56 M16 42 L22 56" stroke="#ff8577" stroke-width="6"/><circle cx="32" cy="22" r="7" fill="#8cc4f2"/><path d="M32 31 L32 45 M32 45 L26 57 M32 45 L38 57" stroke="#8cc4f2" stroke-width="6"/><circle cx="49" cy="17" r="6.2" stroke="#cc9e4c" stroke-width="3.4" stroke-dasharray="3.4 3"/><path d="M49 26 L49 42 M49 42 L43 56 M49 42 L55 56" stroke="#cc9e4c" stroke-width="4" stroke-dasharray="3.6 3.6"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The "empty spot" from the Groupites logo: the dotted gold figure, alone, on transparent.
+       Square dashes with real gaps, sized so every line ends on a whole dash, so it reads as a
+       dotted person even at 16 px. Deep gold on light tab bars, bright gold on dark ones. -->
+  <style>
+    path, circle { stroke: #a8700f; }
+    @media (prefers-color-scheme: dark) {
+      path, circle { stroke: #f2c062; }
+    }
+  </style>
+  <g fill="none" stroke-width="6" stroke-linecap="butt">
+    <circle cx="32" cy="13" r="9.5" stroke-dasharray="6 3.95" />
+    <path d="M32 26 V41" stroke-dasharray="6 3" />
+    <path d="M32 44 L20 61 M32 44 L44 61" stroke-dasharray="5 2.9" />
+    <path d="M32 30 L14 41 M32 30 L50 41" stroke-dasharray="5 3.05" />
+  </g>
+</svg>

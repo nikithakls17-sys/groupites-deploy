@@ -32,7 +32,7 @@ const check = (ok, label) => {
   const html = read('frontend/index.html');
   check(/<title>Groupites<\/title>/.test(html), 'browser tab title');
   const fav = read('frontend/public/favicon.svg');
-  check(/stroke-dasharray/.test(fav) && /#6b2717/.test(fav), 'favicon is the logo icon');
+  check(/stroke-dasharray/.test(fav) && !/<rect/.test(fav) && /prefers-color-scheme: dark/.test(fav), 'favicon is the dotted "empty spot" alone, on transparent, readable on light and dark tab bars');
   check(fs.existsSync(path.join(ROOT, 'frontend/public/logo-email.png')), 'a PNG logo for emails (Gmail hides SVG)');
   const email = require('../utils/email');
   const before = process.env.CLIENT_ORIGINS;
