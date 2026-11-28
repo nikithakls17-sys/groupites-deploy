@@ -252,7 +252,7 @@ export default function Interests({ setupMode = false, onTagsChange, onDone, onU
                           type="button"
                           onClick={() => remove(t)}
                           aria-label={`Remove ${t.label}`}
-                          className="rounded-full p-1 hover:bg-on-primary/20"
+                          className="-my-1.5 -mr-2 flex h-8 w-8 items-center justify-center rounded-full hover:bg-on-primary/20"
                         >
                           <X {...ICON} size={14} />
                         </button>

@@ -106,7 +106,7 @@ export default function AdminCalendars({ onUnauthorized }) {
                   <span className={`text-xs ${f.lastError ? 'text-danger' : 'text-muted'}`}>
                     {f.lastError ? `Last import failed: ${f.lastError}` : f.lastImportedAt ? `${f.lastCount} upcoming · ${new Date(f.lastImportedAt).toLocaleString()}` : 'Not imported yet'}
                   </span>
-                  <button type="button" onClick={() => remove(u.domain, f.id)} aria-label={`Remove feed ${f.url}`} className="rounded p-1 text-danger hover:bg-soft">
+                  <button type="button" onClick={() => remove(u.domain, f.id)} aria-label={`Remove feed ${f.url}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-danger hover:bg-soft">
                     <Trash2 {...ICON} size={16} />
                   </button>
                 </li>

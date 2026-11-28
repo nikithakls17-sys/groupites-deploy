@@ -58,9 +58,9 @@ export default function NotificationSettings({ onUnauthorized }) {
               aria-checked={settings[key] !== false}
               aria-label={label}
               onClick={() => toggle(key)}
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${settings[key] !== false ? 'bg-primary' : 'bg-line'}`}
+              className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${settings[key] !== false ? 'bg-primary' : 'bg-line'}`}
             >
-              <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${settings[key] !== false ? 'translate-x-5' : ''}`} />
+              <span className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${settings[key] !== false ? 'translate-x-6' : ''}`} />
             </button>
           </li>
         ))}

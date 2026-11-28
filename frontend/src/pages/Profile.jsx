@@ -547,7 +547,7 @@ export default function ProfilePage({ setupMode = false, onEditInterests, onSave
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={locating}
-                  className="flex items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover disabled:opacity-50"
+                  className="flex min-h-9 items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover disabled:opacity-50"
                 >
                   <MapPin {...ICON} size={18} />
                   {locating ? 'Locating…' : 'Use my current location'}

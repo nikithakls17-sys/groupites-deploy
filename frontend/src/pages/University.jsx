@@ -208,7 +208,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
                   </button>
                 )}
                 {e.link && (
-                  <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm font-medium text-link hover:underline">
+                  <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-9 items-center gap-1 px-1 text-sm font-medium text-link hover:underline">
                     <ExternalLink {...ICON} size={14} />
                     Official page
                   </a>

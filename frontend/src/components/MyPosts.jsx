@@ -98,8 +98,8 @@ export default function MyPosts({ onNewPost, onOpenPost, onUnauthorized, onRetry
             onClick={() => setArchive(value)}
             className={
               archive === value
-                ? 'rounded-full bg-accent px-3 py-1 text-sm font-medium text-on-accent'
-                : 'rounded-full bg-surface px-3 py-1 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft'
+                ? 'min-h-9 rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-on-accent'
+                : 'min-h-9 rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft'
             }
           >
             {label}
