@@ -147,4 +147,4 @@ async function notifyCampusEvents(domain, events) {
   return sent;
 }
 
-module.exports = { notify, notifyNewPost, notifyNewPostLater, notifyCampusEvents, isOn, setIo, FITS_PER_DAY, EVENTS_PER_DAY };
+module.exports = { notify, ping, notifyNewPost, notifyNewPostLater, notifyCampusEvents, isOn, setIo, FITS_PER_DAY, EVENTS_PER_DAY };

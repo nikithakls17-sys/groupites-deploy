@@ -1,10 +1,13 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const University = require('../models/University');
 const CampusEvent = require('../models/CampusEvent');
 const auth = require('../middleware/auth');
 const { requireAdmin } = require('../utils/admin');
 const { importAll } = require('../utils/campusEvents');
 const DOMAINS = require('../data/universities.json');
+const CalendarRequest = require('../models/CalendarRequest');
+const { approveRequest } = require('../utils/calendarConnect');
 
 // Admin page > University calendars: which universities' event feeds we import.
 // Mounted on /api/admin/calendars. Admins only.
@@ -31,6 +34,8 @@ const toAdmin = async (u) => ({
   domain: u.domain,
   name: u.name,
   short: u.short,
+  timezone: u.timezone || '',
+  located: typeof u.lat === 'number',
   upcoming: await CampusEvent.countDocuments({ domain: u.domain }),
   feeds: u.calendarFeeds.map((f) => ({
     id: f._id,
@@ -96,6 +101,52 @@ router.delete('/:domain/feeds/:feedId', auth, requireAdmin, async (req, res) => 
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not remove the feed' });
+  }
+});
+
+// GET /api/admin/calendars/requests?status=pending|approved|rejected -> [{ id, student, domain, university, pageUrl, feedUrl, preview, status, ... }]
+router.get('/requests', auth, requireAdmin, async (req, res) => {
+  try {
+    const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+    const rows = await CalendarRequest.find({ status }).sort({ createdAt: -1 }).limit(100).lean();
+    res.json(
+      rows.map((r) => ({
+        id: r._id,
+        student: r.studentName,
+        domain: r.domain,
+        university: r.universityName,
+        pageUrl: r.pageUrl,
+        feedUrl: r.feedUrl,
+        preview: r.preview,
+        status: r.status,
+        decidedBy: r.decidedBy,
+        createdAt: r.createdAt,
+      }))
+    );
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load the requests' });
+  }
+});
+
+// POST /api/admin/calendars/requests/:id/approve | reject -> { status }
+router.post('/requests/:id/:decision', auth, requireAdmin, async (req, res) => {
+  try {
+    const { decision } = req.params;
+    if (!['approve', 'reject'].includes(decision)) return res.status(404).json({ message: 'Not found' });
+    const r = mongoose.isValidObjectId(req.params.id) ? await CalendarRequest.findById(req.params.id) : null;
+    if (!r) return res.status(404).json({ message: 'Request not found' });
+    if (r.status !== 'pending') return res.status(409).json({ message: `Already ${r.status}` });
+    if (decision === 'approve') {
+      await approveRequest(r, { by: req.admin.email });
+    } else {
+      Object.assign(r, { status: 'rejected', decidedBy: req.admin.email, decidedAt: new Date() });
+      await r.save();
+    }
+    res.json({ status: r.status });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save the decision' });
   }
 });
 

@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 // Notifications that are events (stored when they happen). Messages and "Interested in your post"
 // are worked out from their own collections in routes/notifications.js instead.
-const TYPES = ['connection_request', 'connection_accepted', 'post_fits_skills', 'connection_post', 'campus_event'];
+const TYPES = ['connection_request', 'connection_accepted', 'post_fits_skills', 'connection_post', 'campus_event', 'calendar_connected'];
 
 const notificationSchema = new mongoose.Schema(
   {

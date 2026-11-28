@@ -22,6 +22,8 @@ const universitySchema = new mongoose.Schema(
     // Where campus events stand on the map (the events only name a building)
     lat: { type: Number, default: null },
     lng: { type: Number, default: null },
+    // IANA time zone, e.g. "America/Chicago": event times are shown in it, with a label ("6:00 PM CST")
+    timezone: { type: String, default: '' },
     calendarFeeds: { type: [feedSchema], default: [] },
   },
   { timestamps: true }

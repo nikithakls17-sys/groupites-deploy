@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { CalendarDays, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { ICON } from './icons';
 import { authHeaders } from '../utils/auth';
 
 // Admin page > University calendars: add or remove event feed addresses (iCal or RSS) for any
 // university, and import them now with Refresh (they also import once a day by themselves).
+// Students' requests to connect their university's calendar wait here as Pending (Approve / Reject).
 export default function AdminCalendars({ onUnauthorized }) {
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
@@ -29,6 +30,28 @@ export default function AdminCalendars({ onUnauthorized }) {
   }, [fail]);
 
   useEffect(load, [load]);
+
+  // Students' requests waiting for a decision
+  const [requests, setRequests] = useState([]);
+  const loadRequests = useCallback(() => {
+    axios
+      .get('/api/admin/calendars/requests', { params: { status: 'pending' }, headers: authHeaders() })
+      .then((res) => setRequests(res.data))
+      .catch((err) => fail(err, 'Could not load the requests.'));
+  }, [fail]);
+  useEffect(loadRequests, [loadRequests]);
+
+  const decide = async (id, decision) => {
+    setError('');
+    try {
+      await axios.post(`/api/admin/calendars/requests/${id}/${decision}`, null, { headers: authHeaders() });
+      setNote(decision === 'approve' ? 'Approved: the events are being imported now.' : 'Rejected.');
+      loadRequests();
+      load();
+    } catch (err) {
+      fail(err, 'Could not save that.');
+    }
+  };
 
   const add = async (e) => {
     e.preventDefault();
@@ -92,11 +115,45 @@ export default function AdminCalendars({ onUnauthorized }) {
       )}
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
 
+      {requests.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold text-ink">Pending requests from students</h3>
+          <ul className="mt-2 space-y-3" aria-label="Pending calendar requests">
+            {requests.map((r) => (
+              <li key={r.id} className="rounded-2xl bg-surface p-4 ring-2 ring-accent">
+                <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">Pending</span>
+                  {r.university} <span className="text-sm font-normal text-muted">({r.domain}) · from {r.student || 'a student'}</span>
+                </p>
+                <p className="mt-1 break-all text-xs text-muted">
+                  Page: {r.pageUrl}
+                  <br />
+                  Feed: {r.feedUrl}
+                </p>
+                <p className="mt-2 text-sm text-ink">
+                  {r.preview.count} upcoming events{r.preview.titles.length ? `, e.g. ${r.preview.titles.join(' · ')}` : ''}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => decide(r.id, 'approve')} className="flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover">
+                    <Check {...ICON} size={16} />
+                    Approve
+                  </button>
+                  <button type="button" onClick={() => decide(r.id, 'reject')} className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-danger ring-1 ring-line hover:bg-soft">
+                    <X {...ICON} size={16} />
+                    Reject
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <ul className="mt-4 space-y-3">
         {(list || []).map((u) => (
           <li key={u.id} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
             <p className="font-medium text-ink">
-              {u.name} <span className="text-sm text-muted">({u.domain}) · {u.upcoming} upcoming events</span>
+              {u.name} <span className="text-sm text-muted">({u.domain}) · {u.upcoming} upcoming events{u.timezone ? ` · ${u.timezone}` : ''}{u.located ? '' : ' · no map location yet'}</span>
             </p>
             <ul className="mt-2 space-y-2">
               {u.feeds.map((f) => (

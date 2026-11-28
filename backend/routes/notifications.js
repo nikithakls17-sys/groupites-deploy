@@ -22,6 +22,9 @@ const { validate, rules } = require('../middleware/validate');
 const router = express.Router();
 const LIMIT = 30; // items in the notifications panel
 const KINDS = ['message', 'interested', 'connection_request', 'connection_accepted', 'post_fits_skills', 'connection_post', 'campus_event'];
+// Always on (answers to something you asked for): your university's calendar got connected
+const ALWAYS = ['calendar_connected'];
+const shownTypes = (on) => [...KINDS.filter((k) => on[k]), ...ALWAYS];
 const toId = (id) => new mongoose.Types.ObjectId(id);
 
 // When this person last looked at who is interested in their posts. First time ever: from now on,
@@ -61,7 +64,7 @@ router.get('/', auth, async (req, res) => {
     const stored = await Notification.countDocuments({
       user: me,
       read: false,
-      type: { $in: KINDS.filter((k) => on[k]) },
+      type: { $in: shownTypes(on) },
       actor: { $nin: hidden },
     });
     const notifications = stored + (on.interested ? interested : 0) + (on.message ? messages : 0);
@@ -101,7 +104,7 @@ router.get('/recent', auth, async (req, res) => {
         ? await Interest.find({ post: { $in: posts.map((p) => p._id) }, user: { $nin: hidden } }).sort({ createdAt: -1 }).limit(LIMIT).lean()
         : [];
 
-    const stored = await Notification.find({ user: me, type: { $in: KINDS.filter((k) => on[k]) }, actor: { $nin: hidden } })
+    const stored = await Notification.find({ user: me, type: { $in: shownTypes(on) }, actor: { $nin: hidden } })
       .sort({ createdAt: -1 })
       .limit(LIMIT)
       .populate('post', 'category text status')

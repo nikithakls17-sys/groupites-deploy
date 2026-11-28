@@ -5,6 +5,10 @@ const Post = require('../models/Post');
 const { hiddenUserIds } = require('../utils/blocks');
 const auth = require('../middleware/auth');
 const { universityOf, WINDOW_DAYS } = require('../utils/campusEvents');
+const University = require('../models/University');
+const CalendarRequest = require('../models/CalendarRequest');
+const DOMAINS = require('../data/universities.json');
+const { findFeed, hostMatches, approveRequest } = require('../utils/calendarConnect');
 
 // "Happening at [university]": upcoming events from my university's public calendar.
 // Only students verified at that university see them.
@@ -14,8 +18,9 @@ const RANGES = { week: 7, month: WINDOW_DAYS };
 const MAX_EVENTS = 200;
 const norm = (s) => String(s || '').trim().toLowerCase();
 
-const toEvent = (e, why) => ({
+const toEvent = (e, why, timezone = '') => ({
   id: e._id,
+  timezone, // the university's time zone: times are shown in it
   title: e.title,
   description: e.description,
   start: e.start,
@@ -62,7 +67,7 @@ router.get('/', auth, async (req, res) => {
     const inRange = { domain: uni.domain, start: { $lt: until }, $or: [{ end: { $gte: now } }, { end: null, start: { $gte: new Date(now.getTime() - 3 * 3600e3) } }] };
     const all = await CampusEvent.find(inRange).sort({ start: 1 }).limit(1000).lean();
     const cards = [...new Set(all.flatMap((e) => e.cards))].sort();
-    const shown = (card ? all.filter((e) => e.cards.includes(card)) : all).map((e) => toEvent(e, fitFor(e, me)));
+    const shown = (card ? all.filter((e) => e.cards.includes(card)) : all).map((e) => toEvent(e, fitFor(e, me), uni.timezone || ''));
     const events = [...shown.filter((e) => e.fits), ...shown.filter((e) => !e.fits)].slice(0, MAX_EVENTS);
     // "Go together": open plans per event
     const plans = await Post.aggregate([
@@ -74,7 +79,7 @@ router.get('/', auth, async (req, res) => {
       e.plans = planCount.get(String(e.id)) || 0;
     });
     res.json({
-      university: { name: uni.name, short: uni.short || uni.name, domain: uni.domain },
+      university: { name: uni.name, short: uni.short || uni.name, domain: uni.domain, timezone: uni.timezone || '' },
       reason: uni.calendarFeeds?.length ? '' : 'no-calendar',
       events,
       cards,
@@ -116,6 +121,91 @@ router.get('/together', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load plans' });
+  }
+});
+
+// --- Connect your university's calendar (verified students whose university has none yet) ---
+const PER_UNI_PER_DAY = 5;
+
+// Who's asking, and whether they may: verified, and their university has no calendar yet
+async function connectContext(req, res) {
+  const me = await User.findById(req.user.id).select('name verified universityDomain university').lean();
+  if (!me?.verified || !me.universityDomain) {
+    res.status(403).json({ message: 'Verify your university email first' });
+    return null;
+  }
+  const domain = String(me.universityDomain).toLowerCase();
+  const uni = await University.findOne({ domain }).lean();
+  if (uni?.calendarFeeds?.length) {
+    res.status(409).json({ message: 'Your university’s calendar is already connected' });
+    return null;
+  }
+  return { me, domain, name: uni?.name || DOMAINS[domain] || me.university || domain };
+}
+const linkOf = (req) => String(req.body?.url || '').trim().slice(0, 600);
+
+// POST /api/campus-events/connect/preview { url } -> { feedUrl, type, preview: { count, titles }, autoApprove }
+router.post('/connect/preview', auth, async (req, res) => {
+  try {
+    const ctx = await connectContext(req, res);
+    if (!ctx) return;
+    if (!linkOf(req)) return res.status(400).json({ message: 'Paste your university’s events page link' });
+    const found = await findFeed(linkOf(req));
+    if (found.error) return res.status(422).json({ message: found.error });
+    res.json({ feedUrl: found.feedUrl, type: found.type, preview: found.preview, autoApprove: hostMatches(found.feedUrl, ctx.domain), university: ctx.name });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not check that link' });
+  }
+});
+
+// POST /api/campus-events/connect { url } -> { status: 'approved' | 'pending', request }
+// The server finds the feed again (never trusts the preview). One pending request per student,
+// 5 a day per university. On the university's own website it's approved straight away.
+router.post('/connect', auth, async (req, res) => {
+  try {
+    const ctx = await connectContext(req, res);
+    if (!ctx) return;
+    if (await CalendarRequest.exists({ user: req.user.id, status: 'pending' })) {
+      return res.status(409).json({ message: 'You already have a request waiting for an admin' });
+    }
+    const today = await CalendarRequest.countDocuments({ domain: ctx.domain, createdAt: { $gt: new Date(Date.now() - 24 * 3600e3) } });
+    if (today >= PER_UNI_PER_DAY) return res.status(429).json({ message: 'Lots of requests for your university today. Please try again tomorrow.' });
+    if (!linkOf(req)) return res.status(400).json({ message: 'Paste your university’s events page link' });
+    const found = await findFeed(linkOf(req));
+    if (found.error) return res.status(422).json({ message: found.error });
+    const request = await CalendarRequest.create({
+      user: req.user.id,
+      studentName: ctx.me.name || '',
+      domain: ctx.domain,
+      universityName: ctx.name,
+      pageUrl: linkOf(req),
+      feedUrl: found.feedUrl,
+      feedType: found.type,
+      timezone: found.timezone,
+      preview: found.preview,
+    });
+    if (hostMatches(found.feedUrl, ctx.domain)) {
+      await approveRequest(request, { by: 'auto' });
+      return res.status(201).json({ status: 'approved', request: toRequest(request) });
+    }
+    res.status(201).json({ status: 'pending', request: toRequest(request) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not send the request' });
+  }
+});
+
+const toRequest = (r) => ({ id: r._id, status: r.status, feedUrl: r.feedUrl, pageUrl: r.pageUrl, preview: r.preview, createdAt: r.createdAt, decidedAt: r.decidedAt });
+
+// GET /api/campus-events/connect/mine -> { request: the latest one, or null }
+router.get('/connect/mine', auth, async (req, res) => {
+  try {
+    const r = await CalendarRequest.findOne({ user: req.user.id }).sort({ createdAt: -1 }).lean();
+    res.json({ request: r ? toRequest(r) : null });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load your request' });
   }
 });
 

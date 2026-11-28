@@ -43,7 +43,7 @@ function toPost(post, viewer) {
     peopleNeededMax: post.peopleNeededMax ?? null,
     eventDate: post.eventDate ?? null,
     campusEvent: post.campusEvent?.title
-      ? { id: post.campusEvent.id, title: post.campusEvent.title, start: post.campusEvent.start, allDay: Boolean(post.campusEvent.allDay), location: post.campusEvent.location || '' }
+      ? { id: post.campusEvent.id, title: post.campusEvent.title, start: post.campusEvent.start, allDay: Boolean(post.campusEvent.allDay), location: post.campusEvent.location || '', timezone: post.campusEvent.timezone || '' }
       : null, // "Go together": the campus event it's about
     status: post.status || 'live', // pending / rejected posts are only shown to their author and admins
     createdAt: post.createdAt,

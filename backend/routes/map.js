@@ -163,14 +163,14 @@ router.get('/', auth, async (req, res) => {
           .map((e) => {
             const spot = campusSpot(uni, e);
             if (!spot || (box && !inBox(box, spot))) return null;
-            return { id: e._id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, location: e.location, link: e.link, cards: e.cards, lat: round5(spot.lat), lng: round5(spot.lng) };
+            return { id: e._id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, location: e.location, link: e.link, cards: e.cards, timezone: uni.timezone || '', lat: round5(spot.lat), lng: round5(spot.lng) };
           })
           .filter(Boolean)
       : [];
 
     res.json({
       campus,
-      university: uni ? { name: uni.name, short: uni.short || uni.name } : null,
+      university: uni ? { name: uni.name, short: uni.short || uni.name, timezone: uni.timezone || '' } : null,
       center: hasCoords(me) ? { lat: me.lat, lng: me.lng } : null,
       posts: postItems,
       free: freeItems,

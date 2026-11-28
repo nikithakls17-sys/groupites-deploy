@@ -28,7 +28,7 @@ const postSchema = new mongoose.Schema(
     // event's title, time and place, so the post still reads right if the calendar drops it.
     campusEvent: {
       type: new mongoose.Schema(
-        { id: { type: mongoose.Schema.Types.ObjectId, ref: 'CampusEvent' }, title: String, start: Date, allDay: Boolean, location: String, domain: String },
+        { id: { type: mongoose.Schema.Types.ObjectId, ref: 'CampusEvent' }, title: String, start: Date, allDay: Boolean, location: String, domain: String, timezone: String },
         { _id: false }
       ),
       default: undefined,

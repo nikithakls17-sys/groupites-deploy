@@ -8,6 +8,7 @@ import { LoadError, Loading } from '../components/PageStates';
 import { authHeaders } from '../utils/auth';
 import { draftFromEvent, eventTime } from '../utils/campusDraft';
 import { UniversityFeed } from './Find';
+import ConnectCalendar from '../components/ConnectCalendar';
 
 const RANGES = [
   ['week', 'This week'],
@@ -99,7 +100,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
           </div>
         )}
         {data?.reason === 'no-calendar' && (
-          <p className="mt-6 rounded-2xl bg-surface p-5 text-sm text-muted ring-1 ring-line">Your university’s calendar isn’t connected yet. Ask an admin to add it.</p>
+          <ConnectCalendar universityName={data?.university?.name} onConnected={() => setAttempt((n) => n + 1)} onUnauthorized={onUnauthorized} />
         )}
 
         {data?.university && (

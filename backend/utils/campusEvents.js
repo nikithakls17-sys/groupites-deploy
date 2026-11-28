@@ -24,6 +24,7 @@ const DEFAULT_UNIVERSITIES = [
     short: 'UCM',
     lat: 38.7583,
     lng: -93.7396,
+    timezone: 'America/Chicago',
     calendarFeeds: [{ url: 'https://25livepub.collegenet.com/calendars/ucmo-calendar.ics', type: 'ical', addedBy: 'setup' }],
   },
 ];
@@ -32,6 +33,8 @@ const DEFAULT_UNIVERSITIES = [
 async function ensureDefaultUniversities() {
   for (const u of DEFAULT_UNIVERSITIES) {
     await University.updateOne({ domain: u.domain }, { $setOnInsert: u }, { upsert: true });
+    // Older copies made before time zones existed get theirs (nothing else is changed)
+    if (u.timezone) await University.updateOne({ domain: u.domain, timezone: { $in: [null, ''] } }, { $set: { timezone: u.timezone } });
   }
 }
 

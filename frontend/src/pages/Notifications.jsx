@@ -29,6 +29,8 @@ function describe(item) {
       return { title: `${item.name} posted something new`, detail: [item.category, item.text && `“${item.text}”`].filter(Boolean).join(' · ') };
     case 'post_fits_skills':
       return { title: 'A new post fits your skills', detail: item.text };
+    case 'calendar_connected':
+      return { title: 'Your university’s calendar is connected', detail: item.text };
     case 'campus_event':
       return { title: `Campus event for you: ${item.eventTitle}`, detail: item.text };
     default:
@@ -96,7 +98,7 @@ export default function Notifications({ onOpenMessage, onOpenConnections, onOpen
       // Looking at the post counts as seeing who is interested
       axios.post('/api/notifications/seen', { kind: 'interested' }, { headers: authHeaders() }).finally(() => onChanged?.());
       onOpenPost?.({ id: item.postId, category: item.category });
-    } else if (item.type === 'campus_event') {
+    } else if (item.type === 'campus_event' || item.type === 'calendar_connected') {
       onOpenUniversity?.();
     } else if (item.postId) {
       onOpenPost?.({ id: item.postId, category: item.category });

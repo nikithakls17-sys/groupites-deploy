@@ -19,6 +19,7 @@ const { validate, rules } = require('../middleware/validate');
 const { requireVerified } = require('../utils/verification');
 const { readEventDate } = require('../utils/eventDate');
 const CampusEvent = require('../models/CampusEvent');
+const University = require('../models/University');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -65,7 +66,7 @@ function toPost(post, viewer) {
        peopleNeededMax: post.peopleNeededMax ?? null,
     eventDate: post.eventDate ?? null,
     campusEvent: post.campusEvent?.title
-      ? { id: post.campusEvent.id, title: post.campusEvent.title, start: post.campusEvent.start, allDay: Boolean(post.campusEvent.allDay), location: post.campusEvent.location || '' }
+      ? { id: post.campusEvent.id, title: post.campusEvent.title, start: post.campusEvent.start, allDay: Boolean(post.campusEvent.allDay), location: post.campusEvent.location || '', timezone: post.campusEvent.timezone || '' }
       : null, // "Go together": the campus event it's about
     status: post.status || 'live', // pending posts are only shown to their author
     createdAt: post.createdAt,
@@ -257,7 +258,8 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
       if (!me?.verified || event.domain !== me.universityDomain) {
         return res.status(403).json({ message: 'You can only plan to go to events at your own university' });
       }
-      campusEvent = { id: event._id, title: event.title, start: event.start, allDay: Boolean(event.allDay), location: event.location || '', domain: event.domain };
+      const eventUni = await University.findOne({ domain: event.domain }).select('timezone').lean();
+      campusEvent = { id: event._id, title: event.title, start: event.start, allDay: Boolean(event.allDay), location: event.location || '', domain: event.domain, timezone: eventUni?.timezone || '' };
       if (!when.value && !event.allDay && event.start > new Date()) when.value = event.start;
     }
 
