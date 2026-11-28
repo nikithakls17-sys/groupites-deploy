@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Bell, ChevronRight, FileText, LogOut, MessageSquareHeart, Settings, ShieldCheck, Smile, Sparkles, Star, User, Users } from 'lucide-react';
+import { Bell, ChevronRight, FileText, Info, LogOut, MessageSquareHeart, Settings, ShieldCheck, Smile, Sparkles, Star, User, Users } from 'lucide-react';
 import { openFeedback } from '../components/FeedbackButton';
 import Avatar from '../components/Avatar';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -82,6 +82,18 @@ export default function Me({ onOpen, badges = {}, isAdmin = false, onLogout, onU
               <span className="flex-1">
                 <span className="block font-medium text-ink">Send feedback</span>
                 <span className="block text-sm text-muted">A one-minute survey: what works and what doesn’t</span>
+              </span>
+              <ChevronRight {...ICON} size={18} className="text-muted" />
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => onOpen('about')} className={row}>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft text-primary">
+                <Info {...ICON} size={18} />
+              </span>
+              <span className="flex-1">
+                <span className="block font-medium text-ink">About Groupites</span>
+                <span className="block text-sm text-muted">How it works, safety tips and questions</span>
               </span>
               <ChevronRight {...ICON} size={18} className="text-muted" />
             </button>

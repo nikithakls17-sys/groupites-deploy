@@ -1,0 +1,36 @@
+/* About page (pages/About.jsx): the steps slide in one after another and their figures bounce
+   like the ones on the map. Still with reduced motion. */
+.about-step {
+  animation: about-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.about-fig {
+  display: inline-block;
+  animation: about-bounce 2.4s ease-in-out infinite;
+  animation-delay: var(--j, 0ms);
+}
+@keyframes about-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes about-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-step,
+  .about-fig {
+    animation: none;
+  }
+}

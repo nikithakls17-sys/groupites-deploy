@@ -27,7 +27,7 @@ const STEPS = [
 ];
 
 // Logged out: what Groupites is, how it works, and a peek at the cards
-function Landing({ onSignUp, onLogin }) {
+function Landing({ onSignUp, onLogin, onAbout }) {
   return (
     <>
       <section className="rounded-2xl bg-primary px-6 py-12 text-center sm:px-10">
@@ -52,6 +52,11 @@ function Landing({ onSignUp, onLogin }) {
             Log in
           </button>
         </div>
+        {onAbout && (
+          <button type="button" onClick={onAbout} className="mt-4 text-sm font-medium text-on-primary underline underline-offset-2">
+            How Groupites works
+          </button>
+        )}
       </section>
 
       <section className="mt-12">
@@ -105,12 +110,12 @@ function Dashboard({ onOpenCards, onOpenPost, onEditProfile, onDraftPost, onUnau
 }
 
 // The main page: a landing page when logged out, a personal home page when logged in
-export default function Home({ isLoggedIn, onSignUp, onLogin, ...dashboardProps }) {
+export default function Home({ isLoggedIn, onSignUp, onLogin, onAbout, ...dashboardProps }) {
   if (isLoggedIn) return <Dashboard {...dashboardProps} />;
   return (
     <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <Landing onSignUp={onSignUp} onLogin={onLogin} />
+        <Landing onSignUp={onSignUp} onLogin={onLogin} onAbout={onAbout} />
       </div>
     </div>
   );

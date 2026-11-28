@@ -11,7 +11,7 @@ const inputClass =
 
 // Signup logs the user straight in: the API returns a JWT, which is handed
 // to `onSignUpSuccess` (App.jsx wires this to the same handler as Login).
-export default function SignUp({ onSignUpSuccess, onShowLogin }) {
+export default function SignUp({ onSignUpSuccess, onShowLogin, onShowAbout }) {
   const [serverError, setServerError] = useState('');
   // "Did you mean ...@ucmo.edu?" when the email's domain looks like a typo of a university's
   const [suggestions, setSuggestions] = useState([]);
@@ -51,7 +51,12 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
         <Logo size={64} className="mb-6" />
         <h1 className="text-ink">Sign up</h1>
         <p className="mt-1 text-base text-muted">
-          Create your Groupites account.
+          Create your Groupites account.{' '}
+          {onShowAbout && (
+            <button type="button" onClick={onShowAbout} className="font-medium text-link hover:text-link-hover">
+              How it works
+            </button>
+          )}
         </p>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">

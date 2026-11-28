@@ -13,7 +13,7 @@ const TABS = [
     key: 'me',
     label: 'Me',
     icon: User,
-    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'connections', 'settings', 'admin', 'verify'],
+    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'connections', 'settings', 'about', 'admin', 'verify'],
     badge: 'me',
   },
 ];
@@ -159,6 +159,12 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
             <SideLink key={tab.key} {...props(tab)} />
           ))}
         </nav>
+        {/* Footer */}
+        <div className="mt-auto pt-8 text-sm">
+          <button type="button" onClick={() => setPage('about')} className="text-on-sidebar/80 underline-offset-2 hover:text-on-sidebar hover:underline">
+            About Groupites
+          </button>
+        </div>
       </aside>
     </>
   );

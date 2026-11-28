@@ -55,6 +55,8 @@ async function call(method, url, token, body) {
     const res = await call('POST', '/api/posts', token(me), { category: 'Music', text: 'Going to the spring concert, anyone want to come?', mode: 'in-person', campusEventId: String(event._id) });
     check(res.status === 201, `a verified student can post about their university's event (${res.status} ${res.data.message || ''})`);
     if (res.data.id) created.push(res.data.id);
+    // A slow AI check can hold a post for review; that's moderation's job, not this test's
+    if (res.data.id) await Post.updateOne({ _id: res.data.id }, { status: 'live' });
     check(res.data.campusEvent?.title === 'Spring Concert on the Lawn' && res.data.campusEvent?.location === 'Quad', 'the post comes back tagged with the event');
     check(res.data.eventDate && new Date(res.data.eventDate).getTime() === start.getTime(), 'with no time picked, the post uses the event’s time');
 

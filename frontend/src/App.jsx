@@ -9,6 +9,7 @@ import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Find from './pages/Find';
 import Connections from './pages/Connections';
+import About from './pages/About';
 import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
@@ -65,6 +66,7 @@ const PAGE_PATHS = {
   myposts: '/me/posts',
   character: '/me/character',
   university: '/find/university',
+  about: '/about',
 };
 // Pages not yet built show up in Me later (item by item)
 const ME_HIDDEN = ['wishes'];
@@ -498,9 +500,12 @@ function App() {
             onShowSignUp={() => setPage('signup')}
           />
         );
+      case 'about':
+        return <About isLoggedIn={isLoggedIn} onSignUp={() => setPage('signup')} onStart={() => setPage('home')} />;
       case 'signup':
         return (
           <SignUp
+            onShowAbout={() => setPage('about')}
             // A university email gets a code first (pages/Verify.jsx); everyone else goes to Profile
             onSignUpSuccess={(token, verification) => handleLoginSuccess(token, verification?.needed ? 'verify' : 'profile')}
             onShowLogin={() => setPage('login')}
@@ -529,6 +534,7 @@ function App() {
       default:
         return (
           <Home
+            onAbout={() => setPage('about')}
             isLoggedIn={isLoggedIn}
             onSignUp={() => setPage('signup')}
             onLogin={() => setPage('login')}
