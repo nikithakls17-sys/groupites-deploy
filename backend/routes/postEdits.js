@@ -1,4 +1,5 @@
 const express = require('express');
+const Notification = require('../models/Notification');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const User = require('../models/User');
@@ -264,6 +265,7 @@ router.delete('/:id', auth, validate(rules.postId), async (req, res) => {
        Comment.deleteMany({ post: post._id }),
       Reaction.deleteMany({ post: post._id }),
       Interest.deleteMany({ post: post._id }),
+      Notification.deleteMany({ post: post._id }), // "fits your skills", "new post from a connection"...
       GroupMessage.deleteMany({ post: post._id }),
       ChatRead.deleteMany({ post: post._id }),
       deleteImages(post.images),

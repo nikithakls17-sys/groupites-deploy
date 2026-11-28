@@ -45,6 +45,24 @@ const settingsOf = async (userId) => {
 };
 const myPosts = (userId) => Post.find({ author: userId }).select('category text').lean();
 
+// The panel leaves out notifications about posts that were removed or are held back by moderation,
+// and campus events no longer on the calendar. The badge uses the same rule, so it never counts
+// something the panel doesn't show.
+const visible = (n) =>
+  (!['post_fits_skills', 'connection_post'].includes(n.type) || (n.post && (!n.post.status || n.post.status === 'live'))) &&
+  (n.type !== 'campus_event' || n.event);
+
+// Unread stored notifications that the panel would show -> how many
+async function unreadStored(me, on, hidden) {
+  const rows = await Notification.find({ user: me, read: false, type: { $in: shownTypes(on) }, actor: { $nin: hidden } })
+    .select('type post event')
+    .limit(500)
+    .populate('post', 'status')
+    .populate('event', '_id')
+    .lean();
+  return rows.filter(visible).length;
+}
+
 // GET /api/notifications -> the side-menu badges
 //   { messages, connections, notifications, interested }
 //   messages:      unread direct messages (always counted: it's the inbox)
@@ -62,12 +80,7 @@ router.get('/', auth, async (req, res) => {
     const interested = posts.length
       ? await Interest.countDocuments({ post: { $in: posts.map((p) => p._id) }, user: { $nin: hidden }, createdAt: { $gt: seen.interestedSeenAt } })
       : 0;
-    const stored = await Notification.countDocuments({
-      user: me,
-      read: false,
-      type: { $in: shownTypes(on) },
-      actor: { $nin: hidden },
-    });
+    const stored = await unreadStored(me, on, hidden);
     const notifications = stored + (on.interested ? interested : 0) + (on.message ? messages : 0);
     res.json({ messages, connections, notifications, interested: on.interested ? interested : 0 });
   } catch (err) {
@@ -132,8 +145,7 @@ router.get('/recent', auth, async (req, res) => {
       })),
       // Posts that were removed or are held back by moderation are left out
       ...stored
-        .filter((n) => !['post_fits_skills', 'connection_post'].includes(n.type) || (n.post && (!n.post.status || n.post.status === 'live')))
-        .filter((n) => n.type !== 'campus_event' || n.event) // the event is no longer on the calendar
+        .filter(visible)
         .map((n) => ({
           id: `n-${n._id}`,
           type: n.type,
