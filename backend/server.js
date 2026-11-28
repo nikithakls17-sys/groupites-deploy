@@ -83,6 +83,9 @@ mongoose
     // Host and database name only (never the password), so you can see local vs Atlas
     console.log(`MongoDB connected: ${m.connection.host}/${m.connection.name}`);
     await CategoryCount.rebuild(); // start from the real numbers
+    // A brand-new database (e.g. a fresh Atlas cluster) gets the skills & interests list
+    const tags = await require('./utils/tagsSetup').ensureTags();
+    if (tags.added) console.log(`Added ${tags.added} skills & interests to the shared list`);
     const campusEvents = require('./utils/campusEvents');
     await campusEvents.ensureDefaultUniversities(); // UCM's calendar feed, the first time
     campusEvents.start(); // import campus events a minute after start-up, then daily

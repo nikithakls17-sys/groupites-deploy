@@ -64,6 +64,33 @@ function trySocket(origin, token) {
   check(/axios\.defaults\.baseURL = API_URL/.test(read('frontend/src/main.jsx')), 'API calls use that address');
   check(/io\(API_URL/.test(read('frontend/src/services/socket.js')), 'live chat connects to that address');
 
+  // Every setting the backend reads is in render.yaml (or set by Render itself / optional)
+  const codeIn = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? (['node_modules', 'scripts'].includes(e.name) ? [] : codeIn(path.join(dir, e.name))) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []
+    );
+  const backendFiles = codeIn(path.join(ROOT, 'backend'));
+  const used = new Set(backendFiles.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/process\.env\.([A-Z_]+)/g)].map((m) => m[1])));
+  const notNeeded = ['PORT', 'RENDER', 'NODE_ENV', 'CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'DO_INFERENCE_BASE_URL', 'DO_MODEL', 'DO_MODEL_ACCESS_KEY'];
+  const missing = [...used].filter((k) => !notNeeded.includes(k) && !new RegExp(`key: ${k}\\b`).test(yaml));
+  check(missing.length === 0, `render.yaml lists every setting the backend uses${missing.length ? ` (missing: ${missing.join(', ')})` : ''}`);
+
+  // A brand-new database (fresh Atlas) sets itself up at start-up
+  const server = read('backend/server.js');
+  check(/ensureTags\(\)/.test(server), 'a new database gets the skills & interests list at start-up');
+  check(/ensureDefaultUniversities\(\)/.test(server) && /campusEvents\.start\(\)/.test(server), 'and UCM’s calendar, imported a minute after start-up and then daily');
+  check(/giveMissingFigures/.test(server), 'and every account gets a stick figure');
+  check(/process\.env\.RENDER \|\| process\.env\.NODE_ENV === 'production'/.test(read('backend/routes/adminCalendars.js')), 'on Render, calendar feeds must be public addresses');
+  check(/trust proxy/.test(server), 'behind Render’s proxy, visitors’ real IPs are used (feedback and login limits)');
+
+  // The built site (when there is one) never points at a local API
+  const dist = path.join(ROOT, 'frontend', 'dist', 'assets');
+  if (fs.existsSync(dist)) {
+    const bad = fs.readdirSync(dist).filter((f) => f.endsWith('.js') && /https?:\/\/(localhost|127\.0\.0\.1):5000/.test(fs.readFileSync(path.join(dist, f), 'utf8')));
+    check(bad.length === 0, `the built site has no localhost API address${bad.length ? ` (${bad.join(', ')})` : ''}`);
+  }
+  check(/tiles\.openfreemap\.org/.test(read('frontend/src/utils/mapStyle.js')), 'the 3D map uses public map tiles (no key, works on any host)');
+
   // Only the allowed frontend may use the API
   const fromAllowed = await fetch(`${API}/api/auth/login`, { method: 'OPTIONS', headers: { Origin: ALLOWED, 'Access-Control-Request-Method': 'POST' } });
   check(fromAllowed.headers.get('access-control-allow-origin') === ALLOWED, `CORS allows the frontend (${ALLOWED})`);

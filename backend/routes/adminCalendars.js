@@ -21,7 +21,8 @@ function feedUrlProblem(raw) {
   }
   if (!['http:', 'https:'].includes(url.protocol)) return 'The feed address must start with https://';
   const privateHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1\]?$)/i.test(url.hostname);
-  if (privateHost && process.env.NODE_ENV === 'production') return 'That address is not a public feed';
+  // On Render (or in production) only public addresses; local ones are allowed on a laptop for tests
+  if (privateHost && (process.env.RENDER || process.env.NODE_ENV === 'production')) return 'That address is not a public feed';
   return '';
 }
 
