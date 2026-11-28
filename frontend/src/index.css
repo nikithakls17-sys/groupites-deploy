@@ -2,9 +2,7 @@
 
 /* Themes. Every colour in the app comes from these variables. Tuned for long use: text 9-14:1
    against the page (readable, not glaring), muted text and buttons at least 4.5:1, and no large
-   neon areas. Check with the contrast script before changing a colour. Tuned for long use: text 9-14:1
-   against the page (readable, not glaring), muted text and buttons at least 4.5:1, and no large
-   neon areas. Check with the contrast script before changing a colour. data-theme on <html> picks the
+   neon areas. backend/scripts/test-theme-contrast.js checks it. data-theme on <html> picks the
    palette (Warm Latte when unset) and data-mode="dark" its dark version (utils/theme.js).
    Settings previews set both on their own box, so each card shows its own colours. */
 /* Cream, seal brown and gold (the default) */
