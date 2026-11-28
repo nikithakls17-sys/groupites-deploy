@@ -3,8 +3,9 @@ const crypto = require('node:crypto');
 const User = require('../models/User');
 const { universityForEmail, suggestUniversityEmails } = require('./universities');
 const { sendVerificationCode } = require('./email');
+const CODE_TTL_MINUTES = 10;
 
-const CODE_TTL_MS = 15 * 60 * 1000; // a code works for 15 minutes
+const CODE_TTL_MS = 10 * 60 * 1000; // a code works for 10 minutes
 const RESEND_AFTER_MS = 60 * 1000; // a new code at most once a minute
 const MAX_ATTEMPTS = 5; // wrong guesses before the code stops working
 
@@ -58,7 +59,7 @@ async function sendCode(user, { otherEmail } = {}) {
     }
   );
   try {
-    return { sent: await sendVerificationCode(target, code, uni.name), university: uni.name, email: target };
+    return { sent: await sendVerificationCode(target, code, uni.name, CODE_TTL_MINUTES), university: uni.name, email: target };
   } catch (err) {
     console.error('Verification email failed:', err.message);
     // Let them ask again straight away
@@ -95,13 +96,43 @@ async function checkCode(userId, code) {
   try {
     await User.updateOne(
       { _id: user._id },
-      { email: target, verified: true, verifiedAt: new Date(), university: uni.name, universityDomain: uni.domain, $unset: { verifyCode: 1 } }
+      {
+        email: target,
+        verified: true,
+        verifiedAt: new Date(),
+        university: uni.name,
+        universityDomain: uni.domain,
+        // Verifying a different email changed their login: remember the old one, so removing the
+        // university email later can give it back (and free the university email)
+        ...(saved.email && saved.email !== user.email && { emailBeforeVerify: user.email }),
+        $unset: { verifyCode: 1 },
+      }
     );
   } catch (err) {
     if (err.code === 11000) return { status: 409, error: { code: 'EMAIL_TAKEN', message: 'Another account already uses that email.' } };
     throw err;
   }
   return { university: uni.name, email: target };
+}
+
+// Removes a student's university verification (Settings > University email, or an admin's
+// "Reset verification"): no badge, no university, no new posts until they verify again; their
+// posts stay. If verifying had changed their login email, the old one comes back, which frees the
+// university email for anyone to verify again. -> { email, freed } or { error, status }
+async function removeVerification(userId) {
+  const user = await User.findById(userId).select('email verified university universityDomain emailBeforeVerify');
+  if (!user) return { status: 404, error: { message: 'User not found' } };
+  if (!user.verified && !user.universityDomain) return { status: 409, error: { message: 'This account isn’t verified.' } };
+  const verifiedEmail = user.email;
+  let email = user.email;
+  if (user.emailBeforeVerify && !(await User.exists({ email: user.emailBeforeVerify, _id: { $ne: user._id } }))) {
+    email = user.emailBeforeVerify;
+  }
+  await User.updateOne(
+    { _id: user._id },
+    { email, verified: false, verifiedAt: null, university: '', universityDomain: '', $unset: { verifyCode: 1, emailBeforeVerify: 1 } }
+  );
+  return { email, freed: email !== verifiedEmail, verifiedEmail };
 }
 
 // Route guard: only verified students get through (used for creating posts)
@@ -117,4 +148,4 @@ async function requireVerified(req, res, next) {
   }
 }
 
-module.exports = { sendCode, checkCode, requireVerified, hashCode, NOT_VERIFIED, CODE_TTL_MS, MAX_ATTEMPTS };
+module.exports = { sendCode, checkCode, removeVerification, requireVerified, hashCode, NOT_VERIFIED, CODE_TTL_MS, RESEND_AFTER_MS, MAX_ATTEMPTS };

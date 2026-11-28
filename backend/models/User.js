@@ -40,6 +40,8 @@ const userSchema = new mongoose.Schema({
   role: { type: String, enum: ['member', 'admin'], default: 'member' },
   verifiedAt: { type: Date, default: null },
   universityDomain: { type: String, default: '' }, // e.g. "ucmo.edu"
+  // The login email before they verified a different university email (restored if they remove it)
+  emailBeforeVerify: { type: String, default: undefined },
   // The current code, as a keyed hash (never the code itself). Not loaded unless asked for.
   verifyCode: {
     type: { hash: String, expiresAt: Date, attempts: { type: Number, default: 0 }, sentAt: Date, email: String },

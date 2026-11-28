@@ -1,4 +1,6 @@
 const express = require('express');
+const User = require('../models/User');
+const { removeVerification } = require('../utils/verification');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const CategoryCount = require('../models/CategoryCount');
@@ -86,6 +88,35 @@ router.post('/posts/:id/reject', auth, requireAdmin, validate(rules.adminReject)
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not reject the post' });
+  }
+});
+
+// GET /api/admin/users?q=   find accounts by name or email (for support and demos), at most 20
+router.get('/users', auth, requireAdmin, async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 100);
+    if (q.length < 2) return res.json({ users: [] });
+    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const users = await User.find({ $or: [{ name: rx }, { email: rx }], demo: { $ne: true } })
+      .select('name email verified university universityDomain')
+      .limit(20)
+      .lean();
+    res.json({ users: users.map((u) => ({ id: u._id, name: u.name, email: u.email, verified: Boolean(u.verified), university: u.university || '' })) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not search accounts' });
+  }
+});
+
+// POST /api/admin/users/:id/reset-verification -> { email, freed }  undo a user's university verification
+router.post('/users/:id/reset-verification', auth, requireAdmin, validate(rules.postId), async (req, res) => {
+  try {
+    const result = await removeVerification(req.params.id);
+    if (result.error) return res.status(result.status).json(result.error);
+    res.json({ email: result.email, freed: result.freed });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not reset the verification' });
   }
 });
 

@@ -6,7 +6,7 @@ const loginLimiter = require('../utils/loginLimiter');
 const { validate, rules } = require('../middleware/validate');
 const auth = require('../middleware/auth');
 const { universityForEmail, suggestUniversityEmails } = require('../utils/universities');
-const { sendCode, checkCode } = require('../utils/verification');
+const { sendCode, checkCode, removeVerification } = require('../utils/verification');
 
 const router = express.Router();
 const SALT_ROUNDS = 10; // matches scripts/seed.js
@@ -163,6 +163,19 @@ router.get('/email-suggestions', (req, res) => {
 });
 
 // POST /api/auth/verify  { code: "123456" } -> { verified: true, university }
+// DELETE /api/auth/verify -> { email, freed }  Settings > University email > Remove university email
+// The account is no longer verified (no badge, no new posts until verified again); posts stay.
+router.delete('/verify', auth, async (req, res) => {
+  try {
+    const result = await removeVerification(req.user.id);
+    if (result.error) return res.status(result.status).json(result.error);
+    res.json({ email: result.email, freed: result.freed, message: result.freed ? `Removed. Your login email is ${result.email} again, and ${result.verifiedEmail} can be verified again.` : 'Removed. You can verify again any time.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not remove your university email' });
+  }
+});
+
 router.post('/verify', auth, validate(rules.verifyCode), async (req, res) => {
   try {
     const result = await checkCode(req.user.id, req.body.code);

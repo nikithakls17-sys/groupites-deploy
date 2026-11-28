@@ -7,6 +7,7 @@ import { ICON } from '../components/icons';
 import VerifiedBadge from '../components/VerifiedBadge';
 import AdminCalendars from '../components/AdminCalendars';
 import AdminFeedback from '../components/AdminFeedback';
+import AdminUsers from '../components/AdminUsers';
 
 const TABS = [
   { value: 'pending', label: 'Waiting for review' },
@@ -157,6 +158,7 @@ export default function Admin({ onUnauthorized }) {
 
         <AdminFeedback onUnauthorized={onUnauthorized} />
         <AdminCalendars onUnauthorized={onUnauthorized} />
+        <AdminUsers onUnauthorized={onUnauthorized} />
       </div>
     </div>
   );

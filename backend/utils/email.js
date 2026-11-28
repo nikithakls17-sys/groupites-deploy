@@ -57,8 +57,7 @@ function brandHtml(body) {
   );
 }
 
-function sendVerificationCode(to, code, university) {
-  const minutes = 15;
+function sendVerificationCode(to, code, university, minutes = 10) {
   return sendEmail({
     to,
     subject: `${code} is your Groupites verification code`,

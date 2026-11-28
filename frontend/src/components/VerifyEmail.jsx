@@ -30,6 +30,8 @@ export default function VerifyEmail({ codeSent = false, onVerified, onUnauthoriz
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [reload, setReload] = useState(0); // bumped after removing the university email
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -46,7 +48,25 @@ export default function VerifyEmail({ codeSent = false, onVerified, onUnauthoriz
     return () => {
       ignore = true;
     };
-  }, [onUnauthorized]);
+  }, [onUnauthorized, reload]);
+
+  // Remove university email: no longer verified (posts stay); it can be verified again later
+  const removeUniversityEmail = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await axios.delete('/api/auth/verify', { headers: authHeaders() });
+      setMessage(res.data.message);
+      setConfirmRemove(false);
+      setSentTo('');
+      setCode('');
+      setReload((n) => n + 1);
+    } catch (err) {
+      fail(err, 'Could not remove it. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const fail = (err, fallback) => {
     if (err.response?.status === 401) return onUnauthorized?.();
@@ -157,7 +177,31 @@ export default function VerifyEmail({ codeSent = false, onVerified, onUnauthoriz
       {status}
 
       {info.verified ? (
-        <p className="mt-3 text-sm text-muted">You can create posts, and people see the Verified student badge on your profile and posts.</p>
+        <>
+          <p className="mt-3 text-sm text-muted">You can create posts, and people see the Verified student badge on your profile and posts.</p>
+          <div className="mt-4 border-t border-line pt-4">
+            {!confirmRemove ? (
+              <button type="button" onClick={() => setConfirmRemove(true)} className={`${SECONDARY} text-danger`}>
+                Remove university email
+              </button>
+            ) : (
+              <div role="alertdialog" aria-label="Remove university email?" className="rounded-xl bg-danger-soft p-4">
+                <p className="font-medium text-ink">Remove your university email?</p>
+                <p className="mt-1 text-sm text-ink">
+                  You’ll lose the Verified student badge and your university’s events, and you can’t create posts until you verify again. Your posts stay.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={removeUniversityEmail} disabled={busy} className="rounded-lg bg-danger px-4 py-2 text-sm font-medium text-surface disabled:opacity-50">
+                    {busy ? 'Removing…' : 'Yes, remove it'}
+                  </button>
+                  <button type="button" onClick={() => setConfirmRemove(false)} className={SECONDARY}>
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </>
       ) : (
         <>
           <p className="mt-3 text-sm text-muted">Verify a university email to create posts and get the Verified student badge.</p>
