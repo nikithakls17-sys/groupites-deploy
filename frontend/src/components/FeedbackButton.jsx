@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ImagePlus, MessageSquareHeart, Star, X } from 'lucide-react';
+import { Check, ImagePlus, MessageSquareHeart, X } from 'lucide-react';
 import { ICON } from './icons';
 import { authHeaders } from '../utils/auth';
 import { PICTURE_TYPES, pictureProblem, resizeImage } from '../utils/images';
+import SURVEY from '../../../shared/survey.json';
 
-// The Feedback tab on every page (logged in or not): what were you doing, what went wrong or what
-// you liked, a 1-5 rating and an optional screenshot. Sent with the page and device info.
+// Feedback on every page (logged in or not): a short survey (shared/survey.json) with four 1-10
+// sliders, multiple-choice questions, "Anything else?" and an optional screenshot. Sent with the
+// page and device info.
+//   Desktop: a tab on the right edge. Phones: a small round button in the top bar's corner (never
+//   over the bottom menu or the map buttons). Me > Send feedback opens it too (openFeedback()).
+const OPEN_EVENT = 'groupites:feedback';
+export const openFeedback = () => window.dispatchEvent(new Event(OPEN_EVENT));
+
 function deviceInfo() {
   const touch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
   return {
@@ -19,34 +26,54 @@ function deviceInfo() {
   };
 }
 
+const START = () => Object.fromEntries(SURVEY.sliders.map((s) => [s.id, 5]));
+const NONE = () => Object.fromEntries(SURVEY.choices.map((q) => [q.id, []]));
+
 export default function FeedbackButton() {
   const [open, setOpen] = useState(false);
-  const [doing, setDoing] = useState('');
+  const [scores, setScores] = useState(START);
+  const [choices, setChoices] = useState(NONE);
   const [message, setMessage] = useState('');
-  const [rating, setRating] = useState(0);
   const [screenshot, setScreenshot] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const fileInput = useRef(null);
-  const firstField = useRef(null);
+  const closeButton = useRef(null);
+
+  const start = () => {
+    setScores(START());
+    setChoices(NONE());
+    setMessage('');
+    setScreenshot('');
+    setError('');
+    setSent(false);
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    window.addEventListener(OPEN_EVENT, start);
+    return () => window.removeEventListener(OPEN_EVENT, start);
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
-    firstField.current?.focus();
+    closeButton.current?.focus();
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const reset = () => {
-    setDoing('');
-    setMessage('');
-    setRating(0);
-    setScreenshot('');
-    setError('');
-    setSent(false);
-  };
+  const toggle = (q, id) =>
+    setChoices((c) => {
+      const on = c[q].includes(id);
+      // "Nothing" / "No problems" don't mix with the other answers
+      const lone = ['nothing', 'none'];
+      let next = on ? c[q].filter((x) => x !== id) : [...c[q], id];
+      if (!on && lone.includes(id)) next = [id];
+      else if (!on) next = next.filter((x) => !lone.includes(x));
+      return { ...c, [q]: next };
+    });
 
   const pick = async (file) => {
     if (!file) return;
@@ -62,14 +89,12 @@ export default function FeedbackButton() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!rating) return setError('Pick a rating from 1 to 5.');
-    if (!doing.trim() && !message.trim()) return setError('Tell us what you were doing or what happened.');
     setSending(true);
     setError('');
     try {
       await axios.post(
         '/api/feedback',
-        { doing, message, rating, screenshot: screenshot || undefined, page: window.location.pathname + window.location.hash, device: deviceInfo() },
+        { scores, choices, message, screenshot: screenshot || undefined, page: window.location.pathname + window.location.hash, device: deviceInfo() },
         { headers: authHeaders() }
       );
       setSent(true);
@@ -80,22 +105,27 @@ export default function FeedbackButton() {
     }
   };
 
-  const field = 'mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
-
   return (
     <>
-      {/* A tab on the right edge: out of the way of the map controls and the phone tab bar */}
+      {/* Desktop and tablet: a tab on the right edge */}
       <button
         type="button"
-        onClick={() => {
-          reset();
-          setOpen(true);
-        }}
+        onClick={start}
         aria-haspopup="dialog"
-        className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 items-center gap-1.5 rounded-l-lg bg-primary px-2 py-3 text-xs font-semibold text-on-primary shadow-lg [writing-mode:vertical-rl] hover:bg-primary-hover"
+        className="fixed right-0 top-1/2 z-40 hidden -translate-y-1/2 items-center gap-1.5 rounded-l-lg bg-primary px-2 py-3 text-xs font-semibold text-on-primary shadow-lg [writing-mode:vertical-rl] hover:bg-primary-hover sm:flex"
       >
         <MessageSquareHeart {...ICON} size={16} className="rotate-90" />
         Feedback
+      </button>
+      {/* Phones: a small round button in the top bar's corner */}
+      <button
+        type="button"
+        onClick={start}
+        aria-haspopup="dialog"
+        aria-label="Feedback"
+        className="fixed right-3 top-2 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-primary shadow-md ring-1 ring-line sm:hidden"
+      >
+        <MessageSquareHeart {...ICON} size={20} />
       </button>
 
       {open && (
@@ -105,13 +135,13 @@ export default function FeedbackButton() {
             aria-modal="true"
             aria-labelledby="feedback-title"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl sm:rounded-2xl"
+            className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl sm:rounded-2xl"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <h2 id="feedback-title" className="text-h3 text-ink">
-                Feedback
+                Quick survey
               </h2>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-full p-1 text-muted hover:bg-soft">
+              <button ref={closeButton} type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-soft">
                 <X {...ICON} size={18} />
               </button>
             </div>
@@ -119,40 +149,76 @@ export default function FeedbackButton() {
             {sent ? (
               <div className="py-6 text-center">
                 <p className="text-lg font-semibold text-ink">Thank you!</p>
-                <p className="mt-1 text-sm text-muted">We read every message. It really helps.</p>
+                <p className="mt-1 text-sm text-muted">We read every answer. It really helps.</p>
                 <button type="button" onClick={() => setOpen(false)} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover">
                   Close
                 </button>
               </div>
             ) : (
-              <form onSubmit={submit} className="mt-3 space-y-4">
-                <p className="text-sm text-muted">Something broken, confusing or great? Tell us.</p>
-                <label className="block text-sm font-medium text-ink">
-                  What were you doing?
-                  <textarea ref={firstField} rows={2} maxLength={500} value={doing} onChange={(e) => setDoing(e.target.value)} placeholder="e.g. trying to post a study group" className={field} />
-                </label>
-                <label className="block text-sm font-medium text-ink">
-                  What went wrong, or what did you like?
-                  <textarea rows={3} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} className={field} />
-                </label>
-                <fieldset>
-                  <legend className="text-sm font-medium text-ink">How is Groupites so far?</legend>
-                  <div role="radiogroup" aria-label="Rating from 1 to 5" className="mt-1 flex gap-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        role="radio"
-                        aria-checked={rating === n}
-                        aria-label={`${n} out of 5`}
-                        onClick={() => setRating(n)}
-                        className="rounded p-1 text-primary hover:bg-soft"
-                      >
-                        <Star {...ICON} size={26} fill={n <= rating ? 'currentColor' : 'none'} />
-                      </button>
-                    ))}
+              <form onSubmit={submit} className="mt-2 space-y-5">
+                <p className="text-sm text-muted">About a minute. Everything except the sliders is optional.</p>
+
+                {SURVEY.sliders.map((s) => (
+                  <div key={s.id}>
+                    <label htmlFor={`fb-${s.id}`} className="flex items-baseline justify-between gap-3 text-sm font-medium text-ink">
+                      {s.label}
+                      <span className="shrink-0 rounded-full bg-soft px-2 py-0.5 text-sm font-bold text-on-soft">{scores[s.id]}</span>
+                    </label>
+                    <input
+                      id={`fb-${s.id}`}
+                      type="range"
+                      min="1"
+                      max="10"
+                      step="1"
+                      value={scores[s.id]}
+                      onChange={(e) => setScores((v) => ({ ...v, [s.id]: Number(e.target.value) }))}
+                      aria-valuetext={`${scores[s.id]} out of 10`}
+                      className="mt-2 h-8 w-full cursor-pointer accent-[var(--primary)]"
+                    />
+                    <div className="flex justify-between text-xs text-muted">
+                      <span>1 · {s.low}</span>
+                      <span>{s.high} · 10</span>
+                    </div>
                   </div>
-                </fieldset>
+                ))}
+
+                {SURVEY.choices.map((q) => (
+                  <fieldset key={q.id}>
+                    <legend className="text-sm font-medium text-ink">
+                      {q.label} <span className="font-normal text-muted">(pick any)</span>
+                    </legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {q.options.map((o) => {
+                        const on = choices[q.id].includes(o.id);
+                        return (
+                          <button
+                            key={o.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => toggle(q.id, o.id)}
+                            className={`flex min-h-9 items-center gap-1 rounded-full px-3 py-1.5 text-sm ${on ? 'bg-primary font-medium text-on-primary' : 'bg-surface text-ink ring-1 ring-line hover:bg-soft'}`}
+                          >
+                            {on && <Check {...ICON} size={14} />}
+                            {o.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+
+                <label className="block text-sm font-medium text-ink">
+                  Anything else? <span className="font-normal text-muted">(optional)</span>
+                  <textarea
+                    rows={3}
+                    maxLength={2000}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Something broken, confusing or great?"
+                    className="mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </label>
+
                 <div>
                   <input ref={fileInput} type="file" accept={PICTURE_TYPES.join(',')} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
                   {screenshot ? (
@@ -163,7 +229,7 @@ export default function FeedbackButton() {
                       </button>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => fileInput.current?.click()} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft">
+                    <button type="button" onClick={() => fileInput.current?.click()} className="flex min-h-10 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft">
                       <ImagePlus {...ICON} size={18} />
                       Add a screenshot (optional)
                     </button>
@@ -171,8 +237,8 @@ export default function FeedbackButton() {
                 </div>
                 <p className="text-xs text-muted">We also send which page you’re on and your browser and screen size, to help us fix things.</p>
                 {error && <p className="text-sm text-danger">{error}</p>}
-                <button type="submit" disabled={sending} className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50">
-                  {sending ? 'Sending…' : 'Send feedback'}
+                <button type="submit" disabled={sending} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50">
+                  {sending ? 'Sending…' : 'Send'}
                 </button>
               </form>
             )}

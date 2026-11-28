@@ -1,0 +1,82 @@
+{
+  "sliders": [
+    { "id": "ease", "label": "How easy was Groupites to use?", "low": "Confusing", "high": "Very easy" },
+    { "id": "look", "label": "How do you like the look?", "low": "Not my style", "high": "Love it" },
+    { "id": "again", "label": "How likely are you to use it again?", "low": "Not likely", "high": "Very likely" },
+    { "id": "uni", "label": "How useful would it be at your university?", "low": "Not useful", "high": "Very useful" }
+  ],
+  "choices": [
+    {
+      "id": "tried",
+      "label": "What did you try?",
+      "options": [
+        { "id": "map", "label": "The map" },
+        { "id": "character", "label": "My character" },
+        { "id": "post", "label": "Making a post" },
+        { "id": "join", "label": "Joining a post" },
+        { "id": "chat", "label": "Chats" },
+        { "id": "find", "label": "Search" },
+        { "id": "university", "label": "University events" },
+        { "id": "free", "label": "I'm free right now" },
+        { "id": "connections", "label": "Connections" }
+      ]
+    },
+    {
+      "id": "favourite",
+      "label": "Favourite part?",
+      "options": [
+        { "id": "map", "label": "The map" },
+        { "id": "characters", "label": "The characters" },
+        { "id": "posts", "label": "Finding people for things" },
+        { "id": "university", "label": "University events" },
+        { "id": "chat", "label": "Chats" },
+        { "id": "look", "label": "The look" }
+      ]
+    },
+    {
+      "id": "confused",
+      "label": "What confused you?",
+      "options": [
+        { "id": "nothing", "label": "Nothing" },
+        { "id": "signup", "label": "Signing up" },
+        { "id": "verify", "label": "Verifying my email" },
+        { "id": "menu", "label": "Finding my way around" },
+        { "id": "map", "label": "The map" },
+        { "id": "posting", "label": "Making a post" },
+        { "id": "joining", "label": "Joining a post" },
+        { "id": "chat", "label": "Chats" }
+      ]
+    },
+    {
+      "id": "location",
+      "label": "Any location problems?",
+      "options": [
+        { "id": "none", "label": "No problems" },
+        { "id": "wrong", "label": "My location was wrong" },
+        { "id": "denied", "label": "I didn't share my location" },
+        { "id": "empty", "label": "Nothing near me" },
+        { "id": "slow", "label": "The map was slow" }
+      ]
+    },
+    {
+      "id": "characters",
+      "label": "What do you think of the characters?",
+      "options": [
+        { "id": "love", "label": "Love them" },
+        { "id": "fine", "label": "They're fine" },
+        { "id": "more", "label": "Want more options" },
+        { "id": "me", "label": "Couldn't make one like me" },
+        { "id": "skip", "label": "Didn't notice them" }
+      ]
+    },
+    {
+      "id": "device",
+      "label": "What did you use?",
+      "options": [
+        { "id": "phone", "label": "Phone" },
+        { "id": "tablet", "label": "Tablet" },
+        { "id": "laptop", "label": "Laptop or computer" }
+      ]
+    }
+  ]
+}
