@@ -477,7 +477,7 @@ function PickedCard({ item, onClose, onOpenPost, onUnauthorized }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2">
             <span className="font-medium text-ink">{item.name}</span>
-            <VerifiedBadge verified={item.verified ?? item.author?.verified} showUnverified />
+            <VerifiedBadge verified={item.verified ?? item.author?.verified} demo={Boolean(item.demo ?? item.author?.demo)} showUnverified />
           </div>
           {item.kind === 'post' ? (
             <>

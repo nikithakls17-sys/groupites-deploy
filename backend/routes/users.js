@@ -59,7 +59,7 @@ if (location.trim()) {
 });
 
 const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar figure categories theme themeMode interests verified role';
-const PUBLIC_FIELDS = 'name bio city state country university avatar figure interests verified'; // what other users can see
+const PUBLIC_FIELDS = 'name bio city state country university avatar figure interests verified demo'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
 

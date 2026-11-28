@@ -75,7 +75,7 @@ router.get('/', auth, async (req, res) => {
     // Posts placed "where I am now" are found by their own spot.
     const area = box ? latLngIn(grow(box)) : boxAround(me, RADIUS_MILES);
     const nearby = await User.find({ ...area, _id: { $nin: hiddenIds } })
-      .select('name lat lng figure verified')
+      .select('name lat lng figure verified demo')
       .limit(MAX_AUTHORS)
       .lean();
     const people = new Map(nearby.filter((u) => hasCoords(u) && (box || milesBetween(me, u) <= RADIUS_MILES)).map((u) => [String(u._id), u]));
@@ -93,7 +93,7 @@ router.get('/', auth, async (req, res) => {
     // Authors of posts placed in the area whose own city is elsewhere
     const missing = [...new Set(posts.map((p) => String(p.author)).filter((id) => !people.has(id)))];
     if (missing.length) {
-      (await User.find({ _id: { $in: missing } }).select('name lat lng figure verified').lean()).forEach((u) => people.set(String(u._id), u));
+      (await User.find({ _id: { $in: missing } }).select('name lat lng figure verified demo').lean()).forEach((u) => people.set(String(u._id), u));
     }
 
     const counts = await Interest.aggregate([
@@ -124,7 +124,7 @@ router.get('/', auth, async (req, res) => {
           peopleNeededMax: p.peopleNeededMax ?? null,
           interested,
           spotsLeft: wanted != null ? Math.max(wanted - interested, 0) : null,
-          author: { id: author._id, name: author.name, figure: author.figure || null, verified: Boolean(author.verified) },
+          author: { id: author._id, name: author.name, figure: author.figure || null, verified: Boolean(author.verified), demo: Boolean(author.demo) },
           isMine: String(author._id) === String(req.user.id),
         };
       })
@@ -142,7 +142,7 @@ router.get('/', auth, async (req, res) => {
         userId: f.user._id,
         name: f.user.name,
         figure: f.user.figure || null,
-        verified: Boolean(f.user.verified),
+        verified: Boolean(f.user.verified), demo: Boolean(f.user.demo),
         activity: f.activity,
         until: f.until,
         lat: round5(f.lat),

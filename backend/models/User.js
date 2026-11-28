@@ -32,6 +32,9 @@ const userSchema = new mongoose.Schema({
   // comes from the email's domain (data/universities.json) and can't be edited. Only verified
   // students can create posts (utils/verification.js).
   verified: { type: Boolean, default: false },
+  // Example account from scripts/seed-demo.js (@demo.groupites): shown with an "Example" tag,
+  // can't be messaged, joined or connected with, and can't log in (random password)
+  demo: { type: Boolean, default: false },
   // Admins review posts held as "pending" (utils/admin.js). Set with scripts/make-admin.js
   // or list the emails in ADMIN_EMAILS.
   role: { type: String, enum: ['member', 'admin'], default: 'member' },

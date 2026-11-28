@@ -11,10 +11,10 @@ const { notify } = require('../utils/notify');
 // Professional connections (replaced the old likes and matches): one person sends a request,
 // the other accepts or declines; either can remove it later.
 const router = express.Router();
-const PERSON_FIELDS = 'name avatar city state university verified figure';
+const PERSON_FIELDS = 'name avatar city state university verified figure demo';
 
 const toPerson = (u) =>
-  u && { id: u._id, name: u.name, avatar: u.avatar, figure: u.figure || null, place: [u.city, u.state].filter(Boolean).join(', '), university: u.university || '', verified: Boolean(u.verified) };
+  u && { id: u._id, name: u.name, avatar: u.avatar, figure: u.figure || null, place: [u.city, u.state].filter(Boolean).join(', '), university: u.university || '', verified: Boolean(u.verified), demo: Boolean(u.demo) };
 
 // GET /api/connections -> { connections, received, sent } with the other person and since when
 router.get('/', auth, async (req, res) => {
@@ -83,7 +83,9 @@ router.post('/:userId', auth, validate(rules.userId), async (req, res) => {
     const me = req.user.id;
     const { userId } = req.params;
     if (String(userId) === String(me)) return res.status(400).json({ message: 'You cannot connect with yourself' });
-    if (!(await User.exists({ _id: userId }))) return res.status(404).json({ message: 'User not found' });
+    const other = await User.findById(userId).select('demo').lean();
+    if (!other) return res.status(404).json({ message: 'User not found' });
+    if (other.demo) return res.status(403).json({ code: 'EXAMPLE_ACCOUNT', message: 'This is an example account, so it can’t get messages or requests. Find a real person to connect with!' });
     if (await isBlockedBetween(me, userId)) return res.status(403).json({ message: 'You can’t connect with this person.' });
     const io = req.app.get('io');
 

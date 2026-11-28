@@ -274,7 +274,7 @@ function GoTogether({ plans, error, event, onAll, onRetry, onOpenPost, onBrowse 
                 <span className="mt-3 flex items-center gap-2">
                   <StickFigure figure={p.author?.figure} size={32} />
                   <span className="font-medium text-ink">{p.author?.name || 'Someone'}</span>
-                  {p.author && <VerifiedBadge verified={p.author.verified} />}
+                  {p.author && <VerifiedBadge verified={p.author.verified} demo={p.author.demo} />}
                 </span>
                 {p.text && <span className="mt-2 line-clamp-3 block whitespace-pre-wrap text-sm text-ink">{p.text}</span>}
                 <span className="mt-3 flex items-center gap-1 text-sm font-semibold text-link">

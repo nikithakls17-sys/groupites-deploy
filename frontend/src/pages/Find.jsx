@@ -88,7 +88,7 @@ function PersonResult({ person, onOpen }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 font-medium text-ink">
           {person.name || 'Unnamed user'}
-          <VerifiedBadge verified={person.verified} showUnverified />
+          <VerifiedBadge verified={person.verified} demo={person.demo} showUnverified />
         </span>
         <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
           {person.place && (
@@ -138,7 +138,7 @@ function PostResult({ post, onOpen }) {
         <span className="rounded-full bg-soft px-2 py-0.5 font-medium text-on-soft">{post.category}</span>
         <span className="inline-flex items-center gap-1 font-medium text-ink">
           {post.author.name || 'Unnamed user'}
-          <VerifiedBadge verified={post.author.verified} compact />
+          <VerifiedBadge verified={post.author.verified} demo={post.author.demo} compact />
         </span>
         <span>{timeAgo(post.createdAt)}</span>
         {post.where && (

@@ -58,7 +58,7 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                 <StickFigure figure={user.figure} size={80} title={`${user.name || 'Their'} character`} className="shrink-0" />
                 <div>
                   <h1 className="text-ink">{user.name || 'Unnamed user'}</h1>
-                  <VerifiedBadge verified={user.verified} showUnverified className="mt-1" />
+                  <VerifiedBadge verified={user.verified} demo={user.demo} showUnverified className="mt-1" />
                   {place && (
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted">
                       <MapPin {...ICON} size={16} />
@@ -78,7 +78,10 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                   You blocked {user.name || 'this person'}. Unblock them to message or connect again.
                 </p>
               )}
-              {!isMe && !user.blockedByMe && (
+              {!isMe && user.demo && (
+                <p className="mt-5 rounded-lg bg-soft px-3 py-2 text-sm text-ink">This is an example account that shows how Groupites looks. It can’t get messages or connection requests.</p>
+              )}
+              {!isMe && !user.blockedByMe && !user.demo && (
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button
                     type="button"

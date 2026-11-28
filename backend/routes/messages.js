@@ -36,9 +36,11 @@ router.post('/', auth, validate(rules.directMessage), requireSetup, async (req, 
     if (text.length > 2000) {
       return res.status(400).json({ message: 'Message must be at most 2000 characters' });
     }
-    if (!(await User.exists({ _id: recipientId }))) {
+    const recipient = await User.findById(recipientId).select('demo').lean();
+    if (!recipient) {
       return res.status(404).json({ message: 'Recipient not found' });
     }
+    if (recipient.demo) return res.status(403).json({ code: 'EXAMPLE_ACCOUNT', message: 'This is an example account, so it can’t get messages or requests. Find a real person to connect with!' });
     if (await isBlockedBetween(req.user.id, recipientId)) {
       return res.status(403).json({ message: 'You can’t message this person.' });
     }

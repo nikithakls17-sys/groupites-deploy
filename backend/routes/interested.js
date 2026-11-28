@@ -1,4 +1,5 @@
 const express = require('express');
+const User = require('../models/User');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const Interest = require('../models/Interest');
@@ -75,6 +76,9 @@ router.put('/:id/interested', auth, validate(rules.postId), requireSetup, async 
     }
     if (post.closed) {
       return res.status(400).json({ message: 'This post is closed' });
+    }
+    if (await User.exists({ _id: post.author, demo: true })) {
+      return res.status(403).json({ code: 'EXAMPLE_ACCOUNT', message: 'This is an example account, so it can’t get messages or requests. Find a real person to connect with!' });
     }
     try {
       await Interest.updateOne(

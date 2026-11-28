@@ -99,6 +99,9 @@ export default function InterestedButton({ postId, isMine, closed, inPerson = fa
     />  );
 
   if (!state) return null;
+  if (author?.demo && !isMine) {
+    return <p className="mt-3 text-sm text-muted">This is an example post, so it can’t be joined. Find a real one near you!</p>;
+  }
   if (closed && !isMine && !state.mine) return null; // closed posts take no new interest
 
   if (isMine) {

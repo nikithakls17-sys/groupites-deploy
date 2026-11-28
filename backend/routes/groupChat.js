@@ -17,7 +17,7 @@ const toMessage = (m) => ({
   post: m.post,
   text: m.text,
   createdAt: m.createdAt,
-  sender: m.sender && { id: m.sender._id, name: m.sender.name, figure: m.sender.figure || null, verified: Boolean(m.sender.verified) },
+  sender: m.sender && { id: m.sender._id, name: m.sender.name, figure: m.sender.figure || null, verified: Boolean(m.sender.verified), demo: Boolean(m.sender.demo) },
 });
 
 const NOT_A_MEMBER = { message: 'Only the poster and the people who are interested can use this chat' };
@@ -44,7 +44,7 @@ router.get('/:id/chat', auth, async (req, res) => {
     const rows = await GroupMessage.find(query)
       .sort({ _id: -1 })
       .limit(PAGE_SIZE + 1)
-      .populate('sender', 'name figure verified')
+      .populate('sender', 'name figure verified demo')
       .lean();
     const hasMore = rows.length > PAGE_SIZE;
 
@@ -74,7 +74,7 @@ router.post('/:id/chat', auth, validate(rules.groupMessage), requireSetup, async
     if (post.closed) return res.status(403).json(POST_CLOSED);
 
     const created = await GroupMessage.create({ post: req.params.id, sender: req.user.id, text });
-    await created.populate('sender', 'name figure verified');
+    await created.populate('sender', 'name figure verified demo');
     const message = toMessage(created);
     req.app.get('io')?.to(roomOf(req.params.id)).emit('group:message', message);
     res.status(201).json(message);

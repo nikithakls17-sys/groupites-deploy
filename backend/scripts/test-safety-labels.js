@@ -52,10 +52,10 @@ async function login(n) {
   check(/api\/users\/\$\{otherUser\.id\}/.test(chatWindow), 'the chat looks it up when it was opened without it');
   check(/<VerifiedBadge verified=\{c\.verified\} compact showUnverified/.test(read('pages/Messages.jsx')), 'the chat list labels each person');
   check(/<VerifiedBadge verified=\{m\.sender\.verified\} compact showUnverified/.test(read('components/GroupChat.jsx')), 'group chats label each sender');
-  check(/<VerifiedBadge verified=\{author\.verified\} showUnverified/.test(read('pages/Feed.jsx')), 'posts label the author');
-  check(/<VerifiedBadge verified=\{user\.verified\} showUnverified/.test(read('pages/UserProfile.jsx')), 'profiles label the person');
-  check(/<VerifiedBadge verified=\{person\.verified\} showUnverified/.test(read('pages/Find.jsx')), 'people cards in Find label the person');
-  check(/VerifiedBadge verified=\{item\.verified \?\? item\.author\?\.verified\} showUnverified/.test(read('components/LivingMap.jsx')), 'map cards label the poster');
+  check(/<VerifiedBadge verified=\{author\.verified\}( demo=\{[^}]+\})? showUnverified/.test(read('pages/Feed.jsx')), 'posts label the author');
+  check(/<VerifiedBadge verified=\{user\.verified\}( demo=\{[^}]+\})? showUnverified/.test(read('pages/UserProfile.jsx')), 'profiles label the person');
+  check(/<VerifiedBadge verified=\{person\.verified\}( demo=\{[^}]+\})? showUnverified/.test(read('pages/Find.jsx')), 'people cards in Find label the person');
+  check(/VerifiedBadge verified=\{item\.verified \?\? item\.author\?\.verified\}( demo=\{.+?\})? showUnverified/.test(read('components/LivingMap.jsx')), 'map cards label the poster');
 
   // --- Meet safely, highlighted for unverified posters ---
   const meet = read('components/MeetSafely.jsx');

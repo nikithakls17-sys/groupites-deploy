@@ -486,7 +486,7 @@ export function PostCard({
           ) : (
             <span className="font-medium text-muted">Deleted user</span>
           )}
-          {author && <VerifiedBadge verified={author.verified} showUnverified className="ml-2 align-middle" />}
+          {author && <VerifiedBadge verified={author.verified} demo={author.demo} showUnverified className="ml-2 align-middle" />}
           <p className="text-xs text-muted">
             {details.join(' · ')}
             {post.status === 'pending' && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 font-medium text-on-accent">Waiting for review</span>}
@@ -519,7 +519,7 @@ export function PostCard({
           </div>
         </div>
         {/* You can't connect with or message yourself, so no buttons on your own posts */}
-        {author && !isMine && (
+        {author && !isMine && !author.demo && (
           <div className="flex shrink-0 gap-1">
             <ConnectButton userId={author.id} onUnauthorized={onUnauthorized} />
             <button

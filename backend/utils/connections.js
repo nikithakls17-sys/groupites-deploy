@@ -60,6 +60,7 @@ async function suggestionsFor(userId) {
   const candidates = await User.find({
     _id: { $nin: [...exclude] },
     name: { $ne: '' },
+    demo: { $ne: true }, // example accounts can't be connected with
     $or: [
       // Skills are compared ignoring capitals ("Pottery" = "pottery")
       ...(myTags.size ? [{ interests: { $in: [...myTags.keys()].map((t) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')) } }] : []),
@@ -98,7 +99,7 @@ async function suggestionsFor(userId) {
       name: u.name,
       avatar: u.avatar,
       figure: u.figure || null,
-      verified: Boolean(u.verified),
+      verified: Boolean(u.verified), demo: Boolean(u.demo),
       place: [u.city, u.state].filter(Boolean).join(', '),
       university: u.university || '',
       why,
