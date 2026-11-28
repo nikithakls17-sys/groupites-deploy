@@ -184,7 +184,8 @@ function GroupChatList({ onOpenGroup, onUnauthorized }) {
 
 // Chats tab: group chats and direct messages. Opening a DM shows Nikitha's ChatWindow.
 // chatUser ({ id, name, avatar }) lives in App.jsx so a post's Message button can open a chat directly.
-export default function Messages({ chatUser, onOpenChat, onCloseChat, onUnauthorized }) {
+// backLabel: set when the chat was opened from somewhere else ("Back to posts"); Back goes there
+export default function Messages({ chatUser, onOpenChat, onCloseChat, backLabel, onUnauthorized }) {
   const [group, setGroup] = useState(null); // the open group chat { postId, title }
 
   if (group && !chatUser) {
@@ -214,7 +215,7 @@ export default function Messages({ chatUser, onOpenChat, onCloseChat, onUnauthor
             className="flex items-center gap-1.5 text-sm text-muted hover:text-ink"
           >
             <ArrowLeft {...ICON} size={18} />
-            All chats
+            {backLabel || 'All chats'}
           </button>
           <div className="mt-4">
             <ChatWindow key={chatUser.id} otherUser={chatUser} onUnauthorized={onUnauthorized} />

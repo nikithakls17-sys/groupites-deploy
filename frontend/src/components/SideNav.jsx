@@ -13,7 +13,7 @@ const TABS = [
     key: 'me',
     label: 'Me',
     icon: User,
-    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'matches', 'settings', 'admin', 'verify'],
+    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'connections', 'settings', 'admin', 'verify'],
     badge: 'me',
   },
 ];
@@ -113,8 +113,8 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
   const current = tabOf(page);
   const counts = {
     messages: badges.messages || 0,
-    // Me: new likes and new interested people (messages have their own Chats badge)
-    me: (badges.matches || 0) + (badges.interested || 0),
+    // Me: connection requests and new notifications (messages have their own Chats badge)
+    me: (badges.connections || 0) + Math.max(0, (badges.notifications || 0) - (badges.messages || 0)),
   };
 
   const loggedOutTabs = [

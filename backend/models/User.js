@@ -43,6 +43,18 @@ const userSchema = new mongoose.Schema({
     select: false,
     default: undefined,
   },
+  // Settings > Notifications: each kind can be turned off (respected by the server)
+  notificationSettings: {
+    message: { type: Boolean, default: true },
+    connection_request: { type: Boolean, default: true },
+    connection_accepted: { type: Boolean, default: true },
+    post_fits_skills: { type: Boolean, default: true },
+    connection_post: { type: Boolean, default: true },
+    interested: { type: Boolean, default: true },
+    campus_event: { type: Boolean, default: true },
+  },
+  // People they pressed "Not now" on in People you may want to know
+  hiddenSuggestions: { type: [mongoose.Schema.Types.ObjectId], default: [] },
   // Coordinates of the user's city, used for "within N miles" filters
   lat: { type: Number, default: null },
   lng: { type: Number, default: null },

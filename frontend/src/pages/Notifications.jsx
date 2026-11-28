@@ -21,10 +21,16 @@ function describe(item) {
         title: `${item.name} sent you ${item.count === 1 ? 'a message' : `${item.count} messages`}`,
         detail: item.text,
       };
-    case 'like':
-      return { title: `${item.name} liked you`, detail: 'Like them back to match' };
-    case 'match':
-      return { title: `You and ${item.name} matched`, detail: 'Say hello' };
+    case 'connection_request':
+      return { title: `${item.name} wants to connect`, detail: 'Accept or decline on Connections' };
+    case 'connection_accepted':
+      return { title: `${item.name} accepted your request`, detail: 'You’re connected: say hello' };
+    case 'connection_post':
+      return { title: `${item.name} posted something new`, detail: [item.category, item.text && `“${item.text}”`].filter(Boolean).join(' · ') };
+    case 'post_fits_skills':
+      return { title: 'A new post fits your skills', detail: item.text };
+    case 'campus_event':
+      return { title: `Campus event for you: ${item.eventTitle}`, detail: item.text };
     default:
       return {
         title: `${item.name} is interested in your post`,
@@ -33,10 +39,11 @@ function describe(item) {
   }
 }
 
-// The notifications panel: recent messages, likes, matches and people interested in my posts.
-//   onOpenMessage({ id, name, avatar }), onOpenMatches(), onOpenPost({ id, category }): where a click goes
+// The notifications panel: messages, connection requests, people interested in my posts, posts that
+// fit my skills, posts from connections and campus events for me.
+//   onOpenMessage({ id, name, avatar }), onOpenConnections(), onOpenUniversity(), onOpenPost({ id, category }): where a click goes
 //   onChanged(): the side-menu badges should re-read their counts
-export default function Notifications({ onOpenMessage, onOpenMatches, onOpenPost, onChanged, onUnauthorized }) {
+export default function Notifications({ onOpenMessage, onOpenConnections, onOpenUniversity, onOpenPost, onChanged, onUnauthorized }) {
   const [items, setItems] = useState(null); // null until loaded
   const [error, setError] = useState('');
   const [marking, setMarking] = useState(false);
@@ -89,8 +96,12 @@ export default function Notifications({ onOpenMessage, onOpenMatches, onOpenPost
       // Looking at the post counts as seeing who is interested
       axios.post('/api/notifications/seen', { kind: 'interested' }, { headers: authHeaders() }).finally(() => onChanged?.());
       onOpenPost?.({ id: item.postId, category: item.category });
+    } else if (item.type === 'campus_event') {
+      onOpenUniversity?.();
+    } else if (item.postId) {
+      onOpenPost?.({ id: item.postId, category: item.category });
     } else {
-      onOpenMatches?.();
+      onOpenConnections?.();
     }
   };
 
@@ -101,7 +112,7 @@ export default function Notifications({ onOpenMessage, onOpenMatches, onOpenPost
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold tracking-heading text-ink">Notifications</h1>
-          <p className="text-base text-muted">New messages, likes, matches and people interested in your posts.</p>
+          <p className="text-base text-muted">Messages, connection requests, interest in your posts and things that fit your skills.</p>
         </div>
         <button
           type="button"
@@ -130,7 +141,7 @@ export default function Notifications({ onOpenMessage, onOpenMatches, onOpenPost
 
       {items?.length === 0 && !error && (
         <p className="rounded-2xl bg-surface p-6 text-center text-base text-muted ring-1 ring-line">
-          Nothing here yet. When someone messages you, likes you, or is interested in your post, it shows up here.
+          Nothing here yet. When someone messages you, wants to connect, or is interested in your post, it shows up here.
         </p>
       )}
 
@@ -147,7 +158,7 @@ export default function Notifications({ onOpenMessage, onOpenMatches, onOpenPost
                     item.unread ? 'bg-surface' : 'bg-page opacity-80'
                   }`}
                 >
-                  <Avatar src={item.avatar} name={item.name} className="h-10 w-10 shrink-0 text-sm" />
+                  <Avatar src={item.avatar} name={item.name || 'Groupites'} className="h-10 w-10 shrink-0 text-sm" />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-base text-ink ${item.unread ? 'font-semibold' : ''}`}>{title}</span>
                     {detail && <span className="block truncate text-sm text-muted">{detail}</span>}

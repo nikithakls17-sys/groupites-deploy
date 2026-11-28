@@ -1,4 +1,4 @@
-// Fills the database with demo data: 15 accounts, posts, interested people, likes and matches,
+// Fills the database with demo data: 15 accounts, posts, interested people, connections and requests,
 // direct messages (some unread), and group chats. Safe to run again: it first removes the old
 // @seed.test accounts together with everything that belonged to them. Real accounts are never touched.
 //   npm run seed
@@ -10,7 +10,8 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Post = require('../models/Post');
-const Like = require('../models/Like');
+const Connection = require('../models/Connection');
+const Notification = require('../models/Notification');
 const Message = require('../models/Message');
 const Interest = require('../models/Interest');
 const GroupMessage = require('../models/GroupMessage');
@@ -135,14 +136,16 @@ const interests = [
   ['photo', TAYLOR, 14],
 ];
 
-// [who liked, who was liked, hours ago]. Both ways = a match.
-const likes = [
-  [TAYLOR, JORDAN, 60], [JORDAN, TAYLOR, 58], // match
-  [TAYLOR, AVERY, 29], [AVERY, TAYLOR, 28],   // match
-  [ALEX, TAYLOR, 22],                         // Taylor's "Who liked you"
-  [CASEY, TAYLOR, 10],                        // Taylor's "Who liked you"
-  [JORDAN, AVERY, 15],                        // Avery's "Who liked you"
-  [CASEY, ALEX, 40], [ALEX, CASEY, 39],       // match
+// Connections: [who asked, who was asked, hours ago, accepted]. Not accepted = a waiting request.
+// The test scripts message user1-2, 1-3, 2-3, 8-9 and 10-11, and only connections can message.
+const connections = [
+  [TAYLOR, JORDAN, 60, true],
+  [AVERY, TAYLOR, 29, true],
+  [ALEX, TAYLOR, 22, false],  // Taylor's requests to answer
+  [CASEY, TAYLOR, 10, false],
+  [JORDAN, AVERY, 15, false], // Avery's request to answer
+  [CASEY, ALEX, 40, true],
+  [0, 1, 200, true], [0, 2, 200, true], [1, 2, 200, true], [7, 8, 200, true], [9, 10, 200, true],
 ];
 
 // Direct messages: [from, to, text, hours ago, unread]
@@ -153,7 +156,7 @@ const dms = [
   [TAYLOR, JORDAN, "Perfect, that fills the team. I'll make a group chat so everyone can plan.", 24.5],
   [JORDAN, TAYLOR, 'Sounds good. Also, are you coming to the jam on Thursday?', 3, true],
   [JORDAN, TAYLOR, 'Bring your guitar, we are short on string players.', 2.9, true],
-  [AVERY, TAYLOR, 'Hi Taylor! Thanks for the like back.', 27],
+  [AVERY, TAYLOR, 'Hi Taylor! Thanks for connecting.', 27],
   [TAYLOR, AVERY, 'Of course! Love your photos. Are you coming to the sunset walk?', 26.5],
   [AVERY, TAYLOR, "Wouldn't miss it. I'll bring my 50mm lens.", 26],
   [TAYLOR, AVERY, 'See you there!', 25.8],
@@ -188,7 +191,8 @@ async function wipeSeedData() {
   const oldPosts = await Post.find({ author: { $in: userIds } }).select('_id').lean();
   const postIds = oldPosts.map((p) => p._id);
   await Promise.all([
-    Like.deleteMany({ $or: [{ liker: { $in: userIds } }, { liked: { $in: userIds } }] }),
+    Connection.deleteMany({ $or: [{ requester: { $in: userIds } }, { recipient: { $in: userIds } }] }),
+    Notification.deleteMany({ $or: [{ user: { $in: userIds } }, { actor: { $in: userIds } }] }),
     Message.deleteMany({ $or: [{ sender: { $in: userIds } }, { recipient: { $in: userIds } }] }),
     Seen.deleteMany({ user: { $in: userIds } }),
     FreeNow.deleteMany({ user: { $in: userIds } }),
@@ -241,13 +245,29 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
     );
     const postId = Object.fromEntries(posts.map((p, i) => [p.key, created[i]._id]).filter(([key]) => key));
 
-    // Interested, likes, messages (oldest first, so ids follow the time order), group chats
+    // Interested, connections, messages (oldest first, so ids follow the time order), group chats
     await Interest.insertMany(
       interests.map(([key, who, h]) => ({ post: postId[key], user: id(who), ...stamps(h) })),
       KEEP_DATES
     );
-    await Like.insertMany(
-      likes.map(([from, to, h]) => ({ liker: id(from), liked: id(to), ...stamps(h) })),
+    await Connection.insertMany(
+      connections.map(([from, to, h, accepted]) => ({
+        requester: id(from),
+        recipient: id(to),
+        pair: Connection.pairKey(id(from), id(to)),
+        status: accepted ? 'accepted' : 'pending',
+        acceptedAt: accepted ? ago(h - 1) : null,
+        ...stamps(h),
+      })),
+      KEEP_DATES
+    );
+    // Taylor's notifications for those requests and acceptances, so the panel isn't empty
+    await Notification.insertMany(
+      [
+        { user: id(TAYLOR), type: 'connection_request', actor: id(ALEX), ...stamps(22) },
+        { user: id(TAYLOR), type: 'connection_request', actor: id(CASEY), ...stamps(10) },
+        { user: id(TAYLOR), type: 'connection_accepted', actor: id(JORDAN), read: true, ...stamps(59) },
+      ],
       KEEP_DATES
     );
     await Message.insertMany(
@@ -269,7 +289,7 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
       KEEP_DATES
     );
 
-    // The demo login last looked at its matches and interested people 3 days ago, so the
+    // The demo login last looked at who is interested in its posts 3 days ago, so the
     // Notifications panel and the side-menu badges show new things right away
     await Seen.insertMany([{ user: id(TAYLOR), matchesSeenAt: ago(72), interestedSeenAt: ago(72) }]);
 
@@ -285,7 +305,7 @@ const KEEP_DATES = { timestamps: false }; // so the dates above are kept as writ
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     console.log(
       `Seeded ${users.length} users, ${created.length} posts, ${interests.length} interested, ` +
-        `${likes.length} likes, ${dms.length} messages and ${groupChats.length} group messages in ${seconds}s`
+        `${connections.length} connections, ${dms.length} messages and ${groupChats.length} group messages in ${seconds}s`
     );
     console.log('Demo login: user13@seed.test / Password123 (Taylor Nguyen, verified student - can post)');
   } catch (err) {

@@ -8,7 +8,7 @@ import { PICTURE_RULE, PICTURE_TYPES, pictureProblem, resizeImage } from '../uti
 import { formatEventDate, fromLocalInput, timeAgo, toLocalInput } from '../utils/time';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import SortPicker from '../components/SortPicker';
-import LikeButton from '../components/LikeButton';
+import ConnectButton from '../components/ConnectButton';
 import PostActivity from '../components/PostActivity';
    import InterestedButton from '../components/InterestedButton';
 import SearchBox from '../components/SearchBox';
@@ -422,9 +422,6 @@ export function PostCard({
   onOpenProfile,
   onMessage,
   isMine,
-  liked,
-  likeError,
-  onToggleLike,
   onUpdated,
   onDeleted,
   activity,
@@ -521,10 +518,10 @@ export function PostCard({
           </div>
           </div>
         </div>
-        {/* You can't like or message yourself (the API rejects both), so no buttons on your own posts */}
+        {/* You can't connect with or message yourself, so no buttons on your own posts */}
         {author && !isMine && (
           <div className="flex shrink-0 gap-1">
-            <LikeButton liked={liked} onClick={() => onToggleLike(post.id, author.id)} />
+            <ConnectButton userId={author.id} onUnauthorized={onUnauthorized} />
             <button
               type="button"
               onClick={() => onMessage({ id: author.id, name: author.name })}
@@ -536,7 +533,6 @@ export function PostCard({
           </div>
         )}
       </div>
-      {likeError && <p className="mt-2 text-sm text-danger">{likeError}</p>}
       {tagHits.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {tagHits.map((tag) => (
@@ -643,10 +639,6 @@ export default function Feed({
     if (focusFound) document.getElementById(`post-${focusPostId}`)?.scrollIntoView({ block: 'start' });
   }, [focusFound, focusPostId]);
 
-  // Ids of users I've liked; null until loaded
-  const [likedIds, setLikedIds] = useState(null);
-  const [likesLoadError, setLikesLoadError] = useState('');
-  const [likeError, setLikeError] = useState(null); // { postId, message } shown under the post that was clicked
   const likeRequests = useRef(new Set()); // user ids with a like/unlike in flight
 
   // Reactions and comment counts by post id; a post not in here yet is still loading
@@ -678,53 +670,6 @@ export default function Feed({
     },
     [onUnauthorized]
   );
-
-  useEffect(() => {
-    let cancelled = false;
-    axios
-      .get('/api/likes', { headers: authHeaders() })
-      .then((res) => {
-        if (!cancelled) setLikedIds(new Set(res.data));
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (err.response?.status === 401) return onUnauthorized?.();
-        setLikesLoadError('Could not load your likes. Refresh to try again.');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [onUnauthorized]);
-
-  const toggleLike = async (postId, userId) => {
-    if (likeRequests.current.has(userId)) return; // ignore double clicks until the server answers
-    const wasLiked = likedIds.has(userId);
-    const setLiked = (liked) =>
-      setLikedIds((prev) => {
-        const next = new Set(prev);
-        if (liked) next.add(userId);
-        else next.delete(userId);
-        return next;
-      });
-
-    // Show the change right away; undo it if the server says no
-    setLiked(!wasLiked);
-    setLikeError(null);
-    likeRequests.current.add(userId);
-    try {
-      if (wasLiked) await axios.delete(`/api/likes/${userId}`, { headers: authHeaders() });
-      else await axios.post(`/api/likes/${userId}`, null, { headers: authHeaders() });
-    } catch (err) {
-      if (err.response?.status === 401) return onUnauthorized?.();
-      setLiked(wasLiked);
-      setLikeError({
-        postId,
-        message: err.response?.data?.message || `Could not ${wasLiked ? 'unlike' : 'like'}. Please try again.`,
-      });
-    } finally {
-      likeRequests.current.delete(userId);
-    }
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -909,9 +854,6 @@ export default function Feed({
               onMessage={onMessage}
               isMine={post.author?.id === me}
               focused={post.id === focusPostId}
-              liked={likedIds && post.author ? likedIds.has(post.author.id) : null}
-              likeError={likeError?.postId === post.id ? likeError.message : ''}
-              onToggleLike={toggleLike}
               activity={activity[post.id] || null}
               onActivityChange={changeActivity}
               onUpdated={(updated) =>

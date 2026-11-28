@@ -20,9 +20,6 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
   const [attempt, setAttempt] = useState(0); // "Try again" bumps this to load again
   const [post, setPost] = useState(null);
   const [activity, setActivity] = useState(null);
-  const [liked, setLiked] = useState(null); // null until my likes load
-  const [likeError, setLikeError] = useState('');
-  const likeBusy = useRef(false);
   const me = getCurrentUserId();
   // Stable on purpose: the comments reload whenever this changes (see PostActivity.jsx)
   const changeActivity = useCallback((_id, changes) => setActivity((prev) => ({ ...prev, ...changes })), []);
@@ -41,12 +38,6 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
           .get('/api/posts/activity', { params: { ids: postId }, ...options })
           .then((a) => !cancelled && setActivity(a.data[postId] || null))
           .catch(() => {});
-        if (res.data.author && res.data.author.id !== me) {
-          axios
-            .get('/api/likes', options)
-            .then((l) => !cancelled && setLiked(l.data.includes(res.data.author.id)))
-            .catch(() => {});
-        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -58,24 +49,6 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
       cancelled = true;
     };
   }, [postId, me, onUnauthorized, attempt]);
-
-  const toggleLike = async (_postId, userId) => {
-    if (likeBusy.current || liked === null) return; // ignore double clicks until the server answers
-    likeBusy.current = true;
-    const wasLiked = liked;
-    setLiked(!wasLiked); // show it straight away, undo if the server says no
-    setLikeError('');
-    try {
-      if (wasLiked) await axios.delete(`/api/likes/${userId}`, { headers: authHeaders() });
-      else await axios.post(`/api/likes/${userId}`, null, { headers: authHeaders() });
-    } catch (err) {
-      if (err.response?.status === 401) return onUnauthorized?.();
-      setLiked(wasLiked);
-      setLikeError(err.response?.data?.message || `Could not ${wasLiked ? 'unlike' : 'like'}. Please try again.`);
-    } finally {
-      likeBusy.current = false;
-    }
-  };
 
   const place = post?.author ? [post.author.city, post.author.state].filter(Boolean).join(', ') : '';
   const backButton = (
@@ -149,9 +122,6 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
               <PostCard
                 post={post}
                 isMine={post.author?.id === me}
-                liked={liked}
-                likeError={likeError}
-                onToggleLike={toggleLike}
                 activity={activity}
                 onActivityChange={changeActivity}
                 commentsOpen

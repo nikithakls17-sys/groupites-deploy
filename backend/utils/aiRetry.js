@@ -11,6 +11,7 @@ const ai = require('./ai');
 const { checkWithAI } = require('./sortInterests');
 const { moderateText } = require('./moderation');
 const { aiTopic, topicFromText } = require('./mapPlaces');
+const { notifyNewPostLater } = require('./notify');
 
 const RETRY_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
@@ -52,6 +53,7 @@ async function retryPosts(only = {}) {
       post.moderation = { ...moderation, by: check.by, reason: '', checkedAt: new Date() };
       await post.save();
       await CategoryCount.bump(post.category, 1);
+      notifyNewPostLater(null, post); // null: uses the server's io (utils/notify.js)
       result.live += 1;
     } else if (check.verdict === 'rejected') {
       post.status = 'rejected';

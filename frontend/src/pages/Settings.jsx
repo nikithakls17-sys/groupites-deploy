@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { Check, KeyRound, MapPin, Monitor, Moon, Palette, ShieldOff, Smile, Sun, UserCheck } from 'lucide-react';
+import { Bell, Check, KeyRound, MapPin, Monitor, Moon, Palette, ShieldOff, Smile, Sun, UserCheck } from 'lucide-react';
 import { MODES, resolveMode, THEMES } from '../utils/theme';
 import { authHeaders } from '../utils/auth';
 import { ICON } from '../components/icons';
@@ -9,6 +9,7 @@ import VerifyEmail from '../components/VerifyEmail';
 import ChangePassword from '../components/ChangePassword';
 import LocationSettings from '../components/LocationSettings';
 import CharacterBuilder from '../components/CharacterBuilder';
+import NotificationSettings from '../components/NotificationSettings';
 
 // One section at a time, picked from the menu on the left (a row of tabs on phones), so nothing
 // needs long scrolling. #password, #location ... in the address open that section directly.
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: 'email', label: 'University email', icon: UserCheck, needsLogin: true, intro: 'Verify a university email to create posts and get the Verified student badge.' },
   { id: 'password', label: 'Password', icon: KeyRound, needsLogin: true, intro: 'Change the password you log in with.' },
   { id: 'location', label: 'Location', icon: MapPin, needsLogin: true, intro: 'Used for distance filters, Surprise me and the nearby map.' },
+  { id: 'notifications', label: 'Notifications', icon: Bell, needsLogin: true, intro: 'Choose what you’re told about. Switched-off kinds aren’t sent at all.' },
   { id: 'appearance', label: 'Appearance', icon: Palette, needsLogin: false, intro: 'Pick light or dark and a colour theme. It applies straight away.' },
   { id: 'privacy', label: 'Blocked people', icon: ShieldOff, needsLogin: true, intro: 'They can’t message you and don’t show up in your feeds or search.' },
 ];
@@ -149,9 +151,9 @@ export default function Settings({ theme, onThemeChange, mode, onModeChange, isL
         <h1 className="text-ink">Settings</h1>
         <p className="mt-1 text-muted">Your account, verification and how Groupites looks.</p>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
-          <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0">
-            <ul className="flex gap-1 md:flex-col">
+        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+          <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+            <ul className="flex gap-1 lg:flex-col">
               {sections.map((s) => {
                 const Icon = s.icon;
                 const on = s.id === section.id;
@@ -184,6 +186,7 @@ export default function Settings({ theme, onThemeChange, mode, onModeChange, isL
               {section.id === 'email' && <VerifyEmail onUnauthorized={onUnauthorized} />}
               {section.id === 'password' && <ChangePassword onUnauthorized={onUnauthorized} />}
               {section.id === 'location' && <LocationSettings onUnauthorized={onUnauthorized} />}
+              {section.id === 'notifications' && <NotificationSettings onUnauthorized={onUnauthorized} />}
               {section.id === 'appearance' && (
                 <Appearance
                   theme={theme}

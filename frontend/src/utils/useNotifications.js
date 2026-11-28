@@ -3,11 +3,11 @@ import axios from 'axios';
 import { getSocket } from '../services/socket';
 import { authHeaders } from './auth';
 
-const NONE = { messages: 0, matches: 0, interested: 0 };
+const NONE = { messages: 0, connections: 0, notifications: 0, interested: 0 };
 
 // Unread counts for the side-menu badges. They update live (socket events)
 // and clear when the page they point to is opened.
-// Returns { messages, matches, interested, refresh }: refresh re-reads the counts (e.g. after "Mark all as read").
+// Returns { messages, connections, notifications, interested, refresh }: refresh re-reads the counts (e.g. after "Mark all as read").
 export default function useNotifications({ isLoggedIn, page, chatUserId }) {
   const [counts, setCounts] = useState(NONE);
   const view = useRef({ page, chatUserId }); // what I'm looking at right now, for the socket handlers
@@ -25,14 +25,6 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
     }
   }, []);
 
-  const markMatchesSeen = useCallback(async () => {
-    try {
-      await axios.post('/api/notifications/seen', { kind: 'matches' }, { headers: authHeaders() });
-    } catch {
-      // ignored
-    }
-  }, []);
-
   const markChatRead = useCallback(async (userId) => {
     try {
       await axios.post(`/api/messages/${userId}/read`, null, { headers: authHeaders() });
@@ -41,7 +33,7 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
     }
   }, []);
 
-  // Live updates: a new message, someone liked me, or someone is interested in my post
+  // Live updates: a new message, a connection request, or anything else in Notifications
   useEffect(() => {
     if (!isLoggedIn) return;
     refresh();
@@ -54,10 +46,7 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
       if (p === 'messages' && open && String(msg.sender) === open) await markChatRead(open);
       refresh();
     };
-    const onNotify = async () => {
-      if (view.current.page === 'matches') await markMatchesSeen(); // already looking at it
-      refresh();
-    };
+    const onNotify = () => refresh();
 
     socket.on('message:new', onMessage);
     socket.on('notify', onNotify);
@@ -67,13 +56,7 @@ export default function useNotifications({ isLoggedIn, page, chatUserId }) {
       socket.off('notify', onNotify);
       socket.off('connect', refresh);
     };
-  }, [isLoggedIn, refresh, markChatRead, markMatchesSeen]);
-
-  // Opening Matches clears its badge
-  useEffect(() => {
-    if (!isLoggedIn || page !== 'matches') return;
-    markMatchesSeen().then(refresh);
-  }, [isLoggedIn, page, markMatchesSeen, refresh]);
+  }, [isLoggedIn, refresh, markChatRead]);
 
   // Opening a chat marks its messages read
   useEffect(() => {

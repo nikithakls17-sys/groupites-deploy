@@ -146,6 +146,13 @@ async function importFeed(university, feed, { now = new Date(), fetchText = fetc
     $or: [{ end: { $lt: now } }, { end: null, start: { $lt: new Date(now.getTime() - 3 * 60 * 60 * 1000) } }],
   });
   const added = changed.filter((e) => !existing.has(e.uid)).length;
+  if (added) {
+    // New events that fit students' skills -> a notification (utils/notify.js; required here to avoid a loop)
+    const fresh = await CampusEvent.find({ domain: university.domain, uid: { $in: changed.filter((e) => !existing.has(e.uid)).map((e) => e.uid) } }).lean();
+    await require('./notify')
+      .notifyCampusEvents(university.domain, fresh)
+      .catch((err) => console.error('Could not send campus event notifications:', err.message));
+  }
   return { upcoming: unique.length, added, updated: changed.length - added, removed: dropped.deletedCount + over.deletedCount };
 }
 

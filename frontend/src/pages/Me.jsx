@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Bell, ChevronRight, FileText, Heart, LogOut, Settings, ShieldCheck, Smile, Sparkles, Star, User } from 'lucide-react';
+import { Bell, ChevronRight, FileText, LogOut, Settings, ShieldCheck, Smile, Sparkles, Star, User, Users } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { ICON } from '../components/icons';
@@ -16,7 +16,7 @@ const ME_LINKS = [
   { page: 'character', label: 'My character', hint: 'Your stick figure on the map, posts and chats', icon: Smile },
   { page: 'myposts', label: 'My posts', hint: 'Open posts and your archive', icon: FileText },
   { page: 'wishes', label: 'My wishes', hint: 'Things you want to do, saved for 30 days', icon: Star },
-  { page: 'matches', label: 'Matches', hint: 'People you matched with', icon: Heart },
+  { page: 'connections', label: 'Connections', hint: 'People you do things with, requests and suggestions', icon: Users, badge: 'connections' },
   { page: 'settings', label: 'Settings', hint: 'Verification, password, location and themes', icon: Settings },
 ];
 

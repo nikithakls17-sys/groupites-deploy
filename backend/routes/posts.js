@@ -10,6 +10,7 @@ const { milesBetween, hasCoords, parseDistance, canFilter, withinDistance } = re
 const { storeImagesChecked, deleteImages } = require('../utils/cloudinary');
 const { moderateText } = require('../utils/moderation');
 const { spotForNewPost } = require('../utils/mapPlaces');
+const { notifyNewPostLater } = require('../utils/notify');
 const { firstPictureProblem } = require('../utils/pictures');
 const { toCursor, parseCursor, olderThan } = require('../utils/paging');
 const Interest = require('../models/Interest');
@@ -318,6 +319,7 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
       throw err;
     }
     if (!pending) await CategoryCount.bump(category, 1); // card counts only include live posts
+    if (!pending) notifyNewPostLater(req.app.get('io'), created); // connections + people whose skills fit
     const post = await Post.findById(created._id).populate('author', AUTHOR_FIELDS).lean();
     const viewer = await User.findById(req.user.id).select('lat lng').lean();
     res.status(201).json({

@@ -47,7 +47,7 @@ app.use('/api/posts', require('./routes/groupChat'));
 app.use('/api/posts/mine', require('./routes/myPosts')); // keep before postEdits.js (see file)
 app.use('/api/posts', require('./routes/postEdits')); // keep after posts.js (see file)
 app.use('/api/messages', require('./routes/messages'));
-app.use('/api/likes', require('./routes/likes'));
+app.use('/api/connections', require('./routes/connections'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/blocks', require('./routes/blocks'));
 app.use('/api/reports', require('./routes/reports'));
@@ -99,6 +99,9 @@ mongoose
     aiRetry.start(); // every 10 minutes: re-check tags and posts whose AI check failed
     const server = http.createServer(app);
     app.set('io', initSocket(server));
+    require('./utils/notify').setIo(app.get('io'));
+    const converted = await require('./utils/connections').convertMatches();
+    if (converted) console.log(`Turned ${converted} old matches into connections`);
     server.listen(process.env.PORT, () =>
       console.log(`API running on port ${process.env.PORT}`)
     );

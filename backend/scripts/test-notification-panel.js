@@ -40,10 +40,12 @@ const check = (ok, label) => {
   const id1 = idOf(t1);
   const id2 = idOf(t2);
   const id3 = idOf(t3);
+  const t4 = await login(4);
+  const id4 = idOf(t4);
 
-  // Start clean: no likes between users 1 and 2, and everything of user1's read
-  await call('DELETE', `/api/likes/${id1}`, t2);
-  await call('DELETE', `/api/likes/${id2}`, t1);
+  // Start clean: users 1 and 4 not connected, and everything of user1's read
+  await call('DELETE', `/api/connections/${id4}`, t1);
+  await call('DELETE', `/api/connections/${id1}`, t4);
   await call('POST', '/api/notifications/read-all', t1);
 
   const post = await call('POST', '/api/posts', t1, { category: 'Entertainment', text: 'Notification panel test post' });
@@ -64,13 +66,14 @@ const check = (ok, label) => {
   );
   check(interested[0]?.category === 'Entertainment' && interested[0]?.snippet.startsWith('Notification panel'), 'each item carries the post category and a snippet');
 
-  // A like, then a match
-  await call('POST', `/api/likes/${id1}`, t2);
+  // A connection request, then it is accepted
+  await call('POST', `/api/connections/${id1}`, t4);
   recent = (await call('GET', '/api/notifications/recent', t1)).data.items || [];
-  check(recent.some((i) => i.type === 'like' && i.userId === id2 && i.unread), 'a like from user2 shows as an unread "like"');
-  await call('POST', `/api/likes/${id2}`, t1);
-  recent = (await call('GET', '/api/notifications/recent', t1)).data.items || [];
-  check(recent.some((i) => i.type === 'match' && i.userId === id2), 'once user1 likes back, it shows as a "match"');
+  check(recent.some((i) => i.type === 'connection_request' && i.userId === id4 && i.unread), 'a request from user4 shows as an unread "connection_request"');
+  check((await call('GET', '/api/notifications', t1)).data.connections >= 1, 'the Connections badge counts the waiting request');
+  await call('POST', `/api/connections/${id4}/accept`, t1);
+  const recent4 = (await call('GET', '/api/notifications/recent', t4)).data.items || [];
+  check(recent4.some((i) => i.type === 'connection_accepted' && i.userId === id1), 'user4 is told user1 accepted');
 
   // A message
   await call('POST', '/api/messages', t2, { recipientId: id1, text: 'panel test msg' });
@@ -89,7 +92,7 @@ const check = (ok, label) => {
   check((await call('POST', '/api/notifications/read-all', t1)).status === 200, 'read-all is accepted');
   counts = await call('GET', '/api/notifications', t1);
   check(
-    counts.data.messages === 0 && counts.data.matches === 0 && counts.data.interested === 0,
+    counts.data.messages === 0 && counts.data.notifications === 0 && counts.data.interested === 0,
     'every side-menu badge is 0 after "Mark all as read"'
   );
   recent = (await call('GET', '/api/notifications/recent', t1)).data.items || [];
@@ -100,10 +103,9 @@ const check = (ok, label) => {
   check((await call('GET', '/api/notifications/recent')).status === 401, 'the panel needs a login');
   check((await call('POST', '/api/notifications/read-all')).status === 401, 'read-all needs a login');
 
-  // Clean up the post (its Interested rows go with it) and the two likes
+  // Clean up the post (its Interested rows go with it) and the test connection
   await call('DELETE', `/api/posts/${postId}`, t1);
-  await call('DELETE', `/api/likes/${id1}`, t2);
-  await call('DELETE', `/api/likes/${id2}`, t1);
+  await call('DELETE', `/api/connections/${id4}`, t1);
 
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);

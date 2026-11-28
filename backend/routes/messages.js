@@ -10,6 +10,7 @@ const { VISIBLE } = Post;
 const auth = require('../middleware/auth');
 const { requireSetup } = require('../utils/setup');
 const { hiddenUserIds, isBlockedBetween } = require('../utils/blocks');
+const { canMessage } = require('../utils/connections');
 const { validate, rules } = require('../middleware/validate');
 
 const router = express.Router();
@@ -40,6 +41,10 @@ router.post('/', auth, validate(rules.directMessage), requireSetup, async (req, 
     }
     if (await isBlockedBetween(req.user.id, recipientId)) {
       return res.status(403).json({ message: 'You can’t message this person.' });
+    }
+    // Only connections, or people in the same post's group chat
+    if (!(await canMessage(req.user.id, recipientId))) {
+      return res.status(403).json({ code: 'NOT_CONNECTED', message: 'Connect with this person first to send them a message.' });
     }
 
     const msg = await Message.create({ sender: req.user.id, recipient: recipientId, text });

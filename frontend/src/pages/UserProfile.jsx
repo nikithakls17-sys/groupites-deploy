@@ -4,7 +4,7 @@ import { authHeaders, getCurrentUserId } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import StickFigure from '../components/StickFigure';
 import Certifications from '../components/Certifications';
-import LikeButton from '../components/LikeButton';
+import ConnectButton from '../components/ConnectButton';
 import SafetyActions from '../components/SafetyActions';
 import TagChips from '../components/TagChips';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -12,52 +12,11 @@ import { ArrowLeft, GraduationCap, MapPin, MessageCircle } from 'lucide-react';
 import { ICON } from '../components/icons';
 
 // View of another member's profile, opened from a feed post or a search result,
-// with Message and Like buttons. App.jsx renders it with key={userId}, so state starts fresh per user.
+// with Message and Connect buttons. App.jsx renders it with key={userId}, so state starts fresh per user.
 export default function UserProfile({ userId, onBack, backLabel = 'Back to feed', onMessage, onUnauthorized }) {
   const [user, setUser] = useState(null);
   const [error, setError] = useState('');
   const isMe = userId === getCurrentUserId();
-  const [liked, setLiked] = useState(null); // null until my likes load
-  const [likeError, setLikeError] = useState('');
-  const likeBusy = useRef(false);
-
-  // Whether I've already liked them, so the button starts in the right state
-  useEffect(() => {
-    if (isMe) return;
-    let cancelled = false;
-    axios
-      .get('/api/likes', { headers: authHeaders() })
-      .then((res) => {
-        if (!cancelled) setLiked(res.data.includes(userId));
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (err.response?.status === 401) return onUnauthorized?.();
-        setLikeError('Could not load your likes.');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, isMe, onUnauthorized]);
-
-  const toggleLike = async () => {
-    if (likeBusy.current) return; // ignore double clicks until the server answers
-    likeBusy.current = true;
-    const wasLiked = liked;
-    setLiked(!wasLiked); // show it straight away, undo if the server says no
-    setLikeError('');
-    try {
-      if (wasLiked) await axios.delete(`/api/likes/${userId}`, { headers: authHeaders() });
-      else await axios.post(`/api/likes/${userId}`, null, { headers: authHeaders() });
-    } catch (err) {
-      if (err.response?.status === 401) return onUnauthorized?.();
-      setLiked(wasLiked);
-      setLikeError(err.response?.data?.message || 'Could not update your like. Please try again.');
-    } finally {
-      likeBusy.current = false;
-    }
-  };
-
   useEffect(() => {
     let cancelled = false;
     axios
@@ -116,7 +75,7 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
               </div>
               {!isMe && user.blockedByMe && (
                 <p className="mt-5 rounded-lg bg-soft px-3 py-2 text-sm text-ink">
-                  You blocked {user.name || 'this person'}. Unblock them to message or like them again.
+                  You blocked {user.name || 'this person'}. Unblock them to message or connect again.
                 </p>
               )}
               {!isMe && !user.blockedByMe && (
@@ -129,10 +88,9 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
                     <MessageCircle {...ICON} />
                     Message
                   </button>
-                  <LikeButton liked={liked} onClick={toggleLike} />
+                  <ConnectButton userId={userId} onUnauthorized={onUnauthorized} />
                 </div>
               )}
-              {likeError && <p className="mt-2 text-sm text-danger">{likeError}</p>}
               {user.bio && (
                 <p className="mt-4 whitespace-pre-wrap text-ink">{user.bio}</p>
               )}

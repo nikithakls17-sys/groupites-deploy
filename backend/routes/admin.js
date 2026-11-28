@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Post = require('../models/Post');
 const CategoryCount = require('../models/CategoryCount');
+const { notifyNewPostLater } = require('../utils/notify');
 const auth = require('../middleware/auth');
 const { requireAdmin } = require('../utils/admin');
 const { validate, rules } = require('../middleware/validate');
@@ -59,7 +60,10 @@ router.post('/posts/:id/approve', auth, requireAdmin, validate(rules.postId), as
     post.status = 'live';
     post.moderation = { ...(post.moderation?.toObject?.() || {}), by: 'admin', reason: `Approved by ${req.admin.email}`, imagesPending: false, checkedAt: new Date() };
     await post.save();
-    if (!wasLive) await CategoryCount.bump(post.category, 1);
+    if (!wasLive) {
+      await CategoryCount.bump(post.category, 1);
+      notifyNewPostLater(req.app.get('io'), post);
+    }
     res.json({ id: post._id, status: post.status, message: 'Approved. The post is live now.' });
   } catch (err) {
     console.error(err);

@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Block = require('../models/Block');
 const User = require('../models/User');
+const Connection = require('../models/Connection');
 const auth = require('../middleware/auth');
 const { validate, rules } = require('../middleware/validate');
 
@@ -43,6 +44,8 @@ router.post('/:userId', auth, validate(rules.userId), async (req, res) => {
       { $setOnInsert: { blocker: req.user.id, blocked: userId } },
       { upsert: true }
     );
+    // Blocking also ends a connection or a waiting request between the two
+    await Connection.deleteOne({ pair: Connection.pairKey(req.user.id, userId) });
     res.json({ blocked: true });
   } catch (err) {
     console.error(err);

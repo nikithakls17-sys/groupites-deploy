@@ -97,7 +97,7 @@ async function login(n) {
   check(is400(await call('POST', '/api/reports/not-an-id', t1, { reason: 'spam' })), 'report: a bad user id is rejected');
   check(is400(await call('POST', `/api/reports/${FAKE_ID}`, t1, { reason: ['spam'] })), 'report: a list as the reason is rejected');
   check(is400(await call('POST', '/api/blocks/xyz', t1)), 'block: a bad user id is rejected');
-  check(is400(await call('POST', '/api/likes/xyz', t1)), 'like: a bad user id is rejected');
+  check(is400(await call('POST', '/api/connections/xyz', t1)), 'connect: a bad user id is rejected');
   check(is400(await call('POST', '/api/tags/mine', t1, { text: { $regex: '.*' } })), 'add skill: an object is rejected');
   check(is400(await call('POST', '/api/tags/mine', t1, { text: 'x'.repeat(41) })), 'add skill: over 40 characters is rejected');
   check(is400(await call('POST', '/api/certifications', t1, { name: 'AWS', issuer: { $gt: '' } })), 'certification: an object as the issuer is rejected');

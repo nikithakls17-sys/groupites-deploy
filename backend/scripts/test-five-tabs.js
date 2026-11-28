@@ -44,7 +44,7 @@ const get = (url, token) =>
   check(orphans.length === 0, `every page belongs to a tab${orphans.length ? ` (missing: ${orphans.join(', ')})` : ''}`);
 
   const me = read('pages/Me.jsx');
-  for (const p of ['profile', 'interests', 'myposts', 'notifications', 'settings', 'matches']) {
+  for (const p of ['profile', 'interests', 'myposts', 'notifications', 'settings', 'connections']) {
     check(new RegExp(`page: '${p}'`).test(me), `Me links to ${p}`);
   }
   check(/onOpen\('admin'\)/.test(me) && /Log out/.test(me), 'Me has Admin (for admins) and Log out');

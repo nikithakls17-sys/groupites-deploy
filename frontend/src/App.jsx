@@ -8,7 +8,7 @@ import Feed from './pages/Feed';
 import UserProfile from './pages/UserProfile';
 import Messages from './pages/Messages';
 import Find from './pages/Find';
-import Matches from './pages/Matches';
+import Connections from './pages/Connections';
 import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
@@ -37,10 +37,10 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
+const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'connections', 'notifications', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['university', 'newpost', 'cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
+const SETUP_LOCKED_PAGES = ['university', 'newpost', 'cards', 'feed', 'user', 'find', 'messages', 'connections', 'notifications', 'post'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -53,7 +53,7 @@ const PAGE_PATHS = {
   user: '/cards',
   messages: '/messages',
   find: '/find',
-  matches: '/matches',
+  connections: '/connections',
   notifications: '/notifications',
   profile: '/profile',
   interests: '/interests',
@@ -73,13 +73,15 @@ const postIdFromPath = (path) => path.match(/^\/posts\/([0-9a-f]{24})\/?$/i)?.[1
 const pageFromPath = (path) =>
   postIdFromPath(path)
     ? 'post'
+    : /^\/matches\/?$/.test(path)
+      ? 'connections' // Matches became Connections
     : Object.keys(PAGE_PATHS).find((p) => PAGE_PATHS[p] === (path.replace(/\/+$/, '') || '/')) || 'home';
 
 function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
   const [feedCategory, setFeedCategory] = useState(null); // which card's feed is open
   const [viewedUserId, setViewedUserId] = useState(null); // whose profile is open from a feed
-  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | matches | post
+  const [profileFrom, setProfileFrom] = useState('feed'); // where that profile's Back goes: feed | find | connections | post
   const [findSearch, setFindSearch] = useState(EMPTY_SEARCH); // kept here so Back from a result keeps the search
   const [focusPostId, setFocusPostId] = useState(null); // post picked in Find, highlighted in its feed
   const [postFrom, setPostFrom] = useState('find'); // where that feed's Back goes: find | home (the map) | notifications
@@ -87,6 +89,7 @@ function App() {
   const [postPageFrom, setPostPageFrom] = useState('feed'); // where the post page's Back goes: feed | find | home | cards
   const [cardsShowMine, setCardsShowMine] = useState(false); // Cards page showing "My posts"
   const [chatUser, setChatUser] = useState(null); // { id, name } of the open chat on Messages
+  const [chatFrom, setChatFrom] = useState(null); // where the chat was opened from, for its Back button
   const [distance, setDistance] = useState('any'); // shared by Cards and Feed
   const [postDraft, setPostDraft] = useState(null); // pre-fills the Post tab (campus events, Make a wish)
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -205,6 +208,14 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // A Message button opens the chat; its Back goes to where you pressed it (the posts, a profile...)
+  const BACK_LABELS = { feed: 'Back to posts', post: 'Back to the post', user: 'Back to the profile', connections: 'Back to connections', notifications: 'Back to notifications', home: 'Back to the map', find: 'Back to search', university: 'Back to University' };
+  const openChat = (user) => {
+    setChatFrom(BACK_LABELS[shownPage] ? { page: shownPage, label: BACK_LABELS[shownPage] } : null);
+    setChatUser(user);
+    setPage('messages');
+  };
+
   // Logging in opens Home; signing up opens Profile so new people fill it in first
   const handleLoginSuccess = (token, nextPage = 'home') => {
     window.localStorage.setItem('groupites-token', token);
@@ -290,8 +301,7 @@ function App() {
               setPage('user');
             }}
             onMessage={(user) => {
-              setChatUser(user);
-              setPage('messages');
+              openChat(user);
             }}
             onOpenPostPage={(id) => openPostPage(id, 'feed')}
             onUnauthorized={handleUnauthorized}
@@ -317,8 +327,7 @@ function App() {
               setPage('user');
             }}
             onMessage={(user) => {
-              setChatUser(user);
-              setPage('messages');
+              openChat(user);
             }}
             onUnauthorized={handleUnauthorized}
           />
@@ -333,30 +342,29 @@ function App() {
             backLabel={
               profileFrom === 'find'
                 ? 'Back to search'
-                : profileFrom === 'matches'
-                  ? 'Back to matches'
+                : profileFrom === 'connections'
+                  ? 'Back to connections'
                   : profileFrom === 'post'
                     ? 'Back to post'
                     : 'Back to feed'
             }
             onMessage={(user) => {
-              setChatUser(user);
-              setPage('messages');
+              openChat(user);
             }}
             onUnauthorized={handleUnauthorized}
           />
         );
-      case 'matches':
+      case 'connections':
         return (
-          <Matches
+          <Connections
+            onChanged={badges.refresh}
             onOpenProfile={(userId) => {
               setViewedUserId(userId);
-              setProfileFrom('matches');
+              setProfileFrom('connections');
               setPage('user');
             }}
             onMessage={(user) => {
-              setChatUser(user);
-              setPage('messages');
+              openChat(user);
             }}
             onUnauthorized={handleUnauthorized}
           />
@@ -365,10 +373,10 @@ function App() {
         return (
           <Notifications
             onOpenMessage={(user) => {
-              setChatUser(user);
-              setPage('messages');
+              openChat(user);
             }}
-            onOpenMatches={() => setPage('matches')}
+            onOpenConnections={() => setPage('connections')}
+            onOpenUniversity={() => setPage('university')}
             onOpenPost={(post) => {
               setFeedCategory(post.category);
               setFocusPostId(post.id);
@@ -400,8 +408,16 @@ function App() {
         return (
           <Messages
             chatUser={chatUser}
-            onOpenChat={setChatUser}
-            onCloseChat={() => setChatUser(null)}
+            onOpenChat={(user) => {
+              setChatFrom(null); // opened from the chats list: Back goes to the list
+              setChatUser(user);
+            }}
+            backLabel={chatFrom?.label}
+            onCloseChat={() => {
+              setChatUser(null);
+              if (chatFrom) setPage(chatFrom.page);
+              setChatFrom(null);
+            }}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -446,7 +462,7 @@ function App() {
         return (
           <Me
             onOpen={setPage}
-            badges={{ ...badges, notifications: (badges.messages || 0) + (badges.matches || 0) + (badges.interested || 0) }}
+            badges={badges}
             isAdmin={isAdmin}
             hidden={ME_HIDDEN}
             onLogout={handleLogout}
@@ -533,6 +549,7 @@ function App() {
         page={shownPage}
         setPage={(next) => {
           setChatUser(null); // the Messages link opens the conversation list, not the last chat
+          setChatFrom(null);
           if (next === 'home' && isLoggedIn && !splash) showSplash(1600); // the logo, then the map
           setPage(next);
         }}
