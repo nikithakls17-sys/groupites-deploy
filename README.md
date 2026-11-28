@@ -2,8 +2,9 @@
 
 Groupites helps university students find people for activities: a study group, a pickup game, a
 band, a hike. Students post what they want to do, others press **I'm interested**, and everyone
-who joined gets a group chat. You can browse cards by category, search people and posts, see what's
-nearby on a map, match with people who share your interests, and message them.
+who joined gets a group chat. You can see what's happening around you on a live 3D map, browse
+cards by category, search people and posts, plan to go to university events together, and connect
+with people who share your skills.
 
 Safety is built in: students verify their university email, only verified students can post, every
 post is checked for hate, harassment, sexual content and spam before it goes live, and in-person
@@ -11,6 +12,8 @@ meet-ups come with a short safety notice and Report / Block.
 
 ## Contents
 
+- [What's in it](#whats-in-it)
+- [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Quick start (fresh Codespace or laptop)](#quick-start-fresh-codespace-or-laptop)
 - [Environment variables](#environment-variables)
@@ -21,16 +24,59 @@ meet-ups come with a short safety notice and Report / Block.
 - [Deploying (Render)](#deploying-render)
 - [Common errors](#common-errors)
 
+## What's in it
+
+The menu has five tabs (**Home, Find, Post, Chats, Me**) plus **About** and **Feedback**.
+
+- **Home: the living map.** A 3D map (MapLibre + OpenFreeMap) with everyone as their stick figure:
+  open posts with a speech bubble, people who pressed **I'm free right now**, and your university's
+  events. Switch **People** or **Campus events** off. Positions are never exact: posts sit a few
+  hundred metres from where they were made.
+- **Your character.** Build a stick figure (colour, body, hair, eyes, gestures, hat, accessory with
+  its own colour, and accessibility aids like a wheelchair or a cane), or describe it in words. The
+  preview stays in view while you change it.
+- **Find.** Search people and posts (search bar first), browse the cards, and **University**:
+  *Happening at UCM* from the official 25Live calendar (imported daily, AI-tagged to cards), events
+  that fit your skills first, and **Go together**: tag an event in a post and classmates join its
+  group chat to plan it.
+- **Post.** What, when, where (here or your city), online or in person, and how many people you need.
+- **Chats.** Group chats for posts you're part of, and direct messages. Back from a chat returns to
+  where you opened it.
+- **Me.** Profile, Skills & interests, Notifications, character, posts, **Connections**
+  (Connect → Accept / Decline → Remove; My connections, Requests, Sent; *People you may want to know*
+  with a reason), settings, About and Send feedback.
+- **Notifications** for messages, connection requests and accepts, interest in your posts, posts
+  that fit your skills (max 5 a day), new posts from connections and campus events that fit your
+  skills (max 3 a day). Each kind can be switched off in **Settings → Notifications**.
+- **Safety.** Verified-student badges (and "Not a verified student" in chats), only verified students
+  can post, AI and word-list moderation, meet-safely reminders, Report / Block. Direct messages are
+  for connections and people who share a post's group chat.
+- **Feedback survey** on every page: four 1–10 sliders, multiple choice, "Anything else?" and a
+  screenshot. Admins see averages, a chart per question, every response and a CSV download.
+- **Loading screen** ("Building the name") while Render's free server wakes up, and for a moment
+  when opening Home. Everything respects *reduce motion*.
+
+## Screenshots
+
+| Desktop | Phone |
+|---|---|
+| ![The living map around Warrensburg with stick figures, post bubbles and campus events](docs/screenshots/map-desktop.jpg) | ![The map on a phone with the bottom tab bar](docs/screenshots/map-phone.png) |
+| ![Happening at UCM: campus events with Go together](docs/screenshots/university-desktop.jpg) | ![University events on a phone](docs/screenshots/university-phone.png) |
+| ![About / How it works: four animated steps](docs/screenshots/about-desktop.jpg) | ![About on a phone](docs/screenshots/about-phone.png) |
+| ![The feedback survey with 1-10 sliders](docs/screenshots/survey-desktop.jpg) | ![The survey on a phone](docs/screenshots/survey-phone.png) |
+| ![The loading screen building the name](docs/screenshots/loading-desktop.jpg) | ![The loading screen on a phone: our free server is waking up](docs/screenshots/loading-phone.png) |
+| ![Connections: my connections and people you may want to know](docs/screenshots/connections-desktop.jpg) | ![Character builder with the preview in view](docs/screenshots/character-desktop.jpg) |
+
 ## Tech stack
 
 | Part | What we use |
 |---|---|
-| Frontend | React 19 + Vite, Tailwind CSS, react-hook-form, Leaflet (maps), Socket.io client |
+| Frontend | React 19 + Vite, Tailwind CSS, react-hook-form, MapLibre GL + OpenFreeMap (3D map; Leaflet as a fallback), Socket.io client |
 | Backend | Node.js + Express 5, Socket.io (live chat and notifications) |
 | Database | MongoDB with Mongoose (shared database on MongoDB Atlas) |
 | Login | JWT tokens, passwords hashed with bcrypt |
 | Security | Helmet headers, express-validator + express-mongo-sanitize, login lockout, only our frontend may call the API |
-| AI | Gemma (via Google's Gemini API) for post moderation and sorting skills into cards, with Gemini Flash Lite as a fast backup |
+| AI | Gemma (via Google's Gemini API) for post moderation, sorting skills into cards, tagging campus events and map bubbles, with Gemini Flash Lite as a fast backup |
 | Pictures | Cloudinary (uploads + optional picture moderation) |
 | Email | Brevo (university email verification codes) |
 | Hosting | Render (backend Web Service + frontend Static Site) |
@@ -141,8 +187,10 @@ Render they are set in each service's **Environment** tab instead.
 
 ```bash
 cd backend
-npm run seed        # 15 demo accounts with posts, likes, matches, chats and notifications
-npm run seed:tags   # the shared list of skills & interests (once per database)
+npm run seed              # 15 test accounts with posts, connections, chats and notifications
+npm run seed:tags         # the shared list of skills & interests (the server also adds it at start-up)
+npm run seed:demo         # 20 example accounts and their posts (safe on any database)
+npm run seed:demo:remove  # delete every example account and everything they made
 ```
 
 - Everyone's password is `Password123`. Emails are `user1@seed.test` … `user15@seed.test`.
@@ -151,6 +199,10 @@ npm run seed:tags   # the shared list of skills & interests (once per database)
 - Re-running `npm run seed` first removes the old `@seed.test` accounts and everything they made.
   Real accounts are never touched.
 - On the shared Atlas database, seeding affects the whole team, so check with each other first.
+- **Example data** (`seed:demo`) only adds or replaces `@demo.groupites` accounts: 10 around
+  Warrensburg (campus, downtown, Pertle Springs), 3 nearby, 3 in Hyderabad and 4 further away, with
+  posts over the next two weeks and some "free right now". They show an **Example** tag, can't be
+  messaged, joined or connected with, and nobody can log in as them.
 
 ## Tests
 
@@ -163,6 +215,10 @@ npm start         # in another terminal
 npm test          # all of them
 npm test -- moderation   # only scripts whose name contains "moderation"
 ```
+
+> **Start the backend for tests without Brevo:** several tests sign up made-up university addresses,
+> so with a real `BREVO_API_KEY` they would send real emails. Use
+> `BREVO_API_KEY= EMAIL_FROM= npm start` (the codes are then printed in the terminal).
 
 `npm test` prints `PASS` / `FAIL` per script and a total. While it runs, it lets the test accounts
 user1–user4 post (they aren't verified otherwise) and resets them afterwards.
@@ -181,7 +237,7 @@ All from `backend/`:
 | `node scripts/make-admin.js you@example.edu` | Makes an account an admin (Admin page: approve / reject pending posts). `--remove` undoes it. |
 | `node scripts/scan-secrets.js` | Looks for keys, JWT secrets and database passwords in the whole git history (`--current` for the files as they are now). |
 | `node scripts/update-universities.js` | Refreshes `data/universities.json` (email domain → university) from the public university-domains-list. |
-| `npm run seed`, `npm run seed:tags` | Demo data, see above. |
+| `npm run seed`, `npm run seed:tags`, `npm run seed:demo` | Test and example data, see above. |
 
 ## Project layout
 
@@ -194,12 +250,13 @@ backend/
   middleware/          auth (JWT) and validate (input checks)
   utils/               ai, moderation, verification, email, cloudinary, distance, ...
   data/                universities.json, blocked-words.json
-  scripts/             seed, tests (test-*.js), copy-to-atlas, make-admin, ...
+  scripts/             seed, seed-demo, tests (test-*.js), copy-to-atlas, make-admin, ...
 frontend/
   src/pages/           one component per page (Home, Feed, Find, Settings, Admin, ...)
   src/components/      shared pieces (VerifiedBadge, MeetSafely, NearbyMap, GroupChat, ...)
   src/utils/           api address, auth, time, places, ...
-shared/                card categories and themes, used by both sides
+shared/                cards, themes, character options and the feedback survey, used by both sides
+docs/screenshots/      the screenshots in this README
 render.yaml            Render blueprint for both services
 ```
 
