@@ -23,6 +23,7 @@ import Me from './pages/Me';
 import MyPosts from './components/MyPosts';
 import FindTabs from './components/FindTabs';
 import University from './pages/University';
+import FeedbackButton from './components/FeedbackButton';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyMode, applyTheme, fromAccount, getStoredMode, getStoredTheme } from './utils/theme';
@@ -513,6 +514,8 @@ function App() {
         {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}
         {renderPage()}
       </main>
+      {/* On every page, logged in or not */}
+      <FeedbackButton />
     </div>
   );
 }

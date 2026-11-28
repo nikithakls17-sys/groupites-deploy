@@ -53,6 +53,7 @@ app.use('/api/places', require('./routes/places'));
 app.use('/api/nearby', require('./routes/nearby'));
 app.use('/api/map', require('./routes/map'));
 app.use('/api/campus-events', require('./routes/campusEvents'));
+app.use('/api/feedback', require('./routes/feedback')); // works logged out too
 app.use('/api/admin/calendars', require('./routes/adminCalendars')); // keep before /api/admin
 app.use('/api/admin', require('./routes/admin'));
 
