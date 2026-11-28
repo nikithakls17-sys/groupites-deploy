@@ -127,8 +127,10 @@
   min-width: 24px;
   padding: 2px 6px;
   border-radius: 999px;
-  background: #ff2e4d;
-  color: var(--primary-text);
+  /* How many people are here: a warm gold, friendly rather than an alarm */
+  background: #f2b84b;
+  color: #3a2616;
+  box-shadow: 0 0 0 2px #fff;
   font-size: 12px;
   font-weight: 700;
   text-align: center;
