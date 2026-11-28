@@ -461,7 +461,7 @@ export default function Find({ search, onSearchChange, onOpenPerson, onOpenPost,
   const postsOnly = s.type === 'posts';
 
   return (
-    <div className="min-h-screen bg-page px-4 py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-page px-4 pb-12 pt-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
         {s.view === 'fun' ? (
           <FunNow
@@ -479,31 +479,8 @@ export default function Find({ search, onSearchChange, onOpenPerson, onOpenPost,
           />
         ) : (
           <>
-            <h1 className="text-ink">Find</h1>
-            <p className="mt-1 text-muted">Search people by name, or posts by activity. Add filters to narrow it down.</p>
-
-            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => set({ view: 'fun' })}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-4 text-base font-semibold text-on-accent shadow-sm hover:bg-accent-hover"
-              >
-                <PartyPopper {...ICON} />
-                Fun things to do right now
-              </button>
-              <button
-                type="button"
-                onClick={() => set({ view: 'surprise' })}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-4 text-base font-semibold text-on-primary shadow-sm hover:bg-primary-hover"
-              >
-                <Dices {...ICON} />
-                Surprise me
-              </button>
-            </div>
-
-            <UniversityFeed onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />
-
-            <div ref={inputWrap} className="mt-6">
+            <h1 className="sr-only">Find</h1>
+            <div ref={inputWrap}>
               <SearchBox
                 id="find-search"
                 label="Search posts and people"
@@ -663,6 +640,27 @@ export default function Find({ search, onSearchChange, onOpenPerson, onOpenPost,
                 </button>
               </div>
             )}
+
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => set({ view: 'fun' })}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-4 text-base font-semibold text-on-accent shadow-sm hover:bg-accent-hover"
+              >
+                <PartyPopper {...ICON} />
+                Fun things to do right now
+              </button>
+              <button
+                type="button"
+                onClick={() => set({ view: 'surprise' })}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-4 text-base font-semibold text-on-primary shadow-sm hover:bg-primary-hover"
+              >
+                <Dices {...ICON} />
+                Surprise me
+              </button>
+            </div>
+
+            <UniversityFeed onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />
 
             <div className="mt-6" aria-live="polite">
               {!ready && <p className="text-sm text-muted">Type at least 2 letters to search.</p>}

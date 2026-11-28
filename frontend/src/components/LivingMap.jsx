@@ -3,7 +3,7 @@ import axios from 'axios';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CalendarDays, Clock, Coffee, ExternalLink, GraduationCap, MapPin, Users, X } from 'lucide-react';
+import { CalendarDays, Clock, Coffee, ExternalLink, GraduationCap, MapPin, PersonStanding, Users, X } from 'lucide-react';
 import StickFigure from './StickFigure';
 import VerifiedBadge from './VerifiedBadge';
 import InterestedButton from './InterestedButton';
@@ -15,6 +15,18 @@ import { bubbleText, freeText } from '../utils/bubble';
 import { draftFromEvent, eventTime } from '../utils/campusDraft';
 import { MAP_PITCH, mapStyle } from '../utils/mapStyle';
 import './LivingMap.css';
+
+// What the map shows: stick figures (posts + people free now) and campus events. Each can be
+// turned off; the choice is remembered on this device.
+const SHOW_KEY = 'groupites-map-show';
+function loadShow() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(SHOW_KEY) || '{}');
+    return { people: saved.people !== false, campus: saved.campus !== false };
+  } catch {
+    return { people: true, campus: true };
+  }
+}
 
 // Raja's Leaflet map, used when the device can't draw WebGL (very old phones / browsers)
 const NearbyMap = lazy(() => import('./NearbyMap'));
@@ -104,6 +116,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUn
   const [noLocation, setNoLocation] = useState('');
   const [reloads, setReloads] = useState(0);
   const [card, setCard] = useState(''); // '' = every card
+  const [show, setShow] = useState(loadShow); // { people, campus }
   const [picked, setPicked] = useState(null); // the figure clicked: a post or a free person
   const [freeOpen, setFreeOpen] = useState(false);
   const mapEl = useRef(null);
@@ -150,6 +163,17 @@ export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUn
 
   const cards = useMemo(() => [...new Set([...(data?.posts || []).map((p) => p.category), ...(data?.campus || []).flatMap((e) => e.cards)])].sort(), [data]);
 
+  const toggleShow = (what) =>
+    setShow((now) => {
+      const next = { ...now, [what]: !now[what] };
+      try {
+        window.localStorage.setItem(SHOW_KEY, JSON.stringify(next));
+      } catch {
+        /* private window: just not remembered */
+      }
+      return next;
+    });
+
   const items = useMemo(() => {
     if (!data) return [];
     const posts = data.posts
@@ -161,8 +185,8 @@ export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUn
     const campus = (data.campus || [])
       .filter((e) => !card || e.cards.includes(card))
       .map((e) => ({ ...e, kind: 'campus', key: `e:${e.id}`, name: data.university?.short || 'Campus', bubble: e.title }));
-    return [...posts, ...free, ...campus];
-  }, [data, card]);
+    return [...(show.people ? [...posts, ...free] : []), ...(show.campus ? campus : [])];
+  }, [data, card, show]);
 
   // --- The map itself (made once) ---
   useEffect(() => {
@@ -341,9 +365,17 @@ export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUn
         ))}
       </div>
 
+      {/* Show / hide stick figures and campus events */}
+      <div className="absolute right-3 top-14 z-10 flex flex-col items-end gap-1.5" role="group" aria-label="What the map shows">
+        <ShowToggle on={show.people} onClick={() => toggleShow('people')} icon={PersonStanding} label="People" />
+        {Boolean(data.university || data.campus?.length) && (
+          <ShowToggle on={show.campus} onClick={() => toggleShow('campus')} icon={GraduationCap} label="Campus events" />
+        )}
+      </div>
+
       {!items.length && (
         <div className="absolute inset-x-0 top-16 mx-auto w-fit rounded-full bg-surface px-4 py-2 text-sm text-muted shadow ring-1 ring-line">
-          No open posts around you yet. Be the first!
+          {!show.people && !show.campus ? 'Everything is hidden. Turn on People or Campus events.' : 'No open posts around you yet. Be the first!'}
         </div>
       )}
 
@@ -366,6 +398,26 @@ export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUn
       {picked?.kind === 'campus' && <CampusCard item={picked} onClose={() => setPicked(null)} onDraftPost={onDraftPost} />}
       {picked && picked.kind !== 'campus' && <PickedCard item={picked} onClose={() => setPicked(null)} onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />}
     </div>
+  );
+}
+
+// One on/off switch over the map
+function ShowToggle({ on, onClick, icon: Icon, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onClick}
+      title={on ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm ring-1 ring-line ${on ? 'bg-surface text-ink' : 'bg-surface/70 text-muted line-through decoration-2'}`}
+    >
+      <Icon {...ICON} size={15} />
+      {label}
+      <span className={`ml-0.5 inline-block h-3.5 w-6 rounded-full p-0.5 transition-colors ${on ? 'bg-primary' : 'bg-line'}`} aria-hidden="true">
+        <span className={`block h-2.5 w-2.5 rounded-full bg-white transition-transform ${on ? 'translate-x-2.5' : ''}`} />
+      </span>
+    </button>
   );
 }
 
