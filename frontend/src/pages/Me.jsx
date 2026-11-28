@@ -8,13 +8,14 @@ import { authHeaders } from '../utils/auth';
 
 // Me tab: everything about me in one place. Each row opens the page it names.
 // `links` comes from App.jsx so every page in this tab stays reachable from here.
+// In this order: Profile, Skills, Notifications, then the rest
 const ME_LINKS = [
   { page: 'profile', label: 'Profile', hint: 'Name, photo, bio and where you are', icon: User },
-  { page: 'character', label: 'My character', hint: 'Your stick figure on the map, posts and chats', icon: Smile },
   { page: 'interests', label: 'Skills & Interests', hint: 'What you can do and what you like', icon: Sparkles },
-  { page: 'wishes', label: 'My wishes', hint: 'Things you want to do, saved for 30 days', icon: Star },
-  { page: 'myposts', label: 'My posts', hint: 'Open posts and your archive', icon: FileText },
   { page: 'notifications', label: 'Notifications', hint: 'New messages, interest and more', icon: Bell, badge: 'notifications' },
+  { page: 'character', label: 'My character', hint: 'Your stick figure on the map, posts and chats', icon: Smile },
+  { page: 'myposts', label: 'My posts', hint: 'Open posts and your archive', icon: FileText },
+  { page: 'wishes', label: 'My wishes', hint: 'Things you want to do, saved for 30 days', icon: Star },
   { page: 'matches', label: 'Matches', hint: 'People you matched with', icon: Heart },
   { page: 'settings', label: 'Settings', hint: 'Verification, password, location and themes', icon: Settings },
 ];
