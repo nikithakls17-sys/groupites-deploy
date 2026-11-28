@@ -22,6 +22,7 @@ import NewPost from './pages/NewPost';
 import Me from './pages/Me';
 import MyPosts from './components/MyPosts';
 import FindTabs from './components/FindTabs';
+import University from './pages/University';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyMode, applyTheme, fromAccount, getStoredMode, getStoredTheme } from './utils/theme';
@@ -34,10 +35,10 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
+const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'matches', 'notifications', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['newpost', 'cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
+const SETUP_LOCKED_PAGES = ['university', 'newpost', 'cards', 'feed', 'user', 'find', 'messages', 'matches', 'notifications', 'post'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -61,6 +62,7 @@ const PAGE_PATHS = {
   me: '/me',
   myposts: '/me/posts',
   character: '/me/character',
+  university: '/find/university',
 };
 // Pages not yet built show up in Me later (item by item)
 const ME_HIDDEN = ['wishes'];
@@ -208,6 +210,12 @@ function App() {
     setPostPageId(id);
     setPostPageFrom(from);
     setPage('post');
+  };
+
+  // "Find people to go with" (campus events): open the Post tab with a draft
+  const draftPost = (draft) => {
+    setPostDraft(draft);
+    setPage('newpost');
   };
 
   const renderPage = () => {
@@ -381,6 +389,15 @@ function App() {
             />
           </Suspense>
         );
+      case 'university':
+        return (
+          <University
+            onDraftPost={draftPost}
+            onOpenPost={(post) => openPostPage(post.id, 'find')}
+            onVerify={() => setPage('settings')}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
       case 'newpost':
         return (
           <NewPost
@@ -470,6 +487,7 @@ function App() {
             onOpenCards={() => setPage('cards')}
             onOpenPost={(post) => openPostPage(post.id, 'home')}
             onEditProfile={() => setPage('profile')}
+            onDraftPost={draftPost}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -491,7 +509,7 @@ function App() {
       />
       {/* Phones: room at the bottom for the tab bar */}
       <main className="min-w-0 flex-1 pb-16 sm:pb-0">
-        {isLoggedIn && !setupLocked && ['find', 'cards'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
+        {isLoggedIn && !setupLocked && ['find', 'cards', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
         {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}
         {renderPage()}
       </main>

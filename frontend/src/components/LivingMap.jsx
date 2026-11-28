@@ -3,7 +3,7 @@ import axios from 'axios';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Clock, Coffee, ExternalLink, MapPin, Users, X } from 'lucide-react';
+import { CalendarDays, Clock, Coffee, ExternalLink, GraduationCap, MapPin, Users, X } from 'lucide-react';
 import StickFigure from './StickFigure';
 import VerifiedBadge from './VerifiedBadge';
 import InterestedButton from './InterestedButton';
@@ -12,6 +12,7 @@ import { ICON } from './icons';
 import { authHeaders } from '../utils/auth';
 import { formatEventDate } from '../utils/time';
 import { bubbleText, freeText } from '../utils/bubble';
+import { draftFromEvent, eventTime } from '../utils/campusDraft';
 import { MAP_PITCH, mapStyle } from '../utils/mapStyle';
 import './LivingMap.css';
 
@@ -65,6 +66,23 @@ function pinElement(item, onPick) {
   return el;
 }
 
+// A campus event from the university calendar: a calendar badge (not a person), labelled "Campus event"
+const CAP_SVG = renderToStaticMarkup(<GraduationCap size={20} strokeWidth={2} />);
+function campusElement(item, onPick) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'lm-pin lm-campus';
+  el.style.setProperty('--delay', `${delayFor(item.key)}s`);
+  el.dataset.bubble = item.bubble;
+  el.setAttribute('aria-label', `Campus event: ${item.title}`);
+  el.innerHTML = `<span class="lm-bubble"><span class="lm-campus-label">Campus event</span><span class="lm-bubble-text">${escapeHtml(item.bubble)}</span></span><span class="lm-campus-badge">${CAP_SVG}</span>`;
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onPick(item);
+  });
+  return el;
+}
+
 // A crowded spot: a little group of figures with how many there are
 function clusterElement(count, onZoom) {
   const el = document.createElement('button');
@@ -79,7 +97,7 @@ function clusterElement(count, onZoom) {
   return el;
 }
 
-export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized }) {
+export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUnauthorized }) {
   const [webgl] = useState(canDrawWebGL);
   const [data, setData] = useState(null); // GET /api/map
   const [error, setError] = useState(null); // axios error
@@ -130,7 +148,7 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
     };
   }, [data, reload]);
 
-  const cards = useMemo(() => [...new Set((data?.posts || []).map((p) => p.category))].sort(), [data]);
+  const cards = useMemo(() => [...new Set([...(data?.posts || []).map((p) => p.category), ...(data?.campus || []).flatMap((e) => e.cards)])].sort(), [data]);
 
   const items = useMemo(() => {
     if (!data) return [];
@@ -140,7 +158,10 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
     const free = card
       ? []
       : data.free.map((f) => ({ ...f, kind: 'free', key: `f:${f.userId}`, bubble: f.isMine ? `You: ${freeText(f).replace('Free', 'free')}` : freeText(f) }));
-    return [...posts, ...free];
+    const campus = (data.campus || [])
+      .filter((e) => !card || e.cards.includes(card))
+      .map((e) => ({ ...e, kind: 'campus', key: `e:${e.id}`, name: data.university?.short || 'Campus', bubble: e.title }));
+    return [...posts, ...free, ...campus];
   }, [data, card]);
 
   // --- The map itself (made once) ---
@@ -208,13 +229,20 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
             .getClusterLeaves(props.cluster_id, 3, 0)
             .then((leaves) => {
               const crowd = el.querySelector('.lm-crowd');
-              if (crowd) crowd.innerHTML = leaves.map((l) => figureSvg(itemsRef.current.get(l.properties.key)?.figure, 30)).join('');
+              if (crowd) {
+                crowd.innerHTML = leaves
+                  .map((l) => {
+                    const it = itemsRef.current.get(l.properties.key);
+                    return it?.kind === 'campus' ? `<span class="lm-campus-mini">${CAP_SVG}</span>` : figureSvg(it?.figure, 30);
+                  })
+                  .join('');
+              }
             })
             .catch(() => {});
         } else {
           const item = itemsRef.current.get(key);
           if (!item) continue;
-          el = pinElement(item, setPicked);
+          el = item.kind === 'campus' ? campusElement(item, setPicked) : pinElement(item, setPicked);
         }
         markers.current.set(key, new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(f.geometry.coordinates).addTo(map));
       }
@@ -335,7 +363,50 @@ export default function LivingMap({ onOpenPost, onEditProfile, onUnauthorized })
         )}
       </div>
 
-      {picked && <PickedCard item={picked} onClose={() => setPicked(null)} onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />}
+      {picked?.kind === 'campus' && <CampusCard item={picked} onClose={() => setPicked(null)} onDraftPost={onDraftPost} />}
+      {picked && picked.kind !== 'campus' && <PickedCard item={picked} onClose={() => setPicked(null)} onOpenPost={onOpenPost} onUnauthorized={onUnauthorized} />}
+    </div>
+  );
+}
+
+// The card for a campus event pin
+function CampusCard({ item, onClose, onDraftPost }) {
+  return (
+    <div className="absolute inset-x-3 bottom-20 z-20 mx-auto max-w-sm rounded-2xl bg-surface p-4 shadow-xl ring-1 ring-line sm:bottom-6" role="dialog" aria-label="Campus event">
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
+          <GraduationCap {...ICON} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-semibold text-on-soft">Campus event · {item.name}</span>
+          <p className="mt-1 font-semibold text-ink">{item.title}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+            <CalendarDays {...ICON} size={13} />
+            {eventTime(item)}
+          </p>
+          {item.location && (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+              <MapPin {...ICON} size={13} />
+              {item.location}
+            </p>
+          )}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1 text-muted hover:bg-soft">
+          <X {...ICON} size={18} />
+        </button>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => onDraftPost?.(draftFromEvent(item))} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover">
+          <Users {...ICON} size={16} />
+          Find people to go with
+        </button>
+        {item.link && (
+          <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm font-medium text-link hover:underline">
+            <ExternalLink {...ICON} size={14} />
+            Official page
+          </a>
+        )}
+      </div>
     </div>
   );
 }

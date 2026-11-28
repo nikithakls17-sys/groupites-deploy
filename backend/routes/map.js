@@ -9,6 +9,8 @@ const { validate, rules } = require('../middleware/validate');
 const { hiddenUserIds } = require('../utils/blocks');
 const { hasCoords, milesBetween } = require('../utils/distance');
 const { spotOf, freeSpot, topicFromText } = require('../utils/mapPlaces');
+const CampusEvent = require('../models/CampusEvent');
+const { universityOf, campusSpot } = require('../utils/campusEvents');
 
 // The 3D map on Home: open in-person posts as their author's stick figure at the post's spot, and
 // people who said "I'm free right now". Privacy: no one's real location ever leaves the server
@@ -59,7 +61,7 @@ const grow = (box) => ({ ...box, s: box.s - 0.05, n: box.n + 0.05, w: box.allLng
 //   free:  { userId, name, figure, verified, activity, until, lat, lng, isMine }
 router.get('/', auth, async (req, res) => {
   try {
-    const me = await User.findById(req.user.id).select('lat lng city').lean();
+    const me = await User.findById(req.user.id).select('lat lng city verified universityDomain').lean();
     if (!me) return res.status(401).json({ message: 'User not found' });
     const box = parseBox(req.query.bbox);
     if (req.query.bbox !== undefined && !box) return res.status(400).json({ message: 'Invalid map area' });
@@ -149,7 +151,26 @@ router.get('/', auth, async (req, res) => {
       }));
     const mine = freeItems.find((f) => f.isMine) || (await FreeNow.findOne({ user: req.user.id, until: { $gt: new Date() } }).lean());
 
+    // Campus events from my own university's calendar (verified students only), the next 7 days
+    const uni = await universityOf(me);
+    const campus = uni
+      ? (
+          await CampusEvent.find({ domain: uni.domain, start: { $lt: new Date(Date.now() + 7 * 24 * 3600e3) }, $or: [{ end: { $gte: new Date() } }, { end: null }] })
+            .sort({ start: 1 })
+            .limit(100)
+            .lean()
+        )
+          .map((e) => {
+            const spot = campusSpot(uni, e);
+            if (!spot || (box && !inBox(box, spot))) return null;
+            return { id: e._id, title: e.title, start: e.start, end: e.end, allDay: e.allDay, location: e.location, link: e.link, cards: e.cards, lat: round5(spot.lat), lng: round5(spot.lng) };
+          })
+          .filter(Boolean)
+      : [];
+
     res.json({
+      campus,
+      university: uni ? { name: uni.name, short: uni.short || uni.name } : null,
       center: hasCoords(me) ? { lat: me.lat, lng: me.lng } : null,
       posts: postItems,
       free: freeItems,

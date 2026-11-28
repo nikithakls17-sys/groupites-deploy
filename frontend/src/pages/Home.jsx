@@ -94,11 +94,11 @@ function Landing({ onSignUp, onLogin }) {
 
 // Logged in: only the map of open posts near you, filling the screen
 // (phones: the space under the top bar; wider screens: the whole height beside the side menu)
-function Dashboard({ onOpenCards, onOpenPost, onEditProfile, onUnauthorized }) {
+function Dashboard({ onOpenCards, onOpenPost, onEditProfile, onDraftPost, onUnauthorized }) {
   return (
     <div className="h-[calc(100dvh-7.5rem)] sm:h-dvh">
       <Suspense fallback={<Loading label="Loading the map…" />}>
-        <LivingMap onOpenPost={onOpenPost} onOpenCards={onOpenCards} onEditProfile={onEditProfile} onUnauthorized={onUnauthorized} />
+        <LivingMap onOpenPost={onOpenPost} onOpenCards={onOpenCards} onEditProfile={onEditProfile} onDraftPost={onDraftPost} onUnauthorized={onUnauthorized} />
       </Suspense>
     </div>
   );

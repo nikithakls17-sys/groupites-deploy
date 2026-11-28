@@ -52,6 +52,8 @@ app.use('/api/certifications', require('./routes/certifications'));
 app.use('/api/places', require('./routes/places'));
 app.use('/api/nearby', require('./routes/nearby'));
 app.use('/api/map', require('./routes/map'));
+app.use('/api/campus-events', require('./routes/campusEvents'));
+app.use('/api/admin/calendars', require('./routes/adminCalendars')); // keep before /api/admin
 app.use('/api/admin', require('./routes/admin'));
 
 // A request bigger than express.json's limit (usually too many big pictures): answer in JSON like
@@ -80,6 +82,9 @@ mongoose
     // Host and database name only (never the password), so you can see local vs Atlas
     console.log(`MongoDB connected: ${m.connection.host}/${m.connection.name}`);
     await CategoryCount.rebuild(); // start from the real numbers
+    const campusEvents = require('./utils/campusEvents');
+    await campusEvents.ensureDefaultUniversities(); // UCM's calendar feed, the first time
+    campusEvents.start(); // import campus events a minute after start-up, then daily
     const given = await require('./utils/figure').giveMissingFigures(require('./models/User'));
     if (given) console.log(`Gave ${given} older account(s) a random stick figure`);
     aiRetry.start(); // every 10 minutes: re-check tags and posts whose AI check failed

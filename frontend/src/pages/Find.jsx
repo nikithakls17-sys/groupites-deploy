@@ -280,7 +280,7 @@ const UNIVERSITY_PREVIEW = 3;
 
 // "At Your University": open posts and events by verified students at my university, soonest
 // first. Only verified students see it (the server answers 403 for anyone else, and then it hides).
-function UniversityFeed({ onOpenPost, onUnauthorized }) {
+export function UniversityFeed({ onOpenPost, onUnauthorized }) {
   const [data, setData] = useState(null); // { university, posts }
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');

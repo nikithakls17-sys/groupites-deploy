@@ -1,0 +1,73 @@
+BEGIN:VCALENDAR
+PRODID:-//Trumba Corporation//Trumba Calendar Services 0.11//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+X-WR-CALNAME:Sample University Calendar
+X-WR-TIMEZONE:America/Chicago
+METHOD:PUBLISH
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:20071104T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:20070311T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VEVENT
+SUMMARY:Open Guitar Jam
+LOCATION:Union 237A
+DTSTART;TZID=America/Chicago:{{DAY+2}}T180000
+DTEND;TZID=America/Chicago:{{DAY+2}}T200000
+DESCRIPTION:Organization: MUSIC CLUB<br><br><p>Bring your guitar\, we have
+  amps &amp; snacks.</p>
+CATEGORIES:Student Activities
+UID:http://uid.trumba.com/event/1001
+X-TRUMBA-LINK:https://www.example.edu/calendar/?eventid%3D1001
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Sunset Hike at Pertle Springs
+LOCATION:Pertle Springs Trailhead
+DTSTART;TZID=America/Chicago:{{DAY+12}}T163000
+DTEND;TZID=America/Chicago:{{DAY+12}}T183000
+DESCRIPTION:A relaxed hiking trip for all levels.
+UID:http://uid.trumba.com/event/1002
+X-TRUMBA-LINK:https://www.example.edu/calendar/?eventid%3D1002
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Last Day to Drop Classes
+DTSTART;VALUE=DATE:{{DAY+4}}
+DESCRIPTION:Academic deadline.
+UID:http://uid.trumba.com/event/1003
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Yesterday's Bake Sale
+DTSTART;TZID=America/Chicago:{{DAY-1}}T100000
+DTEND;TZID=America/Chicago:{{DAY-1}}T120000
+DESCRIPTION:Already over.
+UID:http://uid.trumba.com/event/1004
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Spring Concert
+DTSTART;TZID=America/Chicago:{{DAY+45}}T190000
+DESCRIPTION:Too far away to import.
+UID:http://uid.trumba.com/event/1005
+END:VEVENT
+BEGIN:VEVENT
+SUMMARY:Hackathon Kickoff
+LOCATION:Library 1st floor
+DTSTART:{{DAY+5}}T230000Z
+DTEND:{{DAY+6}}T030000Z
+DESCRIPTION:Build something cool with your team. Coding\, design and pizza.
+UID:http://uid.trumba.com/event/1006
+URL:https://www.example.edu/hackathon
+END:VEVENT
+END:VCALENDAR

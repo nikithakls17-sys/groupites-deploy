@@ -162,3 +162,49 @@
     animation: none;
   }
 }
+
+/* Campus events (university calendar): a cap badge, not a person, and a dark labelled bubble */
+.lm-campus .lm-bubble {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: transparent;
+}
+.lm-campus .lm-bubble::after {
+  background: var(--primary);
+  border-color: transparent;
+}
+.lm-campus-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.lm-campus-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-text);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+}
+.lm-campus-mini {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  margin: 0 2px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--primary-text);
+}
+.lm-campus-mini svg {
+  width: 14px;
+  height: 14px;
+}

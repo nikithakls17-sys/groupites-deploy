@@ -2,6 +2,7 @@
 const VIEWS = [
   ['find', 'Search'],
   ['cards', 'Cards'],
+  ['university', 'University'],
 ];
 
 export default function FindTabs({ page, onChange }) {
