@@ -14,7 +14,7 @@ const TABS = [
     key: 'me',
     label: 'Me',
     icon: User,
-    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'notifications', 'myplans', 'connections', 'settings', 'admin', 'verify'],
+    pages: ['me', 'profile', 'character', 'interests', 'myuniversity', 'wishes', 'notifications', 'myplans', 'connections', 'settings', 'admin', 'verify'],
     badge: 'me',
   },
 ];

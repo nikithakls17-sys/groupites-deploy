@@ -19,7 +19,7 @@ const SECONDARY = 'rounded-lg px-4 py-2 text-sm font-medium text-ink ring-1 ring
 //  - a different university email (signed up with gmail, or a typo). The code goes there, and your
 //    login email only changes to it once you enter the code.
 // codeSent: a code was just emailed to the sign-up email (sign-up page), so the code box shows straight away.
-export default function VerifyEmail({ codeSent = false, onVerified, onUnauthorized }) {
+export default function VerifyEmail({ codeSent = false, onVerified, onRemoved, onUnauthorized }) {
   const [info, setInfo] = useState(null); // { verified, canVerify, canVerifyOther, university, email }
   const [loadError, setLoadError] = useState('');
   const [sentTo, setSentTo] = useState(codeSent ? 'signup' : ''); // '' | 'signup' | the other email
@@ -61,6 +61,7 @@ export default function VerifyEmail({ codeSent = false, onVerified, onUnauthoriz
       setSentTo('');
       setCode('');
       setReload((n) => n + 1);
+      onRemoved?.();
     } catch (err) {
       fail(err, 'Could not remove it. Please try again.');
     } finally {

@@ -4,29 +4,36 @@ import { ICON } from './icons';
 const STEPS = [
   { key: 'profile', label: 'Set up your profile' },
   { key: 'interests', label: 'Add skills & interests' },
+  { key: 'university', label: 'Your university (optional)' },
   { key: 'cards', label: 'Explore cards & post' },
 ];
 
 // Progress bar for new members: profile, then skills & interests, then the rest of the app.
-// `setup` is { profile, interests, next } from GET /api/users/me.
-export default function SetupSteps({ setup }) {
-  const doneOf = { profile: setup.profile, interests: setup.interests, cards: false };
-  const stepNumber = setup.next === 'profile' ? 1 : 2;
+// `setup` is { profile, interests, next } from GET /api/users/me. university: on step 3 (Me > University),
+// which can be skipped.
+export default function SetupSteps({ setup, university = false }) {
+  const doneOf = { profile: setup?.profile ?? true, interests: setup?.interests ?? true, university: false, cards: false };
+  const next = university ? 'university' : setup.next;
+  const stepNumber = next === 'profile' ? 1 : next === 'interests' ? 2 : 3;
 
   return (
     <div className="border-b border-line bg-surface px-4 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-2xl">
         <p className="text-sm font-medium text-ink">
-          Step {stepNumber} of 2:{' '}
-          {setup.next === 'profile'
+          Step {stepNumber} of 3:{' '}
+          {next === 'profile'
             ? 'fill in your profile and press Save.'
-            : 'add at least one skill or interest.'}{' '}
-          <span className="font-normal text-muted">Cards, Find and Messages open after that.</span>
+            : next === 'interests'
+              ? 'add at least one skill or interest.'
+              : 'verify your university email and link your campus events.'}{' '}
+          <span className="font-normal text-muted">
+            {next === 'university' ? 'Optional: skip it if you’re not a student, or do it later in Me › University.' : 'Cards, Find and Messages open after that.'}
+          </span>
         </p>
         <ol className="mt-3 flex flex-wrap gap-2">
           {STEPS.map((step, i) => {
             const done = doneOf[step.key];
-            const current = step.key === setup.next;
+            const current = step.key === next;
             return (
               <li
                 key={step.key}

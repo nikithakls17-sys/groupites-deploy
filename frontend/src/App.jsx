@@ -11,6 +11,7 @@ import Find from './pages/Find';
 import Connections from './pages/Connections';
 import About from './pages/About';
 import MyPlans from './pages/MyPlans';
+import MyUniversity from './pages/MyUniversity';
 import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
@@ -39,7 +40,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'connections', 'notifications', 'myplans', 'post', 'verify', 'admin'];
+const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'connections', 'notifications', 'myplans', 'myuniversity', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
 const SETUP_LOCKED_PAGES = ['university', 'newpost', 'cards', 'feed', 'user', 'find', 'messages', 'connections', 'notifications', 'post'];
@@ -69,6 +70,7 @@ const PAGE_PATHS = {
   university: '/find/university',
   about: '/about',
   myplans: '/me/plans',
+  myuniversity: '/me/university',
 };
 // Pages not yet built show up in Me later (item by item)
 const ME_HIDDEN = ['wishes'];
@@ -104,7 +106,9 @@ function App() {
   const [mode, setMode] = useState(getStoredMode); // light | dark | system (Settings > Appearance)
   // Onboarding progress from the server: { profile, interests, done, next }; null until known
   const [setup, setSetup] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false); // shows the Admin page (utils/admin.js on the server)
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [verified, setVerified] = useState(false); // a verified student (from /api/users/me)
+  const [uniOnboarding, setUniOnboarding] = useState(false); // step 3 of setup: Me > University // shows the Admin page (utils/admin.js on the server)
   const setupLocked = isLoggedIn && setup !== null && !setup.done;
   // Full-screen "Building the name" screen: 'on' | 'leaving' | null. Shown on first load until the
   // API answers (Render's free server can take ~50 s to wake), and for a moment when opening Home.
@@ -151,6 +155,7 @@ function App() {
         if (saved.theme) setTheme(applyTheme(saved.theme));
         if (saved.mode) setMode(applyMode(saved.mode));
         setSetup(res.data.setup);
+        setVerified(Boolean(res.data.verified));
         setIsAdmin(Boolean(res.data.isAdmin));
       })
       // Pages handle expired tokens themselves; the server still blocks posting until setup is done
@@ -175,6 +180,7 @@ function App() {
         // Stay on Skills & Interests until they press Finish, even if a locked page was asked for
         setPage((p) => (SETUP_LOCKED_PAGES.includes(p) ? 'interests' : p));
         setSetup(res.data.setup);
+        setVerified(Boolean(res.data.verified));
         setIsAdmin(Boolean(res.data.isAdmin));
       })
       .catch(() => {});
@@ -454,7 +460,7 @@ function App() {
           <University
             onDraftPost={draftPost}
             onOpenPost={(post) => openPostPage(post.id, 'find')}
-            onVerify={() => setPage('settings')}
+            onVerify={() => setPage('myuniversity')}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -498,7 +504,25 @@ function App() {
           <Interests
             setupMode={setupLocked}
             onTagsChange={refreshSetup}
-            onDone={() => setPage('cards')}
+            onDone={(fromSetup) => {
+              // Step 3 of setup (optional): your university, for students who haven't verified yet
+              if (fromSetup && !verified) {
+                setUniOnboarding(true);
+                setPage('myuniversity');
+              } else setPage('cards');
+            }}
+            onUnauthorized={handleUnauthorized}
+          />
+        );
+      case 'myuniversity':
+        return (
+          <MyUniversity
+            onboarding={uniOnboarding}
+            onContinue={() => {
+              setUniOnboarding(false);
+              setPage('cards');
+            }}
+            onOpenEvents={() => setPage('university')}
             onUnauthorized={handleUnauthorized}
           />
         );
@@ -578,7 +602,7 @@ function App() {
       {/* Phones: room at the bottom for the tab bar */}
       <main className="min-w-0 flex-1 pb-16 sm:pb-0">
         {isLoggedIn && !setupLocked && ['find', 'cards', 'myposts', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
-        {setupLocked && ['profile', 'interests'].includes(shownPage) && <SetupSteps setup={setup} />}
+        {((setupLocked && ['profile', 'interests'].includes(shownPage)) || (uniOnboarding && shownPage === 'myuniversity')) && <SetupSteps setup={setup} university={uniOnboarding} />}
         {renderPage()}
       </main>
       {/* On every page, logged in or not */}
