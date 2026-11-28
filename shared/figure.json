@@ -5,8 +5,8 @@
     { "id": "pink", "label": "Pink", "hex": "#d6589b" },
     { "id": "green", "label": "Green", "hex": "#3c9a5f" },
     { "id": "teal", "label": "Teal", "hex": "#2a9d8f" },
-    { "id": "violet", "label": "Purple", "hex": "#8058c7" },
-    { "id": "blue", "label": "Blue", "hex": "#2f5fa8" },
+    { "id": "sky", "label": "Baby blue", "hex": "#4a9fdc" },
+    { "id": "blue", "label": "Dark blue", "hex": "#2a5296" },
     { "id": "ink", "label": "Ink", "hex": "#374151" }
   ],
   "oldColors": {
@@ -14,7 +14,8 @@
     "honey": "tangerine",
     "terracotta": "coral",
     "olive": "green",
-    "plum": "violet",
+    "plum": "sky",
+    "violet": "sky",
     "navy": "blue",
     "rose": "pink"
   },

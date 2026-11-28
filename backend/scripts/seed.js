@@ -47,26 +47,26 @@ const ALL_CARDS = ['Tech', 'Arts & Crafts', 'Music', 'Food & Cooking', 'Entertai
 const f = (color, body, hair, eyes, arms, hat, accessory, accColor, aid = 'none') => ({ color, body, hair, eyes, arms, hat, accessory, accColor, aid });
 const FIGURES = [
   f('coral', 'short', 'curly', 'happy', 'wave', 'none', 'headphones', 'blue'),
-  f('tangerine', 'tall', 'long', 'dots', 'point', 'none', 'glasses', 'violet'),
+  f('tangerine', 'tall', 'long', 'dots', 'point', 'none', 'glasses', 'sky'),
   f('pink', 'round', 'buns', 'happy', 'cheer', 'none', 'scarf', 'teal', 'wheelchair'),
   f('green', 'tall', 'short', 'sleepy', 'hips', 'cap', 'backpack', 'coral'),
   f('teal', 'short', 'none', 'dots', 'many', 'beanie', 'none', 'pink'),
-  f('violet', 'round', 'curly', 'happy', 'relaxed', 'none', 'sunglasses', 'tangerine', 'cane'),
+  f('sky', 'round', 'curly', 'happy', 'relaxed', 'none', 'sunglasses', 'tangerine', 'cane'),
   f('blue', 'tall', 'long', 'happy', 'wave', 'tophat', 'scarf', 'pink', 'hearing'),
   f('ink', 'short', 'short', 'dots', 'cheer', 'none', 'headphones', 'green'),
   f('coral', 'round', 'long', 'sleepy', 'point', 'cap', 'none', 'ink', 'prosthetic'),
   f('tangerine', 'short', 'buns', 'happy', 'relaxed', 'none', 'glasses', 'blue', 'whitecane'),
-  f('pink', 'tall', 'curly', 'dots', 'hips', 'beanie', 'backpack', 'violet'),
+  f('pink', 'tall', 'curly', 'dots', 'hips', 'beanie', 'backpack', 'sky'),
   f('green', 'short', 'long', 'happy', 'wave', 'none', 'scarf', 'coral', 'crutches'),
   f('teal', 'tall', 'buns', 'happy', 'cheer', 'none', 'backpack', 'tangerine'), // Taylor, the demo login
-  f('violet', 'short', 'short', 'dots', 'many', 'cap', 'sunglasses', 'green'),
+  f('sky', 'short', 'short', 'dots', 'many', 'cap', 'sunglasses', 'green'),
   f('blue', 'round', 'curly', 'happy', 'point', 'none', 'glasses', 'coral', 'wheelchair'),
 ];
 
 // Body colours, user1 .. user15: every colour used about equally, and no two people in the same
 // place share one (Warrensburg: red, green, teal, purple; Knob Noster: orange, blue; ...)
-const SEED_COLORS = ['coral', 'green', 'ink', 'coral', 'tangerine', 'pink', 'green', 'teal', 'violet', 'blue', 'tangerine', 'pink', 'teal', 'violet', 'blue'];
-const COLOR_IDS = ['coral', 'tangerine', 'pink', 'green', 'teal', 'violet', 'blue', 'ink'];
+const SEED_COLORS = ['coral', 'green', 'ink', 'coral', 'tangerine', 'pink', 'green', 'teal', 'sky', 'blue', 'tangerine', 'pink', 'teal', 'sky', 'blue'];
+const COLOR_IDS = ['coral', 'tangerine', 'pink', 'green', 'teal', 'sky', 'blue', 'ink'];
 // Hat / accessory colour: as picked, unless it's the same as the body colour
 const seedFigure = (i) => {
   const color = SEED_COLORS[i];
