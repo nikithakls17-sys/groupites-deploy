@@ -88,7 +88,7 @@ function PersonResult({ person, onOpen }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 font-medium text-ink">
           {person.name || 'Unnamed user'}
-          <VerifiedBadge verified={person.verified} />
+          <VerifiedBadge verified={person.verified} showUnverified />
         </span>
         <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
           {person.place && (

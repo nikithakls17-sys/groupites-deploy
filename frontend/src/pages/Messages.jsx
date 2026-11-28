@@ -3,6 +3,7 @@ import axios from 'axios';
 import ChatWindow from '../components/ChatWindow';
 import GroupChat from '../components/GroupChat';
 import Avatar from '../components/Avatar';
+import VerifiedBadge from '../components/VerifiedBadge';
 import { getSocket } from '../services/socket';
 import { authHeaders } from '../utils/auth';
 import { ArrowLeft, Users } from 'lucide-react';
@@ -93,6 +94,7 @@ function ConversationList({ onOpenChat, onUnauthorized }) {
                 <div className="flex items-baseline justify-between gap-2">
                   <p className={`truncate text-ink ${unread > 0 ? 'font-semibold' : 'font-medium'}`}>
                     {c.name || 'Unnamed user'}
+                    <VerifiedBadge verified={c.verified} compact showUnverified className="ml-1.5 align-middle" />
                   </p>
                   <p className="shrink-0 text-xs text-muted">{formatWhen(c.lastCreatedAt)}</p>
                 </div>

@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ICON } from './icons';
 import VerifiedBadge from './VerifiedBadge';
 
@@ -11,12 +11,21 @@ const TIPS = [
 
 // A one-line reminder on in-person posts. "Report or block" opens the author's profile, where the
 // existing Report / Block buttons are (components/SafetyActions.jsx).
-export function MeetSafelyReminder({ authorName, onOpenAuthor }) {
+// authorVerified false: highlighted, and it says the poster hasn't verified a university email.
+export function MeetSafelyReminder({ authorName, authorVerified = true, onOpenAuthor }) {
+  const careful = authorVerified === false;
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-lg bg-soft px-3 py-2 text-xs text-on-soft">
-      <ShieldCheck {...ICON} size={16} />
-      <span className="font-medium">Meet safely:</span>
-      <span>pick a public place and tell a friend.</span>
+    <p
+      data-highlight={careful ? 'unverified' : undefined}
+      className={
+        careful
+          ? 'mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger ring-1 ring-danger'
+          : 'mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-lg bg-soft px-3 py-2 text-xs text-on-soft'
+      }
+    >
+      {careful ? <ShieldAlert {...ICON} size={16} /> : <ShieldCheck {...ICON} size={16} />}
+      <span className="font-medium">{careful ? 'Not a verified student:' : 'Meet safely:'}</span>
+      <span>{careful ? 'take extra care. Meet in a public place and tell a friend.' : 'pick a public place and tell a friend.'}</span>
       {onOpenAuthor && (
         <button type="button" onClick={onOpenAuthor} className="font-medium text-link hover:underline">
           Report or block {authorName || 'this person'}

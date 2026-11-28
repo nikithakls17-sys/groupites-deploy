@@ -536,7 +536,7 @@ export function PostCard({
       )}
       {/* In-person meet-ups: a reminder, and a safety notice before joining (components/MeetSafely.jsx) */}
       {!isOnline && !isMine && author && (
-        <MeetSafelyReminder authorName={author.name} onOpenAuthor={() => onOpenProfile(author.id)} />
+        <MeetSafelyReminder authorName={author.name} authorVerified={Boolean(author.verified)} onOpenAuthor={() => onOpenProfile(author.id)} />
       )}
       <InterestedButton
         postId={post.id}

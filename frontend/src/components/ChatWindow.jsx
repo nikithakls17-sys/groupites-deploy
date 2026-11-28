@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { getConversationPage, sendMessage, USE_MOCK } from '../services/messageService';
 import { getSocket } from '../services/socket';
 import { getCurrentUserId } from '../utils/auth';
+import axios from 'axios';
 import Avatar from './Avatar';
+import VerifiedBadge from './VerifiedBadge';
+import { authHeaders } from '../utils/auth';
 
 const formatTime = (iso) =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -22,6 +25,20 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
   const listRef = useRef(null);
   const keepScroll = useRef(null); // the box height before older messages were added
   const me = getCurrentUserId() || 'me'; // 'me' matches the mock service when logged out
+  // Verified student or not, shown in the header (safety). Fetched when whoever opened the chat didn't pass it.
+  const [verified, setVerified] = useState(typeof otherUser.verified === 'boolean' ? otherUser.verified : null);
+
+  useEffect(() => {
+    if (typeof otherUser.verified === 'boolean' || USE_MOCK) return undefined;
+    let cancelled = false;
+    axios
+      .get(`/api/users/${otherUser.id}`, { headers: authHeaders() })
+      .then((res) => !cancelled && setVerified(Boolean(res.data.verified)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [otherUser.id, otherUser.verified]);
 
   // The latest 50 messages
   useEffect(() => {
@@ -139,9 +156,10 @@ export default function ChatWindow({ otherUser, onUnauthorized }) {
     <div className="flex h-[calc(100dvh-8rem)] max-h-[720px] min-h-[400px] flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
       <div className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Avatar src={otherUser.avatar} name={otherUser.name} figure={otherUser.figure} className="h-9 w-9 text-sm" />
-        <h2 className="truncate text-h3 text-ink">
+        <h2 className="min-w-0 truncate text-h3 text-ink">
           {otherUser.name || 'Unnamed user'}
         </h2>
+        {verified !== null && <VerifiedBadge verified={verified} showUnverified className="shrink-0" />}
       </div>
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">

@@ -8,7 +8,7 @@ export default function VerifiedBadge({ verified, compact = false, showUnverifie
   if (!verified) {
     if (!showUnverified) return null;
     return (
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs text-muted ring-1 ring-line ${className}`}>
+      <span className={`inline-flex items-center rounded-full px-2 py-0.5 ${compact ? 'text-[10px] leading-tight' : 'text-xs'} text-muted ring-1 ring-line ${className}`}>
         Not verified
       </span>
     );
