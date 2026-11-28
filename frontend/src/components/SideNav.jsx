@@ -19,7 +19,7 @@ const TABS = [
   },
 ];
 
-// Find's options: a menu that opens when you point at Find in the desktop side menu (the same as the toggle on the page)
+// Find's options: listed underneath Find in the desktop side menu while you point at it (the same as the toggle on the page)
 const FIND_OPTIONS = [
   ['find', 'Search'],
   ['cards', 'Cards'],
@@ -180,26 +180,24 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((tab) => (
-            <div key={tab.key} className={tab.key === 'find' ? 'group relative' : undefined}>
+            <div key={tab.key} className={tab.key === 'find' ? 'group' : undefined}>
               <SideLink {...props(tab)} />
-              {/* Find's options: a small menu that opens when the pointer is on Find (or it has keyboard focus) */}
+              {/* Find's options, underneath Find while the pointer is on it (or it has keyboard focus) */}
               {tab.key === 'find' && isLoggedIn && !setupLocked && (
-                <div className="invisible absolute left-full top-0 z-50 pl-3 opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                  <ul aria-label="Find options" className="w-44 rounded-xl bg-sidebar p-1.5 shadow-xl ring-1 ring-on-sidebar/15">
-                    {FIND_OPTIONS.map(([key, label]) => (
-                      <li key={key}>
-                        <button
-                          type="button"
-                          onClick={() => setPage(key)}
-                          aria-current={page === key ? 'page' : undefined}
-                          className={`w-full rounded-lg px-3 py-2 text-left text-sm ${page === key ? 'bg-accent font-semibold text-on-accent' : 'text-on-sidebar hover:bg-sidebar-hover'}`}
-                        >
-                          {label}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <ul aria-label="Find options" className="mb-1 ml-9 mt-1 hidden flex-col gap-0.5 border-l border-on-sidebar/25 pl-3 group-has-[:focus-visible]:flex group-hover:flex">
+                  {FIND_OPTIONS.map(([key, label]) => (
+                    <li key={key}>
+                      <button
+                        type="button"
+                        onClick={() => setPage(key)}
+                        aria-current={page === key ? 'page' : undefined}
+                        className={`w-full rounded-md px-2 py-1.5 text-left text-sm ${page === key ? 'bg-on-sidebar/15 font-semibold text-on-sidebar' : 'text-on-sidebar/85 hover:bg-sidebar-hover hover:text-on-sidebar'}`}
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           ))}
