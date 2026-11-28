@@ -21,7 +21,7 @@ const check = (ok, label) => {
   check(/export function LogoMark/.test(logo) && /export function LogoIcon/.test(logo) && /export default function Logo/.test(logo), 'full logo, figures only and a small icon');
   check(/--logo-gold/.test(logo) && /strokeDasharray/.test(logo), 'the dotted gold figure: there’s a spot for you');
   check(/#d64545/.test(css) && /#3c9a5f/.test(css) && /#2a5296/.test(css), 'the friends wear the character colours');
-  check(/data-mode='dark'/.test(css) && /gp-on-color/.test(css), 'lighter colours in dark mode and on the coloured menu');
+  check(/data-mode='dark'/.test(css) && /\.gp-chip/.test(css) && /gp-chip/.test(logo), 'lighter colours in dark mode, and a cream badge on the coloured menu so every theme shows them');
   check(/gp-bounce/.test(css) && /gp-wave/.test(css) && /prefers-reduced-motion/.test(css), 'they bounce and wave like the map figures, still for reduced motion');
 
   // Used everywhere

@@ -4,7 +4,7 @@ import './Logo.css';
 // at the end of the row: there's a spot for you. The figures bounce like the ones on the map,
 // the first one waves and the open spot gently pulses (all off with prefers-reduced-motion).
 //   <Logo />                   mark + "Groupites"
-//   <Logo onColor />           on a coloured bar (the menu): brighter figures, name in the text colour
+//   <Logo onColor />           on a coloured bar (the menu): figures on a cream badge, name in the text colour
 //   <LogoMark size={48} />     the figures only
 //   <LogoIcon size={32} />     the chunky square icon (favicon style), for small sizes
 
@@ -65,7 +65,13 @@ export default function Logo({ size = 40, onColor = false, still = false, stacke
       aria-label="Groupites"
       role="img"
     >
-      <LogoMark size={size} still={still} />
+      {onColor ? (
+        <span className="gp-chip">
+          <LogoMark size={size} still={still} />
+        </span>
+      ) : (
+        <LogoMark size={size} still={still} />
+      )}
       <span className="gp-word" style={{ fontSize: wordSize || size * 0.62 }} aria-hidden="true">
         Groupites
       </span>

@@ -9,9 +9,7 @@
   --logo-word: #6b2717;
 }
 [data-mode='dark'] .gp-logo,
-[data-mode='dark'] .gp-mark,
-.gp-on-color,
-.gp-on-color .gp-mark {
+[data-mode='dark'] .gp-mark {
   --logo-1: #ff8577;
   --logo-2: #7fd39b;
   --logo-3: #8cc4f2;
@@ -28,6 +26,21 @@
 }
 .gp-on-color .gp-word {
   color: currentColor;
+}
+/* On a coloured bar (any theme, light or dark) the figures sit on a small cream badge, so every
+   colour stays clear: red on a red menu would disappear otherwise */
+.gp-chip {
+  display: inline-flex;
+  border-radius: 14px;
+  padding: 3px 6px;
+  background: #faf6ef;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.gp-chip .gp-mark {
+  --logo-1: #d64545;
+  --logo-2: #3c9a5f;
+  --logo-3: #2a5296;
+  --logo-gold: #c8963f;
 }
 
 /* Movement: the same bounce as the figures on the map, one after another */

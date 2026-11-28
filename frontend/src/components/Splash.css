@@ -23,6 +23,10 @@
 .gp-splash-mark {
   width: min(240px, 60vw);
   height: auto;
+  padding: 14px 18px 10px;
+  border-radius: 28px;
+  background: var(--surface, #faf6ef);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
 }
 .gp-splash-word {
   margin: 14px 0 0;
@@ -31,10 +35,7 @@
   font-size: clamp(36px, 11vw, 64px);
   letter-spacing: -0.02em;
   line-height: 1;
-  color: var(--primary, #6b2717);
-}
-[data-mode='dark'] .gp-splash-word {
-  color: #f3e6d2;
+  color: var(--text, #442c1b);
 }
 /* Each letter drops into place, one after another, like being built */
 .gp-splash-word span {
