@@ -40,8 +40,10 @@ const get = (url, token) =>
   const pagePaths = app.match(/const PAGE_PATHS = \{([\s\S]*?)\};/)[1];
   const pages = [...pagePaths.matchAll(/^\s*(\w+):/gm)].map((m) => m[1]).filter((p) => !['login', 'signup'].includes(p));
   const tabPages = new Set([...nav.matchAll(/pages: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1])));
-  const orphans = pages.filter((p) => !tabPages.has(p));
-  check(orphans.length === 0, `every page belongs to a tab${orphans.length ? ` (missing: ${orphans.join(', ')})` : ''}`);
+  // About has its own menu item under the tabs (with Feedback)
+  const ownItem = (p) => p === 'about' && /setPage\('about'\)/.test(nav);
+  const orphans = pages.filter((p) => !tabPages.has(p) && !ownItem(p));
+  check(orphans.length === 0, `every page belongs to a tab or its own menu item${orphans.length ? ` (missing: ${orphans.join(', ')})` : ''}`);
 
   const me = read('pages/Me.jsx');
   for (const p of ['profile', 'interests', 'myposts', 'notifications', 'settings', 'connections']) {

@@ -1,5 +1,6 @@
 import Logo from './Logo';
-import { House, Lock, LogIn, MessageCircle, Plus, Search, Settings, User } from 'lucide-react';
+import { House, Info, Lock, LogIn, MessageCircle, MessageSquareHeart, Plus, Search, Settings, User } from 'lucide-react';
+import { openFeedback } from './FeedbackButton';
 import { ICON } from './icons';
 
 // The 5 tabs. Every page belongs to one of them, so the right tab lights up wherever you are
@@ -13,7 +14,7 @@ const TABS = [
     key: 'me',
     label: 'Me',
     icon: User,
-    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'connections', 'settings', 'about', 'admin', 'verify'],
+    pages: ['me', 'profile', 'character', 'interests', 'wishes', 'myposts', 'notifications', 'connections', 'settings', 'admin', 'verify'],
     badge: 'me',
   },
 ];
@@ -135,8 +136,22 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
   return (
     <>
       {/* Phone top bar */}
-      <div className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-sidebar px-4 sm:hidden">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-sidebar px-4 sm:hidden">
         <Logo onColor size={38} wordSize={24} className="text-on-sidebar" />
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setPage('about')}
+            aria-label="About Groupites"
+            aria-current={page === 'about' ? 'page' : undefined}
+            className={`flex h-10 w-10 items-center justify-center rounded-full ${page === 'about' ? 'bg-accent text-on-accent' : 'text-on-sidebar hover:bg-sidebar-hover'}`}
+          >
+            <Info {...ICON} size={22} />
+          </button>
+          <button type="button" onClick={openFeedback} aria-label="Feedback" aria-haspopup="dialog" className="flex h-10 w-10 items-center justify-center rounded-full text-on-sidebar hover:bg-sidebar-hover">
+            <MessageSquareHeart {...ICON} size={22} />
+          </button>
+        </div>
       </div>
 
       {/* Phone bottom bar */}
@@ -159,12 +174,11 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
             <SideLink key={tab.key} {...props(tab)} />
           ))}
         </nav>
-        {/* Footer */}
-        <div className="mt-auto pt-8 text-sm">
-          <button type="button" onClick={() => setPage('about')} className="text-on-sidebar/80 underline-offset-2 hover:text-on-sidebar hover:underline">
-            About Groupites
-          </button>
-        </div>
+        {/* Separate from the five tabs: About and Feedback, on every page */}
+        <nav aria-label="More" className="mt-6 flex flex-col gap-1 border-t border-on-sidebar/20 pt-4">
+          <SideLink tab={{ key: 'about', label: 'About', icon: Info }} active={page === 'about'} onClick={() => setPage('about')} />
+          <SideLink tab={{ key: 'feedback', label: 'Feedback', icon: MessageSquareHeart }} active={false} onClick={openFeedback} />
+        </nav>
       </aside>
     </>
   );

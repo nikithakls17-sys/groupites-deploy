@@ -1,5 +1,5 @@
-// About / How it works: open to everyone, linked from Me, sign-up, the logged-out home and the
-// menu footer; pitch, 4 animated steps, the five tabs, safety tips, FAQ and the logo.
+// About / How it works: open to everyone, linked from Me, sign-up, the logged-out home and its own
+// menu item; pitch, 4 animated steps, the five tabs, safety tips, FAQ and the logo.
 //   node scripts/test-about.js
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,7 +25,7 @@ check(/Verified student/.test(about) && /public/.test(about) && /Block or report
 check(/const FAQ = \[/.test(about) && /aria-expanded/.test(about), 'a short FAQ');
 check(/onOpen\('about'\)/.test(read('pages/Me.jsx')), 'linked from Me');
 check(/onShowAbout/.test(read('pages/SignUp.jsx')) && /How it works/.test(read('pages/SignUp.jsx')), 'from sign-up');
-check(/setPage\('about'\)/.test(read('components/SideNav.jsx')) && /About Groupites/.test(read('components/SideNav.jsx')), 'and from the menu footer');
+check((read('components/SideNav.jsx').match(/setPage\('about'\)/g) || []).length === 2 && /label: 'About'/.test(read('components/SideNav.jsx')), 'and as its own menu item (desktop side menu and phone top bar)');
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
 process.exit(failed ? 1 : 0);

@@ -98,7 +98,9 @@ const scores = (v) => Object.fromEntries(SURVEY.sliders.map((s) => [s.id, v]));
     // --- The page ---
     const button = read('components/FeedbackButton.jsx');
     check(/<FeedbackButton \/>/.test(read('App.jsx')), 'the survey can be opened on every page, logged in or not');
-    check(/sm:flex/.test(button) && /sm:hidden/.test(button) && /top-2/.test(button), 'desktop: a tab on the right edge; phones: a small button in the top bar (never over the menu)');
+    const nav = read('components/SideNav.jsx');
+    check((nav.match(/onClick=\{openFeedback\}/g) || []).length === 2 && /aria-label="More"/.test(nav), 'Feedback is its own menu item: desktop side menu and phone top bar');
+    check(!/fixed right-0/.test(button), 'nothing floats over the page');
     check(/openFeedback/.test(read('pages/Me.jsx')), 'and from Me > Send feedback');
     check(/type="range"/.test(button) && /SURVEY\.choices/.test(button) && /Anything else\?/.test(button) && /Add a screenshot/.test(button), 'sliders, multiple choice, “Anything else?” and a screenshot');
     const adm = read('components/AdminFeedback.jsx');

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Check, ImagePlus, MessageSquareHeart, X } from 'lucide-react';
+import { Check, ImagePlus, X } from 'lucide-react';
 import { ICON } from './icons';
 import { authHeaders } from '../utils/auth';
 import { PICTURE_TYPES, pictureProblem, resizeImage } from '../utils/images';
@@ -9,8 +9,8 @@ import SURVEY from '../../../shared/survey.json';
 // Feedback on every page (logged in or not): a short survey (shared/survey.json) with four 1-10
 // sliders, multiple-choice questions, "Anything else?" and an optional screenshot. Sent with the
 // page and device info.
-//   Desktop: a tab on the right edge. Phones: a small round button in the top bar's corner (never
-//   over the bottom menu or the map buttons). Me > Send feedback opens it too (openFeedback()).
+//   Opened from Feedback in the menu (desktop side menu, phone top bar) and Me > Send feedback,
+//   on every page, with openFeedback(). Nothing floats over the page.
 const OPEN_EVENT = 'groupites:feedback';
 export const openFeedback = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
@@ -107,27 +107,6 @@ export default function FeedbackButton() {
 
   return (
     <>
-      {/* Desktop and tablet: a tab on the right edge */}
-      <button
-        type="button"
-        onClick={start}
-        aria-haspopup="dialog"
-        className="fixed right-0 top-1/2 z-40 hidden -translate-y-1/2 items-center gap-1.5 rounded-l-lg bg-primary px-2 py-3 text-xs font-semibold text-on-primary shadow-lg [writing-mode:vertical-rl] hover:bg-primary-hover sm:flex"
-      >
-        <MessageSquareHeart {...ICON} size={16} className="rotate-90" />
-        Feedback
-      </button>
-      {/* Phones: a small round button in the top bar's corner */}
-      <button
-        type="button"
-        onClick={start}
-        aria-haspopup="dialog"
-        aria-label="Feedback"
-        className="fixed right-3 top-2 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-primary shadow-md ring-1 ring-line sm:hidden"
-      >
-        <MessageSquareHeart {...ICON} size={20} />
-      </button>
-
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4" onClick={() => setOpen(false)}>
           <div
