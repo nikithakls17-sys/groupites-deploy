@@ -1,6 +1,8 @@
 const express = require('express');
 const CampusEvent = require('../models/CampusEvent');
 const User = require('../models/User');
+const Post = require('../models/Post');
+const { hiddenUserIds } = require('../utils/blocks');
 const auth = require('../middleware/auth');
 const { universityOf, WINDOW_DAYS } = require('../utils/campusEvents');
 
@@ -62,6 +64,15 @@ router.get('/', auth, async (req, res) => {
     const cards = [...new Set(all.flatMap((e) => e.cards))].sort();
     const shown = (card ? all.filter((e) => e.cards.includes(card)) : all).map((e) => toEvent(e, fitFor(e, me)));
     const events = [...shown.filter((e) => e.fits), ...shown.filter((e) => !e.fits)].slice(0, MAX_EVENTS);
+    // "Go together": open plans per event
+    const plans = await Post.aggregate([
+      { $match: { 'campusEvent.id': { $in: events.map((e) => e.id) }, status: 'live', closed: { $ne: true } } },
+      { $group: { _id: '$campusEvent.id', n: { $sum: 1 } } },
+    ]);
+    const planCount = new Map(plans.map((p) => [String(p._id), p.n]));
+    events.forEach((e) => {
+      e.plans = planCount.get(String(e.id)) || 0;
+    });
     res.json({
       university: { name: uni.name, short: uni.short || uni.name, domain: uni.domain },
       reason: uni.calendarFeeds?.length ? '' : 'no-calendar',
@@ -71,6 +82,40 @@ router.get('/', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load campus events' });
+  }
+});
+
+// GET /api/campus-events/together[?event=<id>]
+//   -> { university, plans: [post, ...] }  open "Go together" posts for upcoming events at my
+//   university (or one event), soonest event first. Each post has campusEvent { id, title, start }.
+router.get('/together', auth, async (req, res) => {
+  try {
+    const me = await User.findById(req.user.id).select('verified universityDomain university lat lng').lean();
+    if (!me) return res.status(401).json({ message: 'User not found' });
+    const uni = await universityOf(me);
+    if (!uni) return res.json({ university: null, plans: [] });
+    const filter = {
+      'campusEvent.domain': uni.domain,
+      'campusEvent.start': { $gte: new Date(Date.now() - 3 * 3600e3) },
+      status: 'live',
+      closed: { $ne: true },
+    };
+    if (req.query.event) {
+      if (!/^[a-f\d]{24}$/i.test(String(req.query.event))) return res.status(400).json({ message: 'Unknown campus event' });
+      filter['campusEvent.id'] = req.query.event;
+    }
+    const hidden = await hiddenUserIds(req.user.id);
+    if (hidden.length) filter.author = { $nin: hidden };
+    // required here (not at the top) because routes/posts.js loads lots of other modules
+    const { toPost, AUTHOR_FIELDS } = require('./posts');
+    const posts = await Post.find(filter).sort({ 'campusEvent.start': 1, createdAt: -1 }).limit(100).populate('author', AUTHOR_FIELDS).lean();
+    res.json({
+      university: { name: uni.name, short: uni.short || uni.name, domain: uni.domain },
+      plans: posts.map((p) => toPost(p, me)),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load plans' });
   }
 });
 

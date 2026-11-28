@@ -24,6 +24,15 @@ const postSchema = new mongoose.Schema(
     peopleNeededMax: { type: Number, min: 1, max: 1000, default: null },
     // Optional "When": the event or meet-up time (utils/eventDate.js). null = no set time.
     eventDate: { type: Date, default: null },
+    // "Go together": the campus event this post plans to go to (University tab). A copy of the
+    // event's title, time and place, so the post still reads right if the calendar drops it.
+    campusEvent: {
+      type: new mongoose.Schema(
+        { id: { type: mongoose.Schema.Types.ObjectId, ref: 'CampusEvent' }, title: String, start: Date, allDay: Boolean, location: String, domain: String },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     // Where it stands on the map (utils/mapPlaces.js): already moved away from where the poster
     // really is. Older posts have none and get a stable spot near the author's city centre.
     location: {
@@ -52,6 +61,8 @@ postSchema.index({ category: 1, createdAt: -1 });
 postSchema.index({ eventDate: 1 });
 postSchema.index({ status: 1, createdAt: -1 });
 postSchema.index({ 'location.lat': 1, 'location.lng': 1 }); // the map: posts in the area on screen
+
+postSchema.index({ 'campusEvent.id': 1 }, { sparse: true });
 
 module.exports = mongoose.model('Post', postSchema);
 module.exports.CATEGORIES = CATEGORIES;

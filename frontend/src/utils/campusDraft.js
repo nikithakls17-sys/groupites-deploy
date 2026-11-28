@@ -26,6 +26,8 @@ export function draftFromEvent(event, now = new Date()) {
     mode: 'in-person',
     text: `Going to ${event.title} ${whenText(event, now)}, anyone want to come?${event.location ? `\nWhere: ${event.location}` : ''}${event.link ? `\nDetails: ${event.link}` : ''}`,
     eventDate: future && !event.allDay ? event.start : null,
+    // "Go together": the post is tagged with this event (shown on the post, listed under University)
+    campusEvent: { id: event.id, title: event.title, start: event.start, allDay: Boolean(event.allDay), location: event.location || '' },
   };
 }
 

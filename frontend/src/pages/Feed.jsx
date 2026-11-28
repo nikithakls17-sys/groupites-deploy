@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, CircleCheck, Globe, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Globe, GraduationCap, ImagePlus, MapPin, MessageCircle, Pencil, Star, Trash2, X } from 'lucide-react';
+import { eventTime } from '../utils/campusDraft';
 import { getFeedCategory } from '../data/taxonomy';
 import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { PICTURE_RULE, PICTURE_TYPES, pictureProblem, resizeImage } from '../utils/images';
@@ -55,6 +56,7 @@ export function Composer({ category, post, draft, onPosted, onCancel, onUnauthor
   const [peopleMin, setPeopleMin] = useState(start.peopleNeededMin ?? '');
   const [peopleMax, setPeopleMax] = useState(start.peopleNeededMax ?? '');
   const [where, setWhere] = useState('city'); // map spot for in-person posts: 'city' | 'here'
+  const [campusEvent, setCampusEvent] = useState(post ? null : draft?.campusEvent || null); // "Go together" tag
   const [error, setError] = useState('');
   const [posting, setPosting] = useState(false);
   const fileInput = useRef(null);
@@ -109,7 +111,7 @@ export function Composer({ category, post, draft, onPosted, onCancel, onUnauthor
       }
       // "Where I am now": the browser's location (the server moves it 150-300 m before saving)
       const here = mode === 'in-person' && where === 'here' ? await currentSpot() : null;
-            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax, eventDate: fromLocalInput(when) || null, ...(here && { here }) }, { headers: authHeaders() });
+            const res = await axios.post('/api/posts', { category, text, images, mode, peopleNeededMin: peopleMin, peopleNeededMax: peopleMax, eventDate: fromLocalInput(when) || null, ...(here && { here }), ...(campusEvent && { campusEventId: campusEvent.id }) }, { headers: authHeaders() });
       // Held back by content moderation: say so instead of showing it in the feed yet
       if (res.data.status === 'pending') setNotice(res.data.notice || 'Your post is waiting for a quick review.');
       else onPosted(res.data);
@@ -150,6 +152,18 @@ export function Composer({ category, post, draft, onPosted, onCancel, onUnauthor
       onSubmit={submit}
       className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line"
     >
+      {campusEvent && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl bg-soft px-3 py-2 text-sm text-on-soft">
+          <GraduationCap {...ICON} size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="font-semibold">Going together to:</span> {campusEvent.title}
+            <span className="block text-xs opacity-80">{eventTime(campusEvent)} · classmates see this under Find › University › Go together</span>
+          </span>
+          <button type="button" onClick={() => setCampusEvent(null)} aria-label="Remove the campus event tag" className="rounded-full p-1 hover:bg-surface">
+            <X {...ICON} size={14} />
+          </button>
+        </div>
+      )}
       <label htmlFor={textId} className="sr-only">
         Your post
       </label>
@@ -388,6 +402,19 @@ const matchingTags = (post, words) =>
 // One post. Feed.jsx lists these; PostPage.jsx shows one on its own page.
 // onOpenPage: adds a "View post" link to the post's own page (left out on that page itself).
 // commentsOpen: show the comments straight away.
+// "Go together": the campus event a post is about
+export function CampusEventTag({ event }) {
+  return (
+    <p className="mt-3 flex items-center gap-2 rounded-xl bg-soft px-3 py-2 text-sm text-on-soft">
+      <GraduationCap {...ICON} size={16} className="shrink-0" />
+      <span className="min-w-0">
+        <span className="font-semibold">Going together to</span> {event.title}
+        <span className="block text-xs opacity-80">{eventTime(event)}{event.location ? ` · ${event.location}` : ''}</span>
+      </span>
+    </p>
+  );
+}
+
 export function PostCard({
   post,
   onOpenPage,
@@ -519,6 +546,7 @@ export function PostCard({
           ))}
         </div>
       )}
+      {post.campusEvent && <CampusEventTag event={post.campusEvent} />}
       {post.text && (
         <p className="mt-3 whitespace-pre-wrap break-words text-ink">{post.text}</p>
       )}

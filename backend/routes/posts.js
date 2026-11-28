@@ -17,6 +17,7 @@ const Interest = require('../models/Interest');
 const { validate, rules } = require('../middleware/validate');
 const { requireVerified } = require('../utils/verification');
 const { readEventDate } = require('../utils/eventDate');
+const CampusEvent = require('../models/CampusEvent');
 
 const router = express.Router();
 const { CATEGORIES, MODES } = Post;
@@ -62,6 +63,9 @@ function toPost(post, viewer) {
        peopleNeededMin: post.peopleNeededMin ?? null,
        peopleNeededMax: post.peopleNeededMax ?? null,
     eventDate: post.eventDate ?? null,
+    campusEvent: post.campusEvent?.title
+      ? { id: post.campusEvent.id, title: post.campusEvent.title, start: post.campusEvent.start, allDay: Boolean(post.campusEvent.allDay), location: post.campusEvent.location || '' }
+      : null, // "Go together": the campus event it's about
     status: post.status || 'live', // pending posts are only shown to their author
     createdAt: post.createdAt,
     author: a && {
@@ -241,6 +245,21 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
     const when = readEventDate(req.body.eventDate);
     if (when.error) return res.status(400).json({ message: when.error });
 
+    // "Go together": only events from my own university's calendar can be tagged
+    let campusEvent;
+    if (req.body.campusEventId) {
+      const [event, me] = await Promise.all([
+        CampusEvent.findById(req.body.campusEventId).lean(),
+        User.findById(req.user.id).select('verified universityDomain').lean(),
+      ]);
+      if (!event) return res.status(400).json({ message: 'That campus event is no longer on the calendar' });
+      if (!me?.verified || event.domain !== me.universityDomain) {
+        return res.status(403).json({ message: 'You can only plan to go to events at your own university' });
+      }
+      campusEvent = { id: event._id, title: event.title, start: event.start, allDay: Boolean(event.allDay), location: event.location || '', domain: event.domain };
+      if (!when.value && !event.allDay && event.start > new Date()) when.value = event.start;
+    }
+
     if (!text && images.length === 0) {
       return res.status(400).json({ message: 'Write something or add a picture' });
     }
@@ -285,6 +304,7 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
         author: req.user.id, category, text, images: stored, mode,
         peopleNeededMin: people.min, peopleNeededMax: people.max,
         eventDate: when.value,
+        campusEvent,
         status: pending ? 'pending' : 'live',
         moderation: {
           by: textCheck.verdict === 'pending' ? 'check-failed' : textCheck.by,
@@ -311,3 +331,5 @@ router.post('/', auth, validate(rules.createPost), requireSetup, requireVerified
 });
 
 module.exports = router;
+module.exports.toPost = toPost;
+module.exports.AUTHOR_FIELDS = AUTHOR_FIELDS;

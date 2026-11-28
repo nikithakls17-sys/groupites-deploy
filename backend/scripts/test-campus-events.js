@@ -182,7 +182,7 @@ function sampleIcs(now = new Date()) {
     const sat = draftFromEvent({ title: 'Pottery', start: new Date(2026, 10, 28, 14).toISOString(), cards: [] }, thu);
     check(/^Going to Pottery on Saturday at 2pm/.test(sat.text) && sat.category === '', 'later this week: "on Saturday at 2pm"');
     const page = read('pages/University.jsx');
-    check(/Happening at/.test(page) && /Fits your interests/.test(page) && /Find people to go with/.test(page) && /Official page/.test(page), 'the University tab has the events, fits, the draft button and the official link');
+    check(/Happening at/.test(page) && /Fits your interests/.test(page) && /Go together/.test(page) && /Official page/.test(page), 'the University tab has the events, fits, the draft button and the official link');
     check(/'university', 'University'/.test(read('components/FindTabs.jsx')), 'Find has a University tab');
     check(/Campus event/.test(read('components/LivingMap.jsx')) && /lm-campus/.test(read('components/LivingMap.css')), 'map pins are clearly labelled "Campus event"');
     check(/<AdminCalendars/.test(read('pages/Admin.jsx')), 'the Admin page manages the calendars');

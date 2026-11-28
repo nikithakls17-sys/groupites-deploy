@@ -64,6 +64,7 @@ const toPostResult = (viewer) => (p) => ({
   closed: Boolean(p.closed),
   createdAt: p.createdAt,
   eventDate: p.eventDate ?? null,
+  campusEvent: p.campusEvent?.title ? { id: p.campusEvent.id, title: p.campusEvent.title, start: p.campusEvent.start } : null,
   peopleNeededMin: p.peopleNeededMin ?? null,
   peopleNeededMax: p.peopleNeededMax ?? null,
   where: whereText(viewer, p),

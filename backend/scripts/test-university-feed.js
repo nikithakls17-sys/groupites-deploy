@@ -57,7 +57,9 @@ const check = (ok, label) => {
     const feed = await call('/api/search/university', t13);
     const ids = (feed.data.posts || []).map((p) => String(p.id));
     check(feed.status === 200 && feed.data.university === 'University of Central Missouri', 'a verified student gets the feed for their university');
-    check(ids.indexOf(tomorrow) === 0 && ids.indexOf(inFive) === 1, 'upcoming events come first, soonest at the top');
+    // Only this test's posts (other UCM students may have posts too)
+    const mine = ids.filter((id) => [inFive, tomorrow, undated, past].includes(id));
+    check(mine.indexOf(tomorrow) === 0 && mine.indexOf(inFive) === 1, 'upcoming events come first, soonest at the top');
     check(ids.includes(undated) && ids.indexOf(undated) > ids.indexOf(inFive), 'posts without a date come after the dated ones');
     check(!ids.includes(past) && !ids.includes(closed), 'past events and closed posts are left out');
     check(!ids.includes(fake), 'people who only typed the university name (not verified) are left out');

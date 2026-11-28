@@ -121,7 +121,11 @@ const rules = {
   freeNow: [text('activity', 'Activity', 20, { required: true }), wholeNumber('hours', 'Hours', 1, 4), coordinate('lat', 90), coordinate('lng', 180)],
   describeFigure: [text('text', 'Description', 200, { required: true })],
 
-  createPost: [text('category', 'Category', 60, { required: true }), ...postFields],
+  createPost: [
+    text('category', 'Category', 60, { required: true }),
+    ...postFields,
+    body('campusEventId').optional({ values: 'falsy' }).isMongoId().withMessage('Unknown campus event'),
+  ],
   editPost: [id('id', 'post id'), text('category', 'Category', 60), ...postFields],
   postId: [id('id', 'post id')],
   reaction: [id('id', 'post id'), text('kind', 'Reaction', 20, { required: true })],
