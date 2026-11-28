@@ -35,10 +35,20 @@ The menu has five tabs (**Home, Find, Post, Chats, Me**) plus **About** and **Fe
 - **Your character.** Build a stick figure (colour, body, hair, eyes, gestures, hat, accessory with
   its own colour, and accessibility aids like a wheelchair or a cane), or describe it in words. The
   preview stays in view while you change it.
-- **Find.** Search people and posts (search bar first), browse the cards, and **University**:
-  *Happening at UCM* from the official 25Live calendar (imported daily, AI-tagged to cards), events
-  that fit your skills first, and **Go together**: tag an event in a post and classmates join its
-  group chat to plan it.
+- **Find.** Search, Cards, My posts and University (also listed under Find in the side menu when
+  you point at it). **University**: *Happening at UCM* from the official 25Live calendar (imported
+  daily, AI-tagged to cards), events that fit your skills first, times in the university's own time
+  zone ("6:00 PM CST"), and **Go together**: tag an event in a post and classmates join its group
+  chat to plan it.
+- **Connect your university's calendar.** A verified student whose university has no calendar
+  pastes its events page (or an .ics / RSS link); Groupites finds the feed and shows a preview. On
+  the university's own website it connects straight away, otherwise an admin approves it. The
+  campus gets map pins and its time zone, and events are imported and tagged.
+- **Going and reminders.** *Remind me* on posts you're part of and on campus events adds them to
+  **Me › My plans**. Reminders come the morning of (8 AM your time) and/or 1 hour before, or a
+  custom time per plan (the bell), in Notifications and, if you turn it on, by email. Cancelled
+  or moved plans are announced; *Stop reminding me about this* and *Turn off all reminders* never
+  remove you from anything.
 - **Post.** What, when, where (here or your city), online or in person, and how many people you need.
 - **Chats.** Group chats for posts you're part of, and direct messages. Back from a chat returns to
   where you opened it.
@@ -46,22 +56,30 @@ The menu has five tabs (**Home, Find, Post, Chats, Me**) plus **About** and **Fe
   (Connect → Accept / Decline → Remove; My connections, Requests, Sent; *People you may want to know*
   with a reason), settings, About and Send feedback.
 - **Notifications** for messages, connection requests and accepts, interest in your posts, posts
-  that fit your skills (max 5 a day), new posts from connections and campus events that fit your
-  skills (max 3 a day). Each kind can be switched off in **Settings → Notifications**.
+  that fit your skills (max 5 a day), new posts from connections, campus events that fit your
+  skills (max 3 a day) and reminders. Each kind can be switched off in **Settings → Notifications**.
 - **Safety.** Verified-student badges (and "Not a verified student" in chats), only verified students
   can post, AI and word-list moderation, meet-safely reminders, Report / Block. Direct messages are
-  for connections and people who share a post's group chat.
+  for connections and people who share a post's group chat. Verification codes last 10 minutes
+  (a new one at most once a minute). **Remove university email** in Settings, or an admin's
+  **Reset verification**, undoes it (handy for demos); posts stay.
 - **Feedback survey** on every page: four 1–10 sliders, multiple choice, "Anything else?" and a
   screenshot. Admins see averages, a chart per question, every response and a CSV download.
 - **Loading screen** ("Building the name") while Render's free server wakes up, and for a moment
   when opening Home. Everything respects *reduce motion*.
+- **Themes.** Warm Latte, Blush, Classic, Strawberry Milk, Coral Sunset and Matcha, each in light
+  and dark, tuned to be comfortable for long use (a test checks every theme's contrast).
+- **Brand.** The logo is three stick friends and a dotted gold figure: a spot saved for you. The
+  favicon is that dotted figure alone. The original logo options are in
+  [`docs/brand-preview.html`](docs/brand-preview.html).
 
 ## Screenshots
 
 | Desktop | Phone |
 |---|---|
 | ![The living map around Warrensburg with stick figures, post bubbles and campus events](docs/screenshots/map-desktop.jpg) | ![The map on a phone with the bottom tab bar](docs/screenshots/map-phone.png) |
-| ![Happening at UCM: campus events with Go together](docs/screenshots/university-desktop.jpg) | ![University events on a phone](docs/screenshots/university-phone.png) |
+| ![Happening at UCM with Find's options open in the menu, Go together and Remind me](docs/screenshots/university-desktop.jpg) | ![University events on a phone, times in CST](docs/screenshots/university-phone.png) |
+| ![My plans with a reminder bell on each](docs/screenshots/plans-desktop.jpg) | ![My plans on a phone](docs/screenshots/plans-phone.png) |
 | ![About / How it works: four animated steps](docs/screenshots/about-desktop.jpg) | ![About on a phone](docs/screenshots/about-phone.png) |
 | ![The feedback survey with 1-10 sliders](docs/screenshots/survey-desktop.jpg) | ![The survey on a phone](docs/screenshots/survey-phone.png) |
 | ![The loading screen building the name](docs/screenshots/loading-desktop.jpg) | ![The loading screen on a phone: our free server is waking up](docs/screenshots/loading-phone.png) |
@@ -257,6 +275,7 @@ frontend/
   src/utils/           api address, auth, time, places, ...
 shared/                cards, themes, character options and the feedback survey, used by both sides
 docs/screenshots/      the screenshots in this README
+docs/brand-preview.html the logo options we chose from
 render.yaml            Render blueprint for both services
 ```
 

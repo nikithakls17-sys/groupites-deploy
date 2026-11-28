@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Groupites logo options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --brown: #6b2717;
+    --rust: #9a4a2a;
+    --cocoa: #442c1b;
+    --gold: #cc9e4c;
+    --cream: #faf6ef;
+    --page: #f3ebdd;
+    --ink: #442c1b;
+    --muted: #7a6555;
+    --card: #faf6ef;
+    --line: #e0d0b6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Montserrat, system-ui, sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    padding: 32px 16px 64px;
+  }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+  .lead { color: var(--muted); margin: 6px 0 28px; max-width: 70ch; line-height: 1.5; }
+  .take { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin-bottom: 28px; }
+  .take h2 { margin: 0; font-size: 20px; }
+  .take h2 span { color: var(--gold); font-weight: 800; margin-right: 6px; }
+  .take p.idea { color: var(--muted); margin: 4px 0 18px; line-height: 1.5; max-width: 75ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .tile { border-radius: 14px; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 150px; }
+  .tile .label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+  .light { background: var(--cream); border: 1px solid var(--line); color: var(--ink); }
+  .dark { background: #1f1611; color: #f3e6d2; }
+  .mono { background: #fff; border: 1px solid var(--line); color: var(--brown); }
+  .wide { grid-column: 1 / -1; }
+  .lockup { display: flex; align-items: center; gap: 12px; }
+  .word { font-weight: 700; font-size: 34px; letter-spacing: -0.02em; line-height: 1; }
+  .word.sm { font-size: 22px; }
+  .icons { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .icons figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .app-icon { border-radius: 22%; background: var(--brown); display: flex; align-items: center; justify-content: center; }
+  .tab { display: flex; align-items: center; gap: 6px; background: #e8dfd2; border-radius: 8px 8px 0 0; padding: 6px 10px; font: 500 12px system-ui; color: #333; width: 220px; }
+  .note { font-size: 13px; color: var(--muted); }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 24px; }
+
+  /* ---------- Shared figure styling ---------- */
+  .fig { stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .spot { fill: none; stroke: var(--gold); stroke-dasharray: 3.2 3.6; stroke-linecap: round; }
+  .spot-head { fill: none; stroke: var(--gold); stroke-dasharray: 3 3.2; }
+
+  /* ---------- Subtle life (load + hover) ---------- */
+  .alive .f1 { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.8s ease-in-out infinite; }
+  .alive .f2 { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.8s ease-in-out .35s infinite; }
+  .alive .f3 { transform-box: fill-box; transform-origin: 50% 100%; animation: lean 3.6s ease-in-out infinite; }
+  .alive .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 2.4s ease-in-out infinite; }
+  .alive .eyes { animation: blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+  .alive .open { transform-box: fill-box; transform-origin: 50% 100%; animation: invite 2.6s ease-in-out infinite; }
+  /* On hover everything wakes up a little more */
+  .alive:hover .f1, .alive:hover .f2 { animation-duration: 1.4s; }
+  .alive:hover .wave { animation-duration: 0.9s; }
+  .alive:hover .open { animation-duration: 1.3s; }
+
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+  @keyframes lean { 0%, 55%, 100% { transform: rotate(0deg); } 70%, 85% { transform: rotate(6deg); } }
+  @keyframes wave { 0%, 60%, 100% { transform: rotate(0deg); } 70% { transform: rotate(-22deg); } 80% { transform: rotate(8deg); } 90% { transform: rotate(-18deg); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes invite { 0%, 100% { opacity: 0.55; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
+
+  /* On load: figures pop in one after another, then the open spot appears */
+  .alive .in { opacity: 0; animation: popin .5s cubic-bezier(.34,1.56,.64,1) forwards; }
+  .alive .in.d1 { animation-delay: .05s; } .alive .in.d2 { animation-delay: .2s; } .alive .in.d3 { animation-delay: .35s; } .alive .in.d4 { animation-delay: .6s; }
+  @keyframes popin { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
+  .alive .in { transform-box: fill-box; transform-origin: 50% 100%; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .alive * { animation: none !important; opacity: 1 !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Groupites logo: “The empty spot”</h1>
+  <p class="lead">Three takes on the same idea: a few stick figures (our avatar style) together, and one figure drawn as a dotted gold outline, an open spot meaning <b>there’s room for you</b>. Hover a logo to see it come to life; on load the figures pop in and the open spot gently pulses. Each take shows the full logo, the icon at real sizes, one colour, and light and dark mode.</p>
+
+  <!-- Reusable symbols ----------------------------------------------------------- -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- A: The lineup -->
+      <symbol id="a-mark" viewBox="0 0 120 80">
+        <g class="fig in d1 f1" stroke="var(--c1, #6b2717)" stroke-width="4.4">
+          <circle cx="22" cy="22" r="7.5" fill="var(--c1, #6b2717)" />
+          <path d="M22 30 L22 52 M22 52 L14 72 M22 52 L30 72 M22 36 L13 47" />
+          <path class="wave" d="M22 36 L32 25" />
+        </g>
+        <g class="fig in d2 f2" stroke="var(--c2, #9a4a2a)" stroke-width="4.4">
+          <circle cx="46" cy="30" r="7.5" fill="var(--c2, #9a4a2a)" />
+          <path d="M46 38 L46 56 M46 56 L39 72 M46 56 L53 72 M46 43 L37 53 M46 43 L55 53" />
+        </g>
+        <g class="fig in d3 f3" stroke="var(--c3, #442c1b)" stroke-width="4.4">
+          <circle cx="70" cy="18" r="7.5" fill="var(--c3, #442c1b)" />
+          <path d="M70 26 L70 50 M70 50 L62 72 M70 50 L78 72 M70 33 L61 45 M70 33 L82 40" />
+        </g>
+        <g class="open in d4">
+          <circle class="spot-head" cx="98" cy="24" r="7.5" stroke-width="2.6" />
+          <path class="spot" stroke-width="3" d="M98 32 L98 52 M98 52 L90 72 M98 52 L106 72 M98 38 L89 48 M98 38 L107 48" />
+        </g>
+      </symbol>
+      <!-- A icon: two figures + the open spot, chunky for small sizes -->
+      <symbol id="a-icon" viewBox="0 0 64 64">
+        <g class="fig" stroke="var(--i1, #faf6ef)" stroke-width="6">
+          <circle cx="16" cy="17" r="7" fill="var(--i1, #faf6ef)" stroke="none" />
+          <path d="M16 26 L16 42 M16 42 L10 56 M16 42 L22 56" />
+        </g>
+        <g class="fig" stroke="var(--i2, #faf6ef)" stroke-width="6" opacity=".82">
+          <circle cx="32" cy="22" r="7" fill="var(--i2, #faf6ef)" stroke="none" />
+          <path d="M32 31 L32 45 M32 45 L26 57 M32 45 L38 57" />
+        </g>
+        <g>
+          <circle cx="49" cy="17" r="6.2" fill="none" stroke="var(--gold-i, #cc9e4c)" stroke-width="3.4" stroke-dasharray="3.4 3" />
+          <path d="M49 26 L49 42 M49 42 L43 56 M49 42 L55 56" fill="none" stroke="var(--gold-i, #cc9e4c)" stroke-width="4" stroke-linecap="round" stroke-dasharray="3.6 3.6" />
+        </g>
+      </symbol>
+
+      <!-- B: The circle with a gap -->
+      <symbol id="b-mark" viewBox="0 0 96 96">
+        <path d="M78 26 A38 38 0 1 0 84 56" fill="none" stroke="var(--ring, #cc9e4c)" stroke-width="5" stroke-linecap="round" />
+        <g class="fig in d1 f1" stroke="var(--c1, #6b2717)" stroke-width="4">
+          <circle cx="30" cy="38" r="6.5" fill="var(--c1, #6b2717)" />
+          <path d="M30 45 L30 61 M30 61 L24 75 M30 61 L36 75 M30 50 L22 58" />
+          <path class="wave" d="M30 50 L38 44" />
+        </g>
+        <g class="fig in d2 f2" stroke="var(--c2, #9a4a2a)" stroke-width="4">
+          <circle cx="50" cy="32" r="6.5" fill="var(--c2, #9a4a2a)" />
+          <path d="M50 39 L50 59 M50 59 L44 75 M50 59 L56 75 M50 45 L42 53 M50 45 L58 53" />
+        </g>
+        <g class="open in d4">
+          <circle class="spot-head" cx="80" cy="41" r="6" stroke-width="2.6" />
+          <path class="spot" stroke-width="3" d="M80 48 L80 62 M80 62 L75 74 M80 62 L85 74 M80 52 L73 58 M80 52 L87 58" />
+        </g>
+      </symbol>
+      <symbol id="b-icon" viewBox="0 0 64 64">
+        <path d="M52 17 A25 25 0 1 0 56 38" fill="none" stroke="var(--gold-i, #cc9e4c)" stroke-width="5" stroke-linecap="round" />
+        <g class="fig" stroke="var(--i1, #faf6ef)" stroke-width="5.5">
+          <circle cx="22" cy="24" r="5.6" fill="var(--i1, #faf6ef)" stroke="none" />
+          <path d="M22 31 L22 42 M22 42 L17 51 M22 42 L27 51" />
+        </g>
+        <g class="fig" stroke="var(--i2, #faf6ef)" stroke-width="5.5" opacity=".82">
+          <circle cx="36" cy="20" r="5.6" fill="var(--i2, #faf6ef)" stroke="none" />
+          <path d="M36 27 L36 40 M36 40 L31 51 M36 40 L41 51" />
+        </g>
+        <circle cx="54" cy="29" r="4.6" fill="none" stroke="var(--gold-i, #cc9e4c)" stroke-width="3" stroke-dasharray="2.8 2.6" />
+      </symbol>
+
+      <!-- C: Holding the spot (a hand reaching out to the dotted figure) -->
+      <symbol id="c-mark" viewBox="0 0 120 80">
+        <g class="fig in d1 f1" stroke="var(--c1, #6b2717)" stroke-width="4.4">
+          <circle cx="24" cy="20" r="7.5" fill="var(--c1, #6b2717)" />
+          <path d="M24 28 L24 50 M24 50 L16 72 M24 50 L32 72 M24 34 L15 46 M24 34 L40 40" />
+        </g>
+        <g class="fig in d2 f3" stroke="var(--c2, #9a4a2a)" stroke-width="4.4">
+          <circle cx="54" cy="24" r="7.5" fill="var(--c2, #9a4a2a)" />
+          <path d="M54 32 L54 52 M54 52 L46 72 M54 52 L62 72 M54 38 L40 40" />
+          <path class="wave" d="M54 38 L72 40" />
+        </g>
+        <g class="open in d4">
+          <circle class="spot-head" cx="90" cy="22" r="7.5" stroke-width="2.6" />
+          <path class="spot" stroke-width="3" d="M90 30 L90 52 M90 52 L82 72 M90 52 L98 72 M90 36 L76 40 M90 36 L99 46" />
+          <circle cx="74.5" cy="40" r="3.2" fill="var(--gold)" />
+        </g>
+      </symbol>
+      <symbol id="c-icon" viewBox="0 0 64 64">
+        <g class="fig" stroke="var(--i1, #faf6ef)" stroke-width="6">
+          <circle cx="18" cy="17" r="7" fill="var(--i1, #faf6ef)" stroke="none" />
+          <path d="M18 26 L18 42 M18 42 L12 56 M18 42 L24 56 M18 31 L34 33" />
+        </g>
+        <circle cx="35" cy="33" r="3.6" fill="var(--gold-i, #cc9e4c)" />
+        <g>
+          <circle cx="47" cy="17" r="6.2" fill="none" stroke="var(--gold-i, #cc9e4c)" stroke-width="3.4" stroke-dasharray="3.4 3" />
+          <path d="M47 26 L47 42 M47 42 L41 56 M47 42 L53 56 M47 30 L37 33" fill="none" stroke="var(--gold-i, #cc9e4c)" stroke-width="4" stroke-linecap="round" stroke-dasharray="3.6 3.6" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Take A ---------------------------------------------------------------------- -->
+  <section class="take" aria-labelledby="take-a">
+    <h2 id="take-a"><span>A</span>The lineup</h2>
+    <p class="idea">Three friends of different heights side by side, the one at the end leaning toward a dotted gold figure that completes the row. The most literal and friendly: you instantly read “a group with a free place”. Wave, blink and a lean toward the open spot.</p>
+    <div class="grid">
+      <div class="tile light wide alive">
+        <span class="label">Full logo · light</span>
+        <div class="lockup"><svg width="120" height="80"><use href="#a-mark" /></svg><span class="word" style="color:var(--brown)">Groupites</span></div>
+      </div>
+      <div class="tile dark alive">
+        <span class="label">Full logo · dark</span>
+        <div class="lockup" style="--c1:#f3e6d2;--c2:#e0b98a;--c3:#cfa173"><svg width="96" height="64"><use href="#a-mark" /></svg><span class="word sm">Groupites</span></div>
+      </div>
+      <div class="tile mono">
+        <span class="label">One colour</span>
+        <div class="lockup" style="--c1:var(--brown);--c2:var(--brown);--c3:var(--brown);--gold:var(--brown)"><svg width="96" height="64"><use href="#a-mark" /></svg><span class="word sm">Groupites</span></div>
+      </div>
+      <div class="tile light">
+        <span class="label">Icon · real sizes</span>
+        <div class="icons">
+          <figure><div class="app-icon" style="width:64px;height:64px"><svg width="52" height="52"><use href="#a-icon" /></svg></div>64</figure>
+          <figure><div class="app-icon" style="width:32px;height:32px"><svg width="27" height="27"><use href="#a-icon" /></svg></div>32</figure>
+          <figure><div class="app-icon" style="width:16px;height:16px;border-radius:3px"><svg width="14" height="14"><use href="#a-icon" /></svg></div>16</figure>
+        </div>
+        <div class="tab"><div class="app-icon" style="width:16px;height:16px;border-radius:3px"><svg width="14" height="14"><use href="#a-icon" /></svg></div>Groupites</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Take B ---------------------------------------------------------------------- -->
+  <section class="take" aria-labelledby="take-b">
+    <h2 id="take-b"><span>B</span>The circle with a gap</h2>
+    <p class="idea">Two figures inside a gold circle that isn’t closed: the gap is where the dotted figure stands, half in, half out. Feels like a badge or seal: the most “professional and trustworthy” of the three, and the icon is the strongest at tiny sizes.</p>
+    <div class="grid">
+      <div class="tile light wide alive">
+        <span class="label">Full logo · light</span>
+        <div class="lockup"><svg width="88" height="88"><use href="#b-mark" /></svg><span class="word" style="color:var(--brown)">Groupites</span></div>
+      </div>
+      <div class="tile dark alive">
+        <span class="label">Full logo · dark</span>
+        <div class="lockup" style="--c1:#f3e6d2;--c2:#e0b98a"><svg width="72" height="72"><use href="#b-mark" /></svg><span class="word sm">Groupites</span></div>
+      </div>
+      <div class="tile mono">
+        <span class="label">One colour</span>
+        <div class="lockup" style="--c1:var(--brown);--c2:var(--brown);--ring:var(--brown);--gold:var(--brown)"><svg width="72" height="72"><use href="#b-mark" /></svg><span class="word sm">Groupites</span></div>
+      </div>
+      <div class="tile light">
+        <span class="label">Icon · real sizes</span>
+        <div class="icons">
+          <figure><div class="app-icon" style="width:64px;height:64px"><svg width="54" height="54"><use href="#b-icon" /></svg></div>64</figure>
+          <figure><div class="app-icon" style="width:32px;height:32px"><svg width="28" height="28"><use href="#b-icon" /></svg></div>32</figure>
+          <figure><div class="app-icon" style="width:16px;height:16px;border-radius:3px"><svg width="15" height="15"><use href="#b-icon" /></svg></div>16</figure>
+        </div>
+        <div class="tab"><div class="app-icon" style="width:16px;height:16px;border-radius:3px"><svg width="15" height="15"><use href="#b-icon" /></svg></div>Groupites</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Take C ---------------------------------------------------------------------- -->
+  <section class="take" aria-labelledby="take-c">
+    <h2 id="take-c"><span>C</span>Holding the spot</h2>
+    <p class="idea">Two friends hand in hand, and the second one is reaching out a hand to the dotted figure. Warmest and most playful: it’s literally an invitation. The gold hand-hold dot ties the open figure to the group.</p>
+    <div class="grid">
+      <div class="tile light wide alive">
+        <span class="label">Full logo · light</span>
+        <div class="lockup"><svg width="120" height="80"><use href="#c-mark" /></svg><span class="word" style="color:var(--brown)">Groupites</span></div>
+      </div>
+      <div class="tile dark alive">
+        <span class="label">Full logo · dark</span>
+        <div class="lockup" style="--c1:#f3e6d2;--c2:#e0b98a"><svg width="96" height="64"><use href="#c-mark" /></svg><span class="word sm">Groupites</span></div>
+      </div>
+      <div class="tile mono">
+        <span class="label">One colour</span>
+        <div class="lockup" style="--c1:var(--brown);--c2:var(--brown);--gold:var(--brown)"><svg width="96" height="64"><use href="#c-mark" /></svg><span class="word sm">Groupites</span></div>
+      </div>
+      <div class="tile light">
+        <span class="label">Icon · real sizes</span>
+        <div class="icons">
+          <figure><div class="app-icon" style="width:64px;height:64px"><svg width="52" height="52"><use href="#c-icon" /></svg></div>64</figure>
+          <figure><div class="app-icon" style="width:32px;height:32px"><svg width="27" height="27"><use href="#c-icon" /></svg></div>32</figure>
+          <figure><div class="app-icon" style="width:16px;height:16px;border-radius:3px"><svg width="14" height="14"><use href="#c-icon" /></svg></div>16</figure>
+        </div>
+        <div class="tab"><div class="app-icon" style="width:16px;height:16px;border-radius:3px"><svg width="14" height="14"><use href="#c-icon" /></svg></div>Groupites</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Hover the logos to see them move. With “reduce motion” turned on, they stay still.</footer>
+</main>
+<script>
+  // Copy each symbol into place (instead of <use>) so the hover and load animations apply to it
+  document.querySelectorAll('svg > use').forEach((use) => {
+    const symbol = document.querySelector(use.getAttribute('href'));
+    const svg = use.parentNode;
+    svg.setAttribute('viewBox', symbol.getAttribute('viewBox'));
+    svg.innerHTML = symbol.innerHTML;
+  });
+</script>
+</body>
+</html>
