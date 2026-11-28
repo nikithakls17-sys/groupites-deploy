@@ -104,12 +104,15 @@ export default function CharacterBuilder({ onUnauthorized }) {
   if (!figure) return error ? <p className="text-sm text-danger">{error}</p> : <p className="text-sm text-muted">Loading your character…</p>;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface p-5 ring-1 ring-line sm:flex-row sm:items-center">
-        <div className="flex h-40 w-40 shrink-0 items-end justify-center rounded-2xl bg-soft" aria-live="polite">
-          <StickFigure figure={figure} size={140} title="Preview of my character" />
+    // The preview stays in view while the options scroll: pinned under the top bar on phones,
+    // a column beside the options on wider screens. Every change shows in it straight away.
+    <div className="xl:grid xl:grid-cols-[14rem_minmax(0,1fr)] xl:items-start xl:gap-6">
+      <div className="sticky top-14 z-20 -mx-4 mb-5 flex items-center gap-4 border-b border-line bg-surface/95 px-4 py-3 shadow-sm backdrop-blur sm:top-2 sm:mx-0 sm:rounded-2xl sm:border-0 sm:p-4 sm:ring-1 sm:ring-line xl:top-6 xl:mb-0 xl:flex-col xl:p-5">
+        <div className="flex h-24 w-24 shrink-0 items-end justify-center rounded-2xl bg-soft sm:h-32 sm:w-32 xl:h-44 xl:w-44" aria-live="polite">
+          <StickFigure figure={figure} size={160} title="Preview of my character" className="h-full w-auto" />
         </div>
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 xl:w-full">
+          {!same(figure, saved) && <p className="text-xs font-medium text-primary">Unsaved changes</p>}
           <button
             type="button"
             onClick={() => {
@@ -133,6 +136,7 @@ export default function CharacterBuilder({ onUnauthorized }) {
         </div>
       </div>
 
+      <div className="min-w-0 space-y-5">
       <form onSubmit={describe} className="rounded-2xl bg-surface p-5 ring-1 ring-line">
         <label htmlFor="describe-figure" className="text-sm font-semibold text-ink">
           Describe it
@@ -198,6 +202,7 @@ export default function CharacterBuilder({ onUnauthorized }) {
             </button>
           ))}
         </div>
+      </div>
       </div>
     </div>
   );
