@@ -23,7 +23,8 @@ const router = express.Router();
 const LIMIT = 30; // items in the notifications panel
 const KINDS = ['message', 'interested', 'connection_request', 'connection_accepted', 'post_fits_skills', 'connection_post', 'campus_event'];
 // Always on (answers to something you asked for): your university's calendar got connected
-const ALWAYS = ['calendar_connected'];
+// reminders follow their own settings (Settings > Notifications > Reminders, and per plan)
+const ALWAYS = ['calendar_connected', 'reminder', 'plan_changed'];
 const shownTypes = (on) => [...KINDS.filter((k) => on[k]), ...ALWAYS];
 const toId = (id) => new mongoose.Types.ObjectId(id);
 
@@ -141,6 +142,7 @@ router.get('/recent', auth, async (req, res) => {
           text: n.text,
           ...(n.post && { postId: String(n.post._id), category: n.post.category }),
           ...(n.event && { eventId: String(n.event._id), eventTitle: n.event.title, eventStart: n.event.start }),
+          ...(n.plan && { planId: String(n.plan) }),
           ...(n.actor ? person(n.actor) : { userId: null, name: '', avatar: null }),
         })),
     ]

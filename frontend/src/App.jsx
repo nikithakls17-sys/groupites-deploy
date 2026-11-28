@@ -10,6 +10,7 @@ import Messages from './pages/Messages';
 import Find from './pages/Find';
 import Connections from './pages/Connections';
 import About from './pages/About';
+import MyPlans from './pages/MyPlans';
 import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
@@ -38,7 +39,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
-const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'connections', 'notifications', 'post', 'verify', 'admin'];
+const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'connections', 'notifications', 'myplans', 'post', 'verify', 'admin'];
 
 // Pages that stay locked until setup is done: profile first, then skills & interests
 const SETUP_LOCKED_PAGES = ['university', 'newpost', 'cards', 'feed', 'user', 'find', 'messages', 'connections', 'notifications', 'post'];
@@ -67,6 +68,7 @@ const PAGE_PATHS = {
   character: '/me/character',
   university: '/find/university',
   about: '/about',
+  myplans: '/me/plans',
 };
 // Pages not yet built show up in Me later (item by item)
 const ME_HIDDEN = ['wishes'];
@@ -156,6 +158,13 @@ function App() {
     return () => {
       cancelled = true;
     };
+  }, [isLoggedIn]);
+
+  // My time zone, for reminders at 8 AM the morning of (Me > My plans)
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (timezone) axios.put('/api/plans/my-timezone', { timezone }, { headers: authHeaders() }).catch(() => {});
   }, [isLoggedIn]);
 
   // Re-check after the profile or skills change (stable, so pages can depend on it)
@@ -315,7 +324,7 @@ function App() {
           <PostPage
             key={postPageId}
             postId={postPageId}
-            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : ['cards', 'myposts'].includes(postPageFrom) ? 'Back to my posts' : undefined}
+            backLabel={postPageFrom === 'find' ? 'Back to search' : postPageFrom === 'home' ? 'Back to home' : postPageFrom === 'myplans' ? 'Back to my plans' : ['cards', 'myposts'].includes(postPageFrom) ? 'Back to my posts' : undefined}
             onBack={(post) => {
               if (postPageFrom !== 'feed') return setPage(postPageFrom);
               if (!post) return setPage('cards');
@@ -379,6 +388,7 @@ function App() {
             }}
             onOpenConnections={() => setPage('connections')}
             onOpenUniversity={() => setPage('university')}
+            onOpenPlans={() => setPage('myplans')}
             onOpenPost={(post) => {
               setFeedCategory(post.category);
               setFocusPostId(post.id);
@@ -500,6 +510,8 @@ function App() {
             onShowSignUp={() => setPage('signup')}
           />
         );
+      case 'myplans':
+        return <MyPlans onOpenPost={(post) => openPostPage(post.id, 'myplans')} onOpenUniversity={() => setPage('university')} onUnauthorized={handleUnauthorized} />;
       case 'about':
         return <About isLoggedIn={isLoggedIn} onSignUp={() => setPage('signup')} onStart={() => setPage('home')} />;
       case 'signup':

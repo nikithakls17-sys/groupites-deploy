@@ -9,6 +9,7 @@ import { authHeaders } from '../utils/auth';
 import { draftFromEvent, eventTime } from '../utils/campusDraft';
 import { UniversityFeed } from './Find';
 import ConnectCalendar from '../components/ConnectCalendar';
+import PlanButton from '../components/PlanButton';
 
 const RANGES = [
   ['week', 'This week'],
@@ -202,6 +203,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
                   <Users {...ICON} size={16} />
                   Go together
                 </button>
+                <PlanButton eventId={e.id} onUnauthorized={onUnauthorized} />
                 {e.plans > 0 && (
                   <button type="button" onClick={() => showPlans(e)} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-semibold text-link hover:bg-soft">
                     <MessageCircle {...ICON} size={14} />

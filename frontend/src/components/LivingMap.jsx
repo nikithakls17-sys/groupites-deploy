@@ -15,6 +15,7 @@ import { bubbleText, freeText } from '../utils/bubble';
 import { draftFromEvent, eventTime } from '../utils/campusDraft';
 import { MAP_PITCH, mapStyle } from '../utils/mapStyle';
 import './LivingMap.css';
+import PlanButton from './PlanButton';
 
 // What the map shows: stick figures (posts + people free now) and campus events. Each can be
 // turned off; the choice is remembered on this device.
@@ -450,8 +451,9 @@ function CampusCard({ item, onClose, onDraftPost }) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => onDraftPost?.(draftFromEvent(item))} className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover">
           <Users {...ICON} size={16} />
-          Find people to go with
+          Go together
         </button>
+        <PlanButton eventId={item.id} />
         {item.link && (
           <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-sm font-medium text-link hover:underline">
             <ExternalLink {...ICON} size={14} />

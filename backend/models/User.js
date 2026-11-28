@@ -58,6 +58,13 @@ const userSchema = new mongoose.Schema({
   },
   // People they pressed "Not now" on in People you may want to know
   hiddenSuggestions: { type: [mongoose.Schema.Types.ObjectId], default: [] },
+  // Reminders for My plans: when (morning of / 1 hour before / both / off) and whether to email them
+  reminderSettings: {
+    timing: { type: String, enum: ['morning', 'hour', 'both', 'off'], default: 'both' },
+    email: { type: Boolean, default: false }, // off by default, to save the free email limit
+  },
+  // The browser's time zone (e.g. "America/Chicago"), for "8 AM the morning of"
+  timezone: { type: String, default: '' },
   // Coordinates of the user's city, used for "within N miles" filters
   lat: { type: Number, default: null },
   lng: { type: Number, default: null },

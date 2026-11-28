@@ -29,6 +29,10 @@ function describe(item) {
       return { title: `${item.name} posted something new`, detail: [item.category, item.text && `“${item.text}”`].filter(Boolean).join(' · ') };
     case 'post_fits_skills':
       return { title: 'A new post fits your skills', detail: item.text };
+    case 'reminder':
+      return { title: item.text.replace(/^Reminder: /, 'Reminder: '), detail: '' };
+    case 'plan_changed':
+      return { title: item.text, detail: 'Something you’re going to changed' };
     case 'calendar_connected':
       return { title: 'Your university’s calendar is connected', detail: item.text };
     case 'campus_event':
@@ -45,7 +49,16 @@ function describe(item) {
 // fit my skills, posts from connections and campus events for me.
 //   onOpenMessage({ id, name, avatar }), onOpenConnections(), onOpenUniversity(), onOpenPost({ id, category }): where a click goes
 //   onChanged(): the side-menu badges should re-read their counts
-export default function Notifications({ onOpenMessage, onOpenConnections, onOpenUniversity, onOpenPost, onChanged, onUnauthorized }) {
+export default function Notifications({ onOpenMessage, onOpenConnections, onOpenUniversity, onOpenPlans, onOpenPost, onChanged, onUnauthorized }) {
+  const [stopped, setStopped] = useState({}); // planId -> true once "Stop reminding me" was pressed
+  const stop = async (planId) => {
+    try {
+      await axios.post(`/api/plans/${planId}/stop`, null, { headers: authHeaders() });
+      setStopped((s) => ({ ...s, [planId]: true }));
+    } catch (err) {
+      if (err.response?.status === 401) return onUnauthorized?.();
+    }
+  };
   const [items, setItems] = useState(null); // null until loaded
   const [error, setError] = useState('');
   const [marking, setMarking] = useState(false);
@@ -98,6 +111,9 @@ export default function Notifications({ onOpenMessage, onOpenConnections, onOpen
       // Looking at the post counts as seeing who is interested
       axios.post('/api/notifications/seen', { kind: 'interested' }, { headers: authHeaders() }).finally(() => onChanged?.());
       onOpenPost?.({ id: item.postId, category: item.category });
+    } else if (item.type === 'reminder' || item.type === 'plan_changed') {
+      if (item.postId) onOpenPost?.({ id: item.postId, category: item.category });
+      else onOpenPlans?.();
     } else if (item.type === 'campus_event' || item.type === 'calendar_connected') {
       onOpenUniversity?.();
     } else if (item.postId) {
@@ -170,6 +186,17 @@ export default function Notifications({ onOpenMessage, onOpenConnections, onOpen
                     {item.unread && <span aria-label="unread" className="h-2.5 w-2.5 rounded-full bg-accent" />}
                   </span>
                 </button>
+                {item.type === 'reminder' && item.planId && (
+                  <div className="mt-1 pl-14 text-sm">
+                    {stopped[item.planId] ? (
+                      <span className="text-muted">No more reminders for this. You’re still going.</span>
+                    ) : (
+                      <button type="button" onClick={() => stop(item.planId)} className="min-h-8 font-medium text-link hover:underline">
+                        Stop reminding me about this
+                      </button>
+                    )}
+                  </div>
+                )}
               </li>
             );
           })}

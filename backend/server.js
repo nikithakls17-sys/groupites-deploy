@@ -58,6 +58,7 @@ app.use('/api/places', require('./routes/places'));
 app.use('/api/nearby', require('./routes/nearby'));
 app.use('/api/map', require('./routes/map'));
 app.use('/api/campus-events', require('./routes/campusEvents'));
+app.use('/api/plans', require('./routes/plans'));
 app.use('/api/feedback', require('./routes/feedback')); // works logged out too
 app.use('/api/admin/calendars', require('./routes/adminCalendars')); // keep before /api/admin
 app.use('/api/admin', require('./routes/admin'));
@@ -97,6 +98,7 @@ mongoose
     const given = await require('./utils/figure').giveMissingFigures(require('./models/User'));
     if (given) console.log(`Gave ${given} older account(s) a random stick figure`);
     aiRetry.start(); // every 10 minutes: re-check tags and posts whose AI check failed
+    require('./utils/reminders').start(); // My plans reminders: at start-up (catches up after sleep), then every 5 minutes
     const server = http.createServer(app);
     app.set('io', initSocket(server));
     require('./utils/notify').setIo(app.get('io'));

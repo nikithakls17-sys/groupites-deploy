@@ -18,6 +18,7 @@ import { MeetSafelyReminder } from '../components/MeetSafely';
 import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 import { EmptyState, LoadError, Loading } from '../components/PageStates';
+import PlanButton from '../components/PlanButton';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
 const SEARCH_DELAY_MS = 300; // how long after typing stops the feed search asks the server
@@ -571,6 +572,11 @@ export function PostCard({
         onOpenProfile={onOpenProfile}
         onUnauthorized={onUnauthorized}
       />
+      {post.eventDate && !post.closed && (
+        <div className="mt-2">
+          <PlanButton postId={post.id} onUnauthorized={onUnauthorized} />
+        </div>
+      )}
       <PostActivity
         postId={post.id}
         activity={activity}

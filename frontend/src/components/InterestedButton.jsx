@@ -5,6 +5,7 @@ import { authHeaders } from '../utils/auth';
 import { ICON } from './icons';
 import GroupChat from './GroupChat';
 import MeetSafelyNotice from './MeetSafely';
+import { INTEREST_CHANGED } from './PlanButton';
 
 const CHAT_BUTTON =
   'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft';
@@ -54,6 +55,7 @@ export default function InterestedButton({ postId, isMine, closed, inPerson = fa
         ? await axios.delete(`/api/posts/${postId}/interested`, { headers: authHeaders() })
         : await axios.put(`/api/posts/${postId}/interested`, null, { headers: authHeaders() });
       setState(res.data);
+      window.dispatchEvent(new Event(INTEREST_CHANGED)); // Going / Remind me depends on it
       if (!res.data.mine) setChatOpen(false); // no longer in the group chat
     } catch (err) {
       if (err.response?.status === 401) return onUnauthorized?.();

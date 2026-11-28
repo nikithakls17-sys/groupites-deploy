@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Bell, ChevronRight, FileText, Info, LogOut, MessageSquareHeart, Settings, ShieldCheck, Smile, Sparkles, Star, User, Users } from 'lucide-react';
+import { Bell, CalendarCheck, ChevronRight, FileText, Info, LogOut, MessageSquareHeart, Settings, ShieldCheck, Smile, Sparkles, Star, User, Users } from 'lucide-react';
 import { openFeedback } from '../components/FeedbackButton';
 import Avatar from '../components/Avatar';
 import VerifiedBadge from '../components/VerifiedBadge';
@@ -14,6 +14,7 @@ const ME_LINKS = [
   { page: 'profile', label: 'Profile', hint: 'Name, photo, bio and where you are', icon: User },
   { page: 'interests', label: 'Skills & Interests', hint: 'What you can do and what you like', icon: Sparkles },
   { page: 'notifications', label: 'Notifications', hint: 'New messages, interest and more', icon: Bell, badge: 'notifications' },
+  { page: 'myplans', label: 'My plans', hint: 'Everything you’re going to, with reminders', icon: CalendarCheck },
   { page: 'character', label: 'My character', hint: 'Your stick figure on the map, posts and chats', icon: Smile },
   { page: 'myposts', label: 'My posts', hint: 'Open posts and your archive', icon: FileText },
   { page: 'wishes', label: 'My wishes', hint: 'Things you want to do, saved for 30 days', icon: Star },
