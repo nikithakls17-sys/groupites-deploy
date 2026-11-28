@@ -34,6 +34,29 @@ async function sendEmail({ to, subject, text, html }) {
   return 'email';
 }
 
+// The logo at the top of every email: the stick-figure lineup (a PNG served by the frontend,
+// since Gmail doesn't show SVG) and the name. Without a frontend address only the name shows.
+function emailHeader() {
+  const site = (process.env.CLIENT_ORIGINS || '').split(',')[0].trim().replace(/\/+$/, '');
+  const img = site
+    ? `<td style="padding-right:10px"><img src="${site}/logo-email.png" width="72" height="48" alt="" style="display:block;border:0" /></td>`
+    : '';
+  return (
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:20px"><tr>${img}` +
+    `<td style="font-family:Montserrat,Arial,sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.5px;color:#6b2717">Groupites</td>` +
+    `</tr></table>`
+  );
+}
+
+// Wraps an email's content in the brand frame (cream card, logo on top)
+function brandHtml(body) {
+  return (
+    `<div style="background:#f3ebdd;padding:24px 12px;font-family:Arial,sans-serif;color:#442c1b">` +
+    `<div style="max-width:520px;margin:0 auto;background:#faf6ef;border:1px solid #e0d0b6;border-radius:16px;padding:24px">` +
+    `${emailHeader()}${body}</div></div>`
+  );
+}
+
 function sendVerificationCode(to, code, university) {
   const minutes = 15;
   return sendEmail({
@@ -43,13 +66,14 @@ function sendVerificationCode(to, code, university) {
       `Your Groupites verification code is ${code}.\n\n` +
       `Enter it in Groupites within ${minutes} minutes to confirm you're a student at ${university}.\n` +
       "If you didn't sign up for Groupites, you can ignore this email.",
-    html:
+    html: brandHtml(
       `<p>Your Groupites verification code is:</p>` +
       `<p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>` +
       `<p>Enter it in Groupites within ${minutes} minutes to confirm you're a student at ` +
       `${university.replace(/[<>&"]/g, '')}.</p>` +
-      `<p style="color:#666">If you didn't sign up for Groupites, you can ignore this email.</p>`,
+      `<p style="color:#666">If you didn't sign up for Groupites, you can ignore this email.</p>`
+    ),
   });
 }
 
-module.exports = { sendEmail, sendVerificationCode, isConfigured };
+module.exports = { sendEmail, sendVerificationCode, isConfigured, brandHtml };

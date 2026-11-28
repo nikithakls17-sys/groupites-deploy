@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
+import Logo from '../components/Logo';
 import { PASSWORD_RULE, passwordRules } from '../utils/password';
 import { fetchEmailSuggestions } from '../utils/emailSuggestions';
 import EmailSuggestion from '../components/EmailSuggestion';
@@ -47,6 +48,7 @@ export default function SignUp({ onSignUpSuccess, onShowLogin }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-sm ring-1 ring-line">
+        <Logo size={64} className="mb-6" />
         <h1 className="text-ink">Sign up</h1>
         <p className="mt-1 text-base text-muted">
           Create your Groupites account.

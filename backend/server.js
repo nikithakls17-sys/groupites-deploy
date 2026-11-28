@@ -28,6 +28,11 @@ app.use(express.json({ limit: '10mb' })); // posts can carry a few resized pictu
 app.use(sanitizeInput);
 
 app.get('/', (req, res) => res.send('Groupites API is running'));
+// The loading screen waits for this: up and connected to the database -> 200
+app.get('/api/health', (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ ok: ready });
+});
 
 app.get('/api/protected-test', auth, (req, res) => {
   res.json({ message: 'You are authenticated', userId: req.user.id });

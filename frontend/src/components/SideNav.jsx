@@ -1,3 +1,4 @@
+import Logo from './Logo';
 import { House, Lock, LogIn, MessageCircle, Plus, Search, Settings, User } from 'lucide-react';
 import { ICON } from './icons';
 
@@ -135,7 +136,7 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
     <>
       {/* Phone top bar */}
       <div className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-sidebar px-4 sm:hidden">
-        <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
+        <Logo onColor size={38} wordSize={24} className="text-on-sidebar" />
       </div>
 
       {/* Phone bottom bar */}
@@ -151,7 +152,7 @@ export default function SideNav({ page, setPage, isLoggedIn, setupLocked = false
       {/* Desktop side menu */}
       <aside className="hidden w-64 shrink-0 border-r border-line bg-sidebar p-6 sm:flex sm:flex-col">
         <div className="mb-8">
-          <span className="text-lg font-semibold tracking-heading text-on-sidebar">Groupites</span>
+          <Logo onColor stacked size={64} wordSize={30} className="text-on-sidebar" />
         </div>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {tabs.map((tab) => (

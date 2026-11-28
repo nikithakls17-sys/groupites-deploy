@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import SideNav from './components/SideNav';
 import SetupSteps from './components/SetupSteps';
@@ -14,6 +14,7 @@ import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import PostPage from './pages/PostPage';
 import { Loading } from './components/PageStates';
+import Splash from './components/Splash';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
 import Verify from './pages/Verify';
@@ -98,6 +99,36 @@ function App() {
   const [setup, setSetup] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false); // shows the Admin page (utils/admin.js on the server)
   const setupLocked = isLoggedIn && setup !== null && !setup.done;
+  // Full-screen "Building the name" screen: 'on' | 'leaving' | null. Shown on first load until the
+  // API answers (Render's free server can take ~50 s to wake), and for a moment when opening Home.
+  const [splash, setSplash] = useState('on');
+  const splashTimer = useRef(null);
+  const hideSplash = useCallback((afterMs) => {
+    clearTimeout(splashTimer.current);
+    splashTimer.current = setTimeout(() => {
+      setSplash('leaving');
+      splashTimer.current = setTimeout(() => setSplash(null), 350);
+    }, afterMs);
+  }, []);
+  const showSplash = (ms) => {
+    setSplash('on');
+    hideSplash(ms);
+  };
+
+  // First load: wait until the server is awake (at least 1.4 s so the name gets built)
+  useEffect(() => {
+    let stopped = false;
+    const startedAt = Date.now();
+    const ping = () =>
+      axios
+        .get('/api/health', { timeout: 15000 })
+        .then(() => !stopped && hideSplash(Math.max(0, 1400 - (Date.now() - startedAt))))
+        .catch(() => !stopped && setTimeout(ping, 2500));
+    ping();
+    return () => {
+      stopped = true;
+    };
+  }, [hideSplash]);
 
   // Once logged in, use the theme saved on the profile so it follows the user between browsers,
   // and find out which setup steps are still to do
@@ -502,6 +533,7 @@ function App() {
         page={shownPage}
         setPage={(next) => {
           setChatUser(null); // the Messages link opens the conversation list, not the last chat
+          if (next === 'home' && isLoggedIn && !splash) showSplash(1600); // the logo, then the map
           setPage(next);
         }}
         isLoggedIn={isLoggedIn}
@@ -516,6 +548,7 @@ function App() {
       </main>
       {/* On every page, logged in or not */}
       <FeedbackButton />
+      {splash && <Splash leaving={splash === 'leaving'} />}
     </div>
   );
 }

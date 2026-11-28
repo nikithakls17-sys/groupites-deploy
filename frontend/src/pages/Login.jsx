@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
+import Logo from '../components/Logo';
 
 const inputClass =
   'mt-1 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
@@ -28,6 +29,7 @@ export default function Login({ onLoginSuccess, onShowSignUp }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-page px-4">
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-sm ring-1 ring-line">
+        <Logo size={64} className="mb-6" />
         <h1 className="text-ink">Log in</h1>
         <p className="mt-1 text-base text-muted">
           Welcome back to Groupites.
