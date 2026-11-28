@@ -79,6 +79,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
   const chip = (on) =>
     on ? 'rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-on-primary' : 'rounded-full bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft';
   const name = data?.university?.short || data?.university?.name || 'your university';
+  const connected = Boolean(data?.university) && !data?.reason; // its calendar is connected
   const events = data?.events || [];
   const shown = showAll ? events : events.slice(0, PREVIEW);
 
@@ -104,7 +105,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
           <ConnectCalendar universityName={data?.university?.name} onConnected={() => setAttempt((n) => n + 1)} onUnauthorized={onUnauthorized} />
         )}
 
-        {data?.university && (
+        {connected && (
           <div role="tablist" aria-label="Campus" className="mt-6 inline-flex rounded-full bg-surface p-1 ring-1 ring-line">
             {[
               ['events', 'Events', CalendarDays],
@@ -125,7 +126,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
           </div>
         )}
 
-        {view === 'together' && data?.university && (
+        {view === 'together' && connected && (
           <GoTogether
             plans={plans}
             error={plansError}
@@ -137,7 +138,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
           />
         )}
 
-        {view === 'events' && data?.university && (
+        {view === 'events' && connected && (
           <>
             <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="When">
               {RANGES.map(([id, label]) => (
@@ -160,7 +161,7 @@ export default function University({ onDraftPost, onOpenPost, onVerify, onUnauth
 
         {error && <LoadError error={error} what="campus events" onRetry={() => setAttempt((n) => n + 1)} />}
         {!data && !error && <Loading label="Loading campus events…" />}
-        {view === 'events' && data?.university && events.length === 0 && <p className="mt-6 text-sm text-muted">Nothing on the calendar {range === 'week' ? 'this week' : 'this month'}{card ? ` for ${card}` : ''}.</p>}
+        {view === 'events' && connected && events.length === 0 && <p className="mt-6 text-sm text-muted">Nothing on the calendar {range === 'week' ? 'this week' : 'this month'}{card ? ` for ${card}` : ''}.</p>}
 
         {view === 'events' && (
         <ul aria-label="Campus events" className="mt-4 space-y-3">

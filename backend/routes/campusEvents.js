@@ -55,8 +55,11 @@ router.get('/', auth, async (req, res) => {
     if (!me) return res.status(401).json({ message: 'User not found' });
     const uni = await universityOf(me);
     if (!uni) {
+      // Verified at a university that isn't set up yet: still say which one ("Connect it?")
+      const domain = me.verified ? String(me.universityDomain || '').toLowerCase() : '';
+      const name = domain ? DOMAINS[domain] || me.university || '' : '';
       return res.json({
-        university: null,
+        university: name ? { name, short: name, domain, timezone: '' } : null,
         reason: me.verified ? 'no-calendar' : 'verify',
         events: [],
         cards: [],

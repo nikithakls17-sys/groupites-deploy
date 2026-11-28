@@ -91,7 +91,7 @@ function sampleIcs(now = new Date()) {
     await User.updateOne({ _id: a._id }, { verified: true, universityDomain: DOMAIN, university: 'Connect Test University' });
     const ta = tokenOf(a);
     const before = await call('GET', '/api/campus-events?range=month', ta);
-    check(before.data.reason === 'no-calendar', 'Find › University asks them to connect their calendar');
+    check(before.data.reason === 'no-calendar' && before.data.university?.name === 'Connect Test University', 'Find › University asks them to connect their calendar, naming their university');
     const preview = await call('POST', '/api/campus-events/connect/preview', ta, { url: `${base}/old` });
     check(preview.status === 200 && preview.data.feedUrl === `${base}/calendar/feed.ics`, 'their events page (even behind a redirect) leads to the feed');
     check(preview.data.preview?.count >= 4 && preview.data.preview.titles.length === 3, `the preview shows the upcoming events and the first 3 titles (${preview.data.preview?.count})`);
@@ -127,6 +127,20 @@ function sampleIcs(now = new Date()) {
     }
     check(after.data.reason === '' && after.data.events.length >= 4 && after.data.events.every((e) => e.timezone === 'America/Chicago'), `its events are imported, with the time zone (${after.data.events?.length})`);
     check((await call('POST', `/api/admin/calendars/requests/${mine.id}/reject`, tadmin)).status === 409, 'a decided request can’t be decided again');
+    const previewed = preview.data.preview.count;
+    check(after.data.events.length === previewed, `the preview counts exactly what gets imported (30 days: ${previewed} = ${after.data.events.length})`);
+
+    // --- A university added by an admin by hand also gets its time zone (and location) ---
+    const ADMIN_DOMAIN = `admin-added-${Date.now()}.edu`;
+    const added = await call('POST', '/api/admin/calendars/feeds', tadmin, { domain: ADMIN_DOMAIN, url: `${base}/calendar/feed.ics`, name: 'Admin Added University' });
+    check(added.status === 201, 'an admin adds a feed by hand');
+    let located;
+    for (let i = 0; i < 30 && !located?.timezone; i += 1) {
+      await new Promise((r) => setTimeout(r, 500));
+      located = await University.findOne({ domain: ADMIN_DOMAIN }).lean();
+    }
+    check(located?.timezone === 'America/Chicago', `it gets its time zone too (from its feed: ${located?.timezone})`);
+    await University.deleteOne({ domain: ADMIN_DOMAIN });
 
     // --- Automatic approval on the university's own website ---
     await User.updateOne({ _id: b._id }, { verified: true, universityDomain: '127.0.0.1', university: 'Own Site University' });

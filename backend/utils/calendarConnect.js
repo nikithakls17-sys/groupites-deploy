@@ -16,7 +16,7 @@ const FETCH_TIMEOUT_MS = 10000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
 const MAX_CANDIDATES = 8;
-const WINDOW_DAYS = 60;
+const { WINDOW_DAYS } = require('./campusEvents'); // the preview counts what the import will bring in
 const DAY_MS = 24 * 3600e3;
 
 const live = () => Boolean(process.env.RENDER || process.env.NODE_ENV === 'production');
@@ -211,6 +211,33 @@ async function lookupPlace(name, { fetcher = fetch } = {}) {
   }
 }
 
+// Fills in a university's map location and time zone when they're missing (not saved here)
+async function locate(uni, { feedZone = '', place = lookupPlace } = {}) {
+  if (typeof uni.lat === 'number' && uni.timezone) return uni;
+  const found = await place(uni.name);
+  if (found && typeof uni.lat !== 'number') Object.assign(uni, { lat: found.lat, lng: found.lng });
+  if (!uni.timezone) uni.timezone = timezoneFor({ feedZone, state: found?.state, countryCode: found?.countryCode });
+  return uni;
+}
+
+// A university an admin added by hand: look up where it is and its time zone (from its feed if
+// the feed says) in the background, so the form answers straight away
+function locateLater(domain, feedUrl, { place = lookupPlace, fetcher = safeFetch } = {}) {
+  return (async () => {
+    const uni = await University.findOne({ domain });
+    if (!uni || (typeof uni.lat === 'number' && uni.timezone)) return uni;
+    let feedZone = '';
+    try {
+      feedZone = feedTimezone((await fetcher(feedUrl)).text);
+    } catch {
+      /* the time zone then comes from the state or country */
+    }
+    await locate(uni, { feedZone, place });
+    await uni.save();
+    return uni;
+  })().catch((err) => console.error('Could not locate the university:', err.message));
+}
+
 // Approve a request (automatically or by an admin): the university gets the feed, a map location
 // and a time zone, events are imported and tagged, and the student is told. -> the University
 async function approveRequest(request, { by = 'auto', place = lookupPlace, importer } = {}) {
@@ -219,11 +246,7 @@ async function approveRequest(request, { by = 'auto', place = lookupPlace, impor
   if (!uni.calendarFeeds.some((f) => f.url === request.feedUrl)) {
     uni.calendarFeeds.push({ url: request.feedUrl, type: request.feedType, addedBy: by === 'auto' ? `student (auto): ${request.studentName}` : by });
   }
-  if (typeof uni.lat !== 'number' || !uni.timezone) {
-    const found = await place(uni.name);
-    if (found && typeof uni.lat !== 'number') Object.assign(uni, { lat: found.lat, lng: found.lng });
-    if (!uni.timezone) uni.timezone = timezoneFor({ feedZone: request.timezone, state: found?.state, countryCode: found?.countryCode });
-  }
+  await locate(uni, { feedZone: request.timezone, place });
   await uni.save();
   Object.assign(request, { status: 'approved', decidedBy: by, decidedAt: new Date() });
   await request.save();
@@ -241,4 +264,4 @@ async function approveRequest(request, { by = 'auto', place = lookupPlace, impor
   return uni;
 }
 
-module.exports = { findFeed, feedLinksIn, hostMatches, timezoneFor, lookupPlace, approveRequest, urlProblem, safeFetch, previewOf, NOT_FOUND };
+module.exports = { findFeed, feedLinksIn, hostMatches, timezoneFor, lookupPlace, locate, locateLater, feedTimezone, approveRequest, urlProblem, safeFetch, previewOf, NOT_FOUND };

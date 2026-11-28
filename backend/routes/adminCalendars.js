@@ -7,7 +7,7 @@ const { requireAdmin } = require('../utils/admin');
 const { importAll } = require('../utils/campusEvents');
 const DOMAINS = require('../data/universities.json');
 const CalendarRequest = require('../models/CalendarRequest');
-const { approveRequest } = require('../utils/calendarConnect');
+const { approveRequest, locateLater } = require('../utils/calendarConnect');
 
 // Admin page > University calendars: which universities' event feeds we import.
 // Mounted on /api/admin/calendars. Admins only.
@@ -80,6 +80,7 @@ router.post('/feeds', auth, requireAdmin, async (req, res) => {
     if (uni.calendarFeeds.some((f) => f.url === url)) return res.status(409).json({ message: 'That feed is already added' });
     uni.calendarFeeds.push({ url, type, addedBy: req.admin.email });
     await uni.save();
+    locateLater(uni.domain, url); // map location and time zone, in the background
     res.status(201).json(await toAdmin(uni.toObject()));
   } catch (err) {
     console.error(err);
