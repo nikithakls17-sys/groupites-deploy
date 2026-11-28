@@ -15,7 +15,7 @@ import NotificationSettings from '../components/NotificationSettings';
 // needs long scrolling. #password, #location ... in the address open that section directly.
 const SECTIONS = [
   { id: 'character', label: 'My character', icon: Smile, needsLogin: true, intro: 'Your stick figure on your profile, posts, chats and the map.' },
-  { id: 'email', label: 'University email', icon: UserCheck, needsLogin: true, intro: 'Verify a university email to create posts and get the Verified student badge.' },
+  { id: 'email', label: 'University email', icon: UserCheck, needsLogin: true, intro: 'Your Verified student badge: verify a university email to create posts, or remove it.' },
   { id: 'password', label: 'Password', icon: KeyRound, needsLogin: true, intro: 'Change the password you log in with.' },
   { id: 'location', label: 'Location', icon: MapPin, needsLogin: true, intro: 'Used for distance filters, Surprise me and the nearby map.' },
   { id: 'notifications', label: 'Notifications', icon: Bell, needsLogin: true, intro: 'Choose what you’re told about. Switched-off kinds aren’t sent at all.' },

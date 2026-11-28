@@ -68,7 +68,7 @@ export default function AdminUsers({ onUnauthorized }) {
               </span>
               <span className="block break-all text-sm text-muted">
                 {u.email}
-                {u.university ? ` · ${u.university}` : ''}
+                {u.verified && u.university ? ` · ${u.university}` : ''}
               </span>
             </span>
             {u.verified &&

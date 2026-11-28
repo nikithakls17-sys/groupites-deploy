@@ -159,7 +159,7 @@ export default function AdminCalendars({ onUnauthorized }) {
               {u.feeds.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="rounded bg-soft px-1.5 py-0.5 text-xs font-semibold uppercase text-on-soft">{f.type}</span>
-                  <span className="min-w-0 flex-1 break-all text-ink">{f.url}</span>
+                  <span className="min-w-0 basis-full break-all text-ink sm:basis-0 sm:flex-1">{f.url}</span>
                   <span className={`text-xs ${f.lastError ? 'text-danger' : 'text-muted'}`}>
                     {f.lastError ? `Last import failed: ${f.lastError}` : f.lastImportedAt ? `${f.lastCount} upcoming · ${new Date(f.lastImportedAt).toLocaleString()}` : 'Not imported yet'}
                   </span>
