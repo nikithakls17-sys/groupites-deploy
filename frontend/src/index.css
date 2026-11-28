@@ -1,176 +1,184 @@
 @import "tailwindcss";
 
-/* Themes. Every colour in the app comes from these variables. data-theme on <html> picks the
+/* Themes. Every colour in the app comes from these variables. Tuned for long use: text 9-14:1
+   against the page (readable, not glaring), muted text and buttons at least 4.5:1, and no large
+   neon areas. Check with the contrast script before changing a colour. Tuned for long use: text 9-14:1
+   against the page (readable, not glaring), muted text and buttons at least 4.5:1, and no large
+   neon areas. Check with the contrast script before changing a colour. data-theme on <html> picks the
    palette (Warm Latte when unset) and data-mode="dark" its dark version (utils/theme.js).
    Settings previews set both on their own box, so each card shows its own colours. */
+/* Cream, seal brown and gold (the default) */
 :root,
 [data-theme="latte"] {
   --bg: #f3ebdd;
-  --surface: #faf6ef;
-  --sidebar: #6b2717;
-  --sidebar-text: #faf6ef;
+  --surface: #fbf7f0;
+  --sidebar: #5e2a1a;
+  --sidebar-text: #f8efe2;
   --primary: #6b2717;
-  --primary-text: #faf6ef;
-  --accent: #cc9e4c;
-  --accent-text: #442c1b;
-  --accent-soft: #f1e3c6;
-  --text: #442c1b;
-  --text-muted: #7a6555;
-  --border: #e0d0b6;
-  --danger: #b91c1c;
+  --primary-text: #fbf7f0;
+  --accent: #d3a85a;
+  --accent-text: #3a2616;
+  --accent-soft: #efe0c4;
+  --text: #3d2a1c;
+  --text-muted: #715d4d;
+  --border: #e2d3ba;
+  --danger: #b42318;
 }
 
+/* Soft pink with plum-brown and berry */
 [data-theme="blush"] {
   --bg: #f8eef0;
-  --surface: #ffffff;
-  --sidebar: #442c1b;
-  --sidebar-text: #f8eef0;
-  --primary: #6b2717;
-  --primary-text: #ffffff;
-  --accent: #e0aeba;
-  --accent-text: #442c1b;
-  --accent-soft: #f6e1e6;
-  --text: #442c1b;
-  --text-muted: #7a6555;
-  --border: #ebd3d9;
-  --danger: #b91c1c;
+  --surface: #fffafb;
+  --sidebar: #4b2f38;
+  --sidebar-text: #fbeef1;
+  --primary: #8a3b52;
+  --primary-text: #fffafb;
+  --accent: #e6b7c4;
+  --accent-text: #3a1f27;
+  --accent-soft: #f5e2e7;
+  --text: #3b282e;
+  --text-muted: #785e66;
+  --border: #ead5db;
+  --danger: #b42318;
 }
 
+/* Clean white and indigo */
 [data-theme="classic"] {
-  --bg: #f7f7f8;
-  --surface: #ffffff;
-  --sidebar: #1e1b4b;
-  --sidebar-text: #ffffff;
+  --bg: #f5f6fa;
+  --surface: #fdfdff;
+  --sidebar: #232052;
+  --sidebar-text: #eef0ff;
   --primary: #4f46e5;
   --primary-text: #ffffff;
-  --accent: #4f46e5;
-  --accent-text: #ffffff;
-  --accent-soft: #e0e7ff;
-  --text: #1e1b4b;
-  --text-muted: #6b7280;
-  --border: #e5e7eb;
-  --danger: #b91c1c;
+  --accent: #c7cdfd;
+  --accent-text: #1e1b4b;
+  --accent-soft: #e6e9fe;
+  --text: #2a2852;
+  --text-muted: #5f6378;
+  --border: #e1e4ee;
+  --danger: #b42318;
 }
 
-/* Pastel pink with berry red */
+/* Pastel pink with a deep berry menu */
 [data-theme="strawberry"] {
-  --bg: #fff0f3;
-  --surface: #ffffff;
-  --sidebar: #c9184a;
-  --sidebar-text: #ffffff;
-  --primary: #d62839;
+  --bg: #fff3f5;
+  --surface: #fffafb;
+  --sidebar: #972a48;
+  --sidebar-text: #fff3f6;
+  --primary: #b3304a;
   --primary-text: #ffffff;
-  --accent: #ff8fa3;
-  --accent-text: #4a0e1a;
-  --accent-soft: #ffe0e6;
-  --text: #4a1c24;
-  --text-muted: #8a5a63;
-  --border: #f8ccd5;
-  --danger: #b91c1c;
+  --accent: #f5aebb;
+  --accent-text: #47101d;
+  --accent-soft: #fde4ea;
+  --text: #47202a;
+  --text-muted: #835f68;
+  --border: #f2d1d9;
+  --danger: #b42318;
 }
 
-/* Peach and coral with a warm red sidebar */
+/* Peach with a brick-red menu */
 [data-theme="coral"] {
-  --bg: #fff4ee;
-  --surface: #ffffff;
-  --sidebar: #a8323e;
-  --sidebar-text: #ffffff;
-  --primary: #cf3f3f;
+  --bg: #fff5ef;
+  --surface: #fffbf8;
+  --sidebar: #8a3a33;
+  --sidebar-text: #fff3ec;
+  --primary: #bb4436;
   --primary-text: #ffffff;
-  --accent: #ff9b85;
-  --accent-text: #4a1a12;
-  --accent-soft: #ffe3da;
-  --text: #4a2320;
-  --text-muted: #8c5e55;
-  --border: #f6d3c8;
-  --danger: #b91c1c;
+  --accent: #f6b19e;
+  --accent-text: #4a1b12;
+  --accent-soft: #fde6dc;
+  --text: #4a2823;
+  --text-muted: #85625a;
+  --border: #f1d7cc;
+  --danger: #b42318;
 }
 
-/* Dark versions: same palette idea, dark backgrounds and lighter accents */
+/* Dark versions: lifted dark backgrounds (not black), softer off-white text and calmer
+   accents, so they stay comfortable for long sessions. The menu is a shade apart from the cards. */
 [data-mode="dark"][data-theme="latte"],
 [data-mode="dark"]:not([data-theme]) {
   color-scheme: dark;
-  --bg: #1e1612;
-  --surface: #2a1f19;
-  --sidebar: #2a1f19;
-  --sidebar-text: #f3ebdd;
-  --primary: #cc9e4c;
-  --primary-text: #1e1612;
-  --accent: #cc9e4c;
-  --accent-text: #1e1612;
-  --accent-soft: #3a2c20;
-  --text: #f3ebdd;
-  --text-muted: #b8a894;
-  --border: #3a2c20;
-  --danger: #f87171;
+  --bg: #1d1814;
+  --surface: #27201a;
+  --sidebar: #2f261e;
+  --sidebar-text: #e9ddcb;
+  --primary: #d0a865;
+  --primary-text: #1d1814;
+  --accent: #b8904f;
+  --accent-text: #1a140f;
+  --accent-soft: #3a2f24;
+  --text: #e8decf;
+  --text-muted: #b2a18c;
+  --border: #3b3127;
+  --danger: #f08a80;
 }
 
 [data-mode="dark"][data-theme="blush"] {
   color-scheme: dark;
-  --bg: #1f1719;
-  --surface: #2b1f23;
-  --sidebar: #2b1f23;
-  --sidebar-text: #f8eef0;
-  --primary: #e0aeba;
-  --primary-text: #1f1719;
-  --accent: #e0aeba;
-  --accent-text: #1f1719;
-  --accent-soft: #3d2a30;
-  --text: #f8eef0;
-  --text-muted: #c3a9b0;
-  --border: #3d2a30;
-  --danger: #f87171;
+  --bg: #1d1619;
+  --surface: #281e22;
+  --sidebar: #31252b;
+  --sidebar-text: #eddfe3;
+  --primary: #d8a2b2;
+  --primary-text: #1d1619;
+  --accent: #c48c9d;
+  --accent-text: #1a1215;
+  --accent-soft: #3a2a31;
+  --text: #ecdfe3;
+  --text-muted: #b79ea6;
+  --border: #3e2e35;
+  --danger: #f08a80;
 }
 
 [data-mode="dark"][data-theme="classic"] {
   color-scheme: dark;
-  --bg: #0f1024;
-  --surface: #1a1b35;
-  --sidebar: #14152c;
-  --sidebar-text: #e0e7ff;
-  --primary: #818cf8;
-  --primary-text: #0f1024;
-  --accent: #818cf8;
-  --accent-text: #0f1024;
-  --accent-soft: #272a52;
-  --text: #e5e7ff;
-  --text-muted: #a3a6c9;
-  --border: #2a2d55;
-  --danger: #f87171;
+  --bg: #13141f;
+  --surface: #1c1e2d;
+  --sidebar: #191a2a;
+  --sidebar-text: #dde1f8;
+  --primary: #929af2;
+  --primary-text: #11121c;
+  --accent: #7d85e2;
+  --accent-text: #0f1019;
+  --accent-soft: #272a45;
+  --text: #e1e4f5;
+  --text-muted: #a3a7c4;
+  --border: #2d3049;
+  --danger: #f08a80;
 }
 
 [data-mode="dark"][data-theme="strawberry"] {
   color-scheme: dark;
-  --bg: #1f0f13;
-  --surface: #2c161c;
-  --sidebar: #2c161c;
-  --sidebar-text: #ffe0e6;
-  --primary: #ff8fa3;
-  --primary-text: #1f0f13;
-  --accent: #ff8fa3;
-  --accent-text: #1f0f13;
-  --accent-soft: #42202a;
-  --text: #ffe8ec;
-  --text-muted: #d29aa6;
-  --border: #42202a;
-  --danger: #f87171;
+  --bg: #1e1316;
+  --surface: #2a1b20;
+  --sidebar: #331f26;
+  --sidebar-text: #f4e1e6;
+  --primary: #e39aaa;
+  --primary-text: #1e1316;
+  --accent: #cf8496;
+  --accent-text: #1a0f12;
+  --accent-soft: #41262e;
+  --text: #f0e1e5;
+  --text-muted: #c49ea8;
+  --border: #452b33;
+  --danger: #f08a80;
 }
 
 [data-mode="dark"][data-theme="coral"] {
   color-scheme: dark;
-  --bg: #1f1412;
-  --surface: #2c1c19;
-  --sidebar: #2c1c19;
-  --sidebar-text: #ffe3da;
-  --primary: #ff9b85;
-  --primary-text: #1f1412;
-  --accent: #ff9b85;
-  --accent-text: #1f1412;
-  --accent-soft: #42281f;
-  --text: #ffece6;
-  --text-muted: #d4a597;
-  --border: #42281f;
-  --danger: #f87171;
+  --bg: #1d1513;
+  --surface: #29201c;
+  --sidebar: #332621;
+  --sidebar-text: #f3e3db;
+  --primary: #e2a08d;
+  --primary-text: #1d1513;
+  --accent: #cf8f7c;
+  --accent-text: #1a110e;
+  --accent-soft: #41302a;
+  --text: #f0e2db;
+  --text-muted: #c5a396;
+  --border: #45342d;
+  --danger: #f08a80;
 }
 
 /* Tailwind colour names used by components (bg-page, text-ink, ...) point at the theme variables */

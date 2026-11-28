@@ -2,9 +2,9 @@
   "default": "latte",
   "themes": [
     { "id": "latte", "name": "Warm Latte", "description": "Cream and seal brown with gold. The default. Dark: espresso browns." },
-    { "id": "blush", "name": "Blush", "description": "Soft pink with deep brown." },
+    { "id": "blush", "name": "Blush", "description": "Soft pink with plum-brown and berry." },
     { "id": "classic", "name": "Classic", "description": "Clean white and indigo." },
-    { "id": "strawberry", "name": "Strawberry Milk", "description": "Pastel pink with berry red." },
-    { "id": "coral", "name": "Coral Sunset", "description": "Peachy coral with warm red." }
+    { "id": "strawberry", "name": "Strawberry Milk", "description": "Pastel pink with a deep berry menu." },
+    { "id": "coral", "name": "Coral Sunset", "description": "Peachy coral with a brick-red menu." }
   ]
 }
