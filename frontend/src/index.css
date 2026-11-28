@@ -2,6 +2,8 @@
 
 /* Themes. Every colour in the app comes from these variables. Tuned for long use: text 9-14:1
    against the page (readable, not glaring), muted text and buttons at least 4.5:1, and no large
+   neon areas. Check with the contrast script before changing a colour. Tuned for long use: text 9-14:1
+   against the page (readable, not glaring), muted text and buttons at least 4.5:1, and no large
    neon areas. backend/scripts/test-theme-contrast.js checks it. data-theme on <html> picks the
    palette (Warm Latte when unset) and data-mode="dark" its dark version (utils/theme.js).
    Settings previews set both on their own box, so each card shows its own colours. */
@@ -91,6 +93,23 @@
   --danger: #b42318;
 }
 
+/* Matcha and olive green */
+[data-theme="matcha"] {
+  --bg: #f1f3e8;
+  --surface: #fafbf5;
+  --sidebar: #3f4a2c;
+  --sidebar-text: #eef2e2;
+  --primary: #55663a;
+  --primary-text: #fafbf5;
+  --accent: #bccb92;
+  --accent-text: #26301a;
+  --accent-soft: #e3ebcf;
+  --text: #2b3320;
+  --text-muted: #5f6a52;
+  --border: #dde3cc;
+  --danger: #b42318;
+}
+
 /* Dark versions: lifted dark backgrounds (not black), softer off-white text and calmer
    accents, so they stay comfortable for long sessions. The menu is a shade apart from the cards. */
 [data-mode="dark"][data-theme="latte"],
@@ -147,35 +166,52 @@
 
 [data-mode="dark"][data-theme="strawberry"] {
   color-scheme: dark;
-  --bg: #1e1316;
-  --surface: #2a1b20;
-  --sidebar: #331f26;
-  --sidebar-text: #f4e1e6;
-  --primary: #e39aaa;
-  --primary-text: #1e1316;
-  --accent: #cf8496;
-  --accent-text: #1a0f12;
-  --accent-soft: #41262e;
-  --text: #f0e1e5;
-  --text-muted: #c49ea8;
-  --border: #452b33;
+  --bg: #1b1617;
+  --surface: #251e20;
+  --sidebar: #2b2225;
+  --sidebar-text: #eee0e3;
+  --primary: #cf9ea8;
+  --primary-text: #1b1617;
+  --accent: #b88893;
+  --accent-text: #171012;
+  --accent-soft: #36292d;
+  --text: #ece2e4;
+  --text-muted: #b9a2a8;
+  --border: #3b2e32;
   --danger: #f08a80;
 }
 
 [data-mode="dark"][data-theme="coral"] {
   color-scheme: dark;
-  --bg: #1d1513;
-  --surface: #29201c;
-  --sidebar: #332621;
-  --sidebar-text: #f3e3db;
-  --primary: #e2a08d;
-  --primary-text: #1d1513;
-  --accent: #cf8f7c;
-  --accent-text: #1a110e;
-  --accent-soft: #41302a;
-  --text: #f0e2db;
-  --text-muted: #c5a396;
-  --border: #45342d;
+  --bg: #1b1716;
+  --surface: #25201e;
+  --sidebar: #2b2422;
+  --sidebar-text: #eee3de;
+  --primary: #d3a594;
+  --primary-text: #1b1716;
+  --accent: #bc917f;
+  --accent-text: #16110f;
+  --accent-soft: #372c28;
+  --text: #ede3de;
+  --text-muted: #bba49a;
+  --border: #3c312d;
+  --danger: #f08a80;
+}
+
+[data-mode="dark"][data-theme="matcha"] {
+  color-scheme: dark;
+  --bg: #171a14;
+  --surface: #20251b;
+  --sidebar: #252b1f;
+  --sidebar-text: #e2e8d4;
+  --primary: #a9bf7e;
+  --primary-text: #171a14;
+  --accent: #8fa566;
+  --accent-text: #12160e;
+  --accent-soft: #2f3826;
+  --text: #e3e8d8;
+  --text-muted: #a8b197;
+  --border: #343d2b;
   --danger: #f08a80;
 }
 

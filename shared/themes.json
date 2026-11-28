@@ -5,6 +5,7 @@
     { "id": "blush", "name": "Blush", "description": "Soft pink with plum-brown and berry." },
     { "id": "classic", "name": "Classic", "description": "Clean white and indigo." },
     { "id": "strawberry", "name": "Strawberry Milk", "description": "Pastel pink with a deep berry menu." },
-    { "id": "coral", "name": "Coral Sunset", "description": "Peachy coral with a brick-red menu." }
+    { "id": "coral", "name": "Coral Sunset", "description": "Peachy coral with a brick-red menu." },
+    { "id": "matcha", "name": "Matcha", "description": "Soft matcha and olive green. Dark: deep forest." }
   ]
 }
