@@ -19,7 +19,8 @@ const TABS = [
   },
 ];
 
-const tabOf = (page) => TABS.find((t) => t.pages.includes(page))?.key || 'home';
+// About has its own menu item, so no tab lights up there
+const tabOf = (page) => (page === 'about' ? null : TABS.find((t) => t.pages.includes(page))?.key || 'home');
 
 const LOCKED_TITLE = 'Finish your profile and skills & interests first';
 
@@ -97,7 +98,7 @@ function BottomLink({ tab, active, locked, count, onClick }) {
       onClick={onClick}
       disabled={locked}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium disabled:opacity-40 ${active ? 'text-primary' : 'text-on-sidebar'}`}
+      className={`relative mx-0.5 flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium disabled:opacity-40 ${active ? 'bg-accent text-on-accent' : 'text-on-sidebar'}`}
     >
       <Icon {...ICON} size={22} />
       {tab.label}
