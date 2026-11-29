@@ -65,6 +65,8 @@ const userSchema = new mongoose.Schema({
     timing: { type: String, enum: ['morning', 'hour', 'both', 'off'], default: 'both' },
     email: { type: Boolean, default: false }, // off by default, to save the free email limit
   },
+  // When they finished or skipped the first-time tour (null = show it after setup)
+  tourDoneAt: { type: Date, default: null },
   // The browser's time zone (e.g. "America/Chicago"), for "8 AM the morning of"
   timezone: { type: String, default: '' },
   // Coordinates of the user's city, used for "within N miles" filters

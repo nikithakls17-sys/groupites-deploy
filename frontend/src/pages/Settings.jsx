@@ -10,6 +10,7 @@ import ChangePassword from '../components/ChangePassword';
 import LocationSettings from '../components/LocationSettings';
 import CharacterBuilder from '../components/CharacterBuilder';
 import NotificationSettings from '../components/NotificationSettings';
+import { startTour } from '../components/Tour';
 
 // One section at a time, picked from the menu on the left (a row of tabs on phones), so nothing
 // needs long scrolling. #password, #location ... in the address open that section directly.
@@ -148,8 +149,17 @@ export default function Settings({ theme, onThemeChange, mode, onModeChange, isL
   return (
     <div className="min-h-screen bg-page px-4 py-10 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-ink">Settings</h1>
-        <p className="mt-1 text-muted">Your account, verification and how Groupites looks.</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-ink">Settings</h1>
+            <p className="mt-1 text-muted">Your account, verification and how Groupites looks.</p>
+          </div>
+          {isLoggedIn && (
+            <button type="button" onClick={startTour} className="min-h-10 rounded-lg px-3 py-2 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft">
+              Replay the tour
+            </button>
+          )}
+        </div>
 
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
           <nav aria-label="Settings sections" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">

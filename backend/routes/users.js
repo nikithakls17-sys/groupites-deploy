@@ -58,7 +58,7 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar figure categories theme themeMode interests verified role';
+const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar figure categories theme themeMode interests verified role tourDoneAt';
 const PUBLIC_FIELDS = 'name bio city state country university avatar figure interests verified demo'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
@@ -83,6 +83,19 @@ const toMe = (user) => ({
   role: undefined,
   verification: verificationOf(user),
   setup: setupStatus(user), // which onboarding steps are done (see utils/setup.js)
+});
+
+// PUT /api/users/me/tour { done: true } -> { tourDoneAt }  the first-time tour was finished or
+// skipped, so it isn't shown again ({ done: false } shows it again after the next login)
+router.put('/me/tour', auth, async (req, res) => {
+  try {
+    const tourDoneAt = req.body?.done === false ? null : new Date();
+    await User.updateOne({ _id: req.user.id }, { tourDoneAt });
+    res.json({ tourDoneAt });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not save that' });
+  }
 });
 
 // GET /api/users/me -> the logged-in user's profile

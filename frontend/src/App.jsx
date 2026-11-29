@@ -12,6 +12,7 @@ import Connections from './pages/Connections';
 import About from './pages/About';
 import MyPlans from './pages/MyPlans';
 import MyUniversity from './pages/MyUniversity';
+import Tour, { START_TOUR } from './components/Tour';
 import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
@@ -106,9 +107,12 @@ function App() {
   const [mode, setMode] = useState(getStoredMode); // light | dark | system (Settings > Appearance)
   // Onboarding progress from the server: { profile, interests, done, next }; null until known
   const [setup, setSetup] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false); // shows the Admin page (utils/admin.js on the server)
   const [verified, setVerified] = useState(false); // a verified student (from /api/users/me)
-  const [uniOnboarding, setUniOnboarding] = useState(false); // step 3 of setup: Me > University // shows the Admin page (utils/admin.js on the server)
+  const [uniOnboarding, setUniOnboarding] = useState(false); // step 3 of setup: Me > University
+  const [tourOpen, setTourOpen] = useState(false); // the first-time walkthrough
+  const tourChecked = useRef(false); // asked the account once this session
+  const tourPending = useRef(false); // the account hasn't had the tour yet
   const setupLocked = isLoggedIn && setup !== null && !setup.done;
   // Full-screen "Building the name" screen: 'on' | 'leaving' | null. Shown on first load until the
   // API answers (Render's free server can take ~50 s to wake), and for a moment when opening Home.
@@ -156,6 +160,12 @@ function App() {
         if (saved.mode) setMode(applyMode(saved.mode));
         setSetup(res.data.setup);
         setVerified(Boolean(res.data.verified));
+        tourPending.current = !res.data.tourDoneAt;
+        // Logging in with setup already done and no tour yet: the walkthrough
+        if (!tourChecked.current && res.data.setup?.done) {
+          tourChecked.current = true;
+          if (!res.data.tourDoneAt) setTourOpen(true);
+        }
         setIsAdmin(Boolean(res.data.isAdmin));
       })
       // Pages handle expired tokens themselves; the server still blocks posting until setup is done
@@ -164,6 +174,22 @@ function App() {
       cancelled = true;
     };
   }, [isLoggedIn]);
+
+  // "Replay the tour" (Settings, About) starts it again
+  useEffect(() => {
+    const open = () => setTourOpen(true);
+    window.addEventListener(START_TOUR, open);
+    return () => window.removeEventListener(START_TOUR, open);
+  }, []);
+  const tourNavigate = useCallback((p) => {
+    setChatUser(null);
+    setPage(p);
+  }, []);
+  const closeTour = useCallback(() => {
+    setTourOpen(false);
+    tourPending.current = false;
+    axios.put('/api/users/me/tour', { done: true }, { headers: authHeaders() }).catch(() => {});
+  }, []);
 
   // My time zone, for reminders at 8 AM the morning of (Me > My plans)
   useEffect(() => {
@@ -181,6 +207,7 @@ function App() {
         setPage((p) => (SETUP_LOCKED_PAGES.includes(p) ? 'interests' : p));
         setSetup(res.data.setup);
         setVerified(Boolean(res.data.verified));
+        tourPending.current = !res.data.tourDoneAt; // opened when setup ends, not halfway
         setIsAdmin(Boolean(res.data.isAdmin));
       })
       .catch(() => {});
@@ -509,7 +536,10 @@ function App() {
               if (fromSetup && !verified) {
                 setUniOnboarding(true);
                 setPage('myuniversity');
-              } else setPage('cards');
+              } else {
+                setPage('cards');
+                if (fromSetup && tourPending.current) setTourOpen(true); // new members: right after setup
+              }
             }}
             onUnauthorized={handleUnauthorized}
           />
@@ -521,6 +551,7 @@ function App() {
             onContinue={() => {
               setUniOnboarding(false);
               setPage('cards');
+              if (tourPending.current) setTourOpen(true); // new members: right after setup
             }}
             onOpenEvents={() => setPage('university')}
             onUnauthorized={handleUnauthorized}
@@ -607,6 +638,7 @@ function App() {
       </main>
       {/* On every page, logged in or not */}
       <FeedbackButton />
+      {tourOpen && isLoggedIn && !splash && !setupLocked && !uniOnboarding && <Tour onNavigate={tourNavigate} onClose={closeTour} />}
       {splash && <Splash leaving={splash === 'leaving'} />}
     </div>
   );

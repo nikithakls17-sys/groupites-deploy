@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BadgeCheck, ChevronDown, Home, MessageCircle, Plus, Search, ShieldCheck, User } from 'lucide-react';
 import Logo from '../components/Logo';
+import { startTour } from '../components/Tour';
 import StickFigure from '../components/StickFigure';
 import { ICON } from '../components/icons';
 import './About.css';
@@ -77,6 +78,11 @@ export default function About({ isLoggedIn, onSignUp, onStart }) {
           <button type="button" onClick={isLoggedIn ? onStart : onSignUp} className="mt-5 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover">
             {isLoggedIn ? 'Open the map' : 'Sign up, it’s free'}
           </button>
+          {isLoggedIn && (
+            <button type="button" onClick={startTour} className="mt-3 text-sm font-medium text-link hover:underline">
+              Replay the tour
+            </button>
+          )}
         </div>
 
         <section aria-labelledby="how" className="mt-14">
