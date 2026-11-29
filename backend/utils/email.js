@@ -27,10 +27,14 @@ async function sendEmail({ to, subject, text, html }) {
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  const data = await res.json().catch(() => ({}));
+  // Only the recipient's domain goes in the log, never the whole address
+  const where = `…@${String(to).split('@')[1] || '?'}`;
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
+    console.error(`Brevo refused the email to ${where} (${res.status} ${data.code || ''}): ${data.message || 'no details'}`);
     throw new Error(`Brevo refused the email (${res.status}): ${data.message || 'no details'}`);
   }
+  console.log(`Brevo accepted the email to ${where} (${res.status}, messageId ${data.messageId || 'none'})`);
   return 'email';
 }
 

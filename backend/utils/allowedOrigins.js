@@ -20,7 +20,9 @@ const isAllowedOrigin = (origin) => !origin || ALLOWED_ORIGINS.includes(origin);
 // CORS headers alone only stop the other site reading the reply; this stops the request.
 function blockOtherOrigins(req, res, next) {
   if (isAllowedOrigin(req.headers.origin)) return next();
-  return res.status(403).json({ message: 'This website is not allowed to use the Groupites API' });
+  // Say which address was refused, so it's easy to fix (it goes in CLIENT_ORIGINS on the API)
+  console.warn(`Refused a request from ${req.headers.origin}: add it to CLIENT_ORIGINS if it's our frontend (allowed now: ${ALLOWED_ORIGINS.join(', ')})`);
+  return res.status(403).json({ code: 'ORIGIN_NOT_ALLOWED', message: `This website (${req.headers.origin}) is not allowed to use the Groupites API` });
 }
 
 module.exports = { ALLOWED_ORIGINS, isAllowedOrigin, blockOtherOrigins };
