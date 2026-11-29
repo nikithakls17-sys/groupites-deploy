@@ -5,12 +5,14 @@ const mongoose = require('mongoose');
 // approves or rejects it on Admin > University calendars.
 const calendarRequestSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     studentName: { type: String, default: '' },
     domain: { type: String, required: true, lowercase: true }, // the student's verified university, e.g. ku.edu
     universityName: { type: String, default: '' },
-    pageUrl: { type: String, required: true, maxlength: 600 }, // what they pasted
-    feedUrl: { type: String, required: true, maxlength: 600 }, // the feed found there
+    pageUrl: { type: String, default: '', maxlength: 600 }, // what they pasted (or where we found it)
+    feedUrl: { type: String, default: '', maxlength: 600 }, // the feed found there ('' = "Ask us to connect my school")
+    // pasted by a student, found automatically, or "Ask us to connect my school"
+    source: { type: String, enum: ['pasted', 'discovered', 'ask'], default: 'pasted' },
     feedType: { type: String, enum: ['ical', 'rss'], default: 'ical' },
     timezone: { type: String, default: '' }, // from the feed, if it says
     preview: {

@@ -9,7 +9,7 @@ import { authHeaders } from '../utils/auth';
 // Me > University (and step 3 of setup, which can be skipped): everything about your university
 // in one place.
 //   1. Verify your university email (the Verified student badge, posting, your campus events)
-//   2. Your campus events: connected, or how to link your university's calendar (with Connect it)
+//   2. Your campus events: connected, or we look for the calendar ourselves (ConnectCalendar)
 // onboarding: shown right after setup, with "Skip for now" / "Continue" to the app.
 export default function MyUniversity({ onboarding = false, onContinue, onOpenEvents, onUnauthorized }) {
   const [campus, setCampus] = useState(null); // GET /api/campus-events: { university, reason, events }
@@ -79,19 +79,7 @@ export default function MyUniversity({ onboarding = false, onContinue, onOpenEve
             </div>
           )}
           {verified && !connected && (
-            <>
-              <div className="mt-3 rounded-2xl bg-surface p-5 ring-1 ring-line">
-                <p className="font-semibold text-ink">How to link {name}’s events</p>
-                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink">
-                  <li>Open your university’s events or calendar website (search “{name} events calendar”).</li>
-                  <li>Look for a <b>Subscribe</b>, <b>Add to calendar</b>, <b>iCal</b> or <b>RSS</b> button or link.</li>
-                  <li>Copy that link. If there isn’t one, copy the events page’s own address instead.</li>
-                  <li>Paste it below and press <b>Check link</b>. We show how many events we found and the first few.</li>
-                  <li>Press <b>Connect</b>. On your university’s own website it connects straight away; otherwise an admin checks it first, and we tell you in Notifications when it’s ready.</li>
-                </ol>
-              </div>
-              <ConnectCalendar universityName={name} onConnected={() => setAttempt((n) => n + 1)} onUnauthorized={onUnauthorized} />
-            </>
+            <ConnectCalendar universityName={name} onConnected={() => setAttempt((n) => n + 1)} onUnauthorized={onUnauthorized} />
           )}
         </section>
 

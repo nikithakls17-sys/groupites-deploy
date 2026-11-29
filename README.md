@@ -236,7 +236,8 @@ npm test -- moderation   # only scripts whose name contains "moderation"
 
 > **Start the backend for tests without Brevo:** several tests sign up made-up university addresses,
 > so with a real `BREVO_API_KEY` they would send real emails. Use
-> `BREVO_API_KEY= EMAIL_FROM= npm start` (the codes are then printed in the terminal).
+> `BREVO_API_KEY= EMAIL_FROM= CALENDAR_DISCOVERY=off npm start` (the codes are then printed in the
+> terminal, and verifying doesn't go looking for real universities' calendars).
 
 `npm test` prints `PASS` / `FAIL` per script and a total. While it runs, it lets the test accounts
 user1–user4 post (they aren't verified otherwise) and resets them afterwards.

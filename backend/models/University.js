@@ -25,6 +25,14 @@ const universitySchema = new mongoose.Schema(
     // IANA time zone, e.g. "America/Chicago": event times are shown in it, with a label ("6:00 PM CST")
     timezone: { type: String, default: '' },
     calendarFeeds: { type: [feedSchema], default: [] },
+    // Looking for its calendar by itself (when a student verifies here): searching | found |
+    // pending (found, waiting for an admin) | failed. step = the page being checked
+    discovery: {
+      status: { type: String, enum: ['', 'searching', 'found', 'pending', 'failed'], default: '' },
+      at: { type: Date, default: null },
+      step: { type: String, default: '' },
+      feedUrl: { type: String, default: '' },
+    },
   },
   { timestamps: true }
 );

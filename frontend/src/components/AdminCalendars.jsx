@@ -125,18 +125,25 @@ export default function AdminCalendars({ onUnauthorized }) {
                   <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">Pending</span>
                   {r.university} <span className="text-sm font-normal text-muted">({r.domain}) · from {r.student || 'a student'}</span>
                 </p>
-                <p className="mt-1 break-all text-xs text-muted">
-                  Page: {r.pageUrl}
-                  <br />
-                  Feed: {r.feedUrl}
-                </p>
-                <p className="mt-2 text-sm text-ink">
-                  {r.preview.count} upcoming events{r.preview.titles.length ? `, e.g. ${r.preview.titles.join(' · ')}` : ''}
-                </p>
+                {r.source === 'ask' ? (
+                  <p className="mt-1 text-sm text-ink">Asked us to connect their school (no link found). Add its feed below, then mark this done.</p>
+                ) : (
+                  <>
+                    <p className="mt-1 break-all text-xs text-muted">
+                      {r.source === 'discovered' ? 'Found automatically on: ' : 'Page: '}
+                      {r.pageUrl}
+                      <br />
+                      Feed: {r.feedUrl}
+                    </p>
+                    <p className="mt-2 text-sm text-ink">
+                      {r.preview.count} upcoming events{r.preview.titles.length ? `, e.g. ${r.preview.titles.join(' · ')}` : ''}
+                    </p>
+                  </>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" onClick={() => decide(r.id, 'approve')} className="flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary hover:bg-primary-hover">
                     <Check {...ICON} size={16} />
-                    Approve
+                    {r.source === 'ask' ? 'Done' : 'Approve'}
                   </button>
                   <button type="button" onClick={() => decide(r.id, 'reject')} className="flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-danger ring-1 ring-line hover:bg-soft">
                     <X {...ICON} size={16} />

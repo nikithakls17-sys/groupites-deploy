@@ -119,6 +119,7 @@ router.get('/requests', auth, requireAdmin, async (req, res) => {
         pageUrl: r.pageUrl,
         feedUrl: r.feedUrl,
         preview: r.preview,
+        source: r.source || 'pasted',
         status: r.status,
         decidedBy: r.decidedBy,
         createdAt: r.createdAt,

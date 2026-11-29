@@ -13,7 +13,7 @@ const { parseFeed } = require('./calendarFeeds');
 const DOMAINS = require('../data/universities.json');
 
 const FETCH_TIMEOUT_MS = 10000;
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 8 * 1024 * 1024; // big universities' feeds can be ~5 MB
 const MAX_REDIRECTS = 4;
 const MAX_CANDIDATES = 8;
 const { WINDOW_DAYS } = require('./campusEvents'); // the preview counts what the import will bring in
@@ -122,41 +122,211 @@ function previewOf(events, now = new Date()) {
   return { count: upcoming.length, titles: upcoming.slice(0, 3).map((e) => e.title) };
 }
 
-const NOT_FOUND = 'We couldn’t find a calendar feed on that page. Look for a “Subscribe” or “Add to calendar” button and paste that link instead.';
+const NOT_FOUND = 'We couldn’t find a calendar on that page. Try the page that lists your university’s events, or its “Subscribe” link.';
 
-// A student's link -> { feedUrl, type, timezone, preview } or { error }
-async function findFeed(link, { now = new Date(), fetcher = safeFetch } = {}) {
-  let page;
+// Any link people paste: webcal:// becomes https://, anything after # goes, https:// is added
+function cleanLink(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/^webcals?:\/\//i, 'https://');
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `https://${s}`;
   try {
-    page = await fetcher(link);
-  } catch (err) {
-    return { error: err.message || 'We couldn’t open that link' };
+    const u = new URL(s);
+    u.hash = '';
+    return u.href;
+  } catch {
+    return s;
   }
-  const tryFeed = (text, url) => {
-    if (!looksLikeIcal(text) && !looksLikeRss(text)) return null;
-    const type = typeOf(text);
-    let events = [];
+}
+
+// Calendar systems universities use, recognised from any of their links -> [{ system, name, feed }]
+//   25Live Publisher  25livepub.collegenet.com/calendars/<name>(.ics/.rss/...)
+//   Trumba            trumba.com/calendars/<name>(.ics/...)
+//   Campus Labs Engage <school>.campuslabs.com/engage/...
+function systemFeedsFromUrl(raw) {
+  const url = cleanLink(raw);
+  const out = [];
+  let m = /25livepub\.collegenet\.com\/(?:calendars\/)?([a-z0-9_-]+?)(?:\.(?:ics|rss|html|xml|json|aspx))?(?:[/?#]|$)/i.exec(url);
+  if (m && !/^(scripts|images|hash.*|favicon|s|collegenet)$/i.test(m[1])) out.push({ system: '25live', name: m[1].toLowerCase(), feed: `https://25livepub.collegenet.com/calendars/${m[1]}.ics` });
+  m = /trumba\.com\/calendars\/([a-z0-9_.-]+?)(?:\.(?:ics|rss|html|xml|json))?(?:[/?#]|$)/i.exec(url);
+  if (m) out.push({ system: 'trumba', name: m[1].toLowerCase(), feed: `https://www.trumba.com/calendars/${m[1]}.ics` });
+  m = /\/\/([a-z0-9-]+)\.campuslabs\.com\/engage/i.exec(url);
+  if (m) {
+    out.push({ system: 'engage', name: m[1].toLowerCase(), feed: `https://${m[1]}.campuslabs.com/engage/events.ics` });
+    out.push({ system: 'engage', name: m[1].toLowerCase(), feed: `https://${m[1]}.campuslabs.com/engage/events.rss` });
+  }
+  return out;
+}
+
+// Calendars embedded in a page (scripts, iframes, links) or the page's own system -> [{ system, name, feed }]
+//   25Live / Trumba "spuds": <script src=".../spuds.js"> with webName: "ucmo-calendar"
+//   Localist:  <site>/calendar.ics      LiveWhale: <site>/live/ical/events
+function systemFeedsFromPage(html, pageUrl) {
+  const out = [];
+  const add = (x) => !out.some((o) => o.feed === x.feed) && out.push(x);
+  const webNames = [...html.matchAll(/webName\s*:\s*["']([a-z0-9_.-]+)["']/gi)].map((m) => m[1]);
+  const is25 = /25livepub\.collegenet\.com/i.test(html);
+  const isTrumba = /trumba\.com\/(scripts|calendars)/i.test(html);
+  for (const name of webNames) {
+    if (is25) add({ system: '25live', name: name.toLowerCase(), feed: `https://25livepub.collegenet.com/calendars/${name}.ics` });
+    if (isTrumba || !is25) add({ system: 'trumba', name: name.toLowerCase(), feed: `https://www.trumba.com/calendars/${name}.ics` });
+  }
+  for (const [link] of html.matchAll(/(?:https?:)?\/\/(?:[a-z0-9-]+\.)*(?:25livepub\.collegenet\.com|trumba\.com|campuslabs\.com)\/[^"'\s<>)]+/gi)) {
+    systemFeedsFromUrl(link.startsWith('//') ? `https:${link}` : link).forEach(add);
+  }
+  let origin = '';
+  try {
+    origin = new URL(pageUrl).origin;
+  } catch {
+    /* no origin */
+  }
+  if (origin && /LOCALIST_SETTINGS|content="Localist"|localist-images|localist-customer/i.test(html)) add({ system: 'localist', name: new URL(origin).hostname, feed: `${origin}/calendar.ics` });
+  if (origin && /LiveWhale/i.test(html)) add({ system: 'livewhale', name: new URL(origin).hostname, feed: `${origin}/live/ical/events` });
+  return out;
+}
+
+// A feed's text -> { type, timezone, preview } when it has upcoming events, else null
+function readFeed(text, now) {
+  if (!looksLikeIcal(text) && !looksLikeRss(text)) return null;
+  const type = typeOf(text);
+  let events = [];
+  try {
+    events = parseFeed(text, type);
+  } catch {
+    return null;
+  }
+  const preview = previewOf(events, now);
+  return preview.count ? { type, timezone: feedTimezone(text), preview } : null;
+}
+
+// A link people paste (events page, subscribe link, webcal://, a known system's page) ->
+// { feedUrl, type, timezone, preview, system, name } or { error }
+async function findFeed(link, { now = new Date(), fetcher = safeFetch, maxTries = MAX_CANDIDATES } = {}) {
+  const url = cleanLink(link);
+  if (!url) return { error: 'Paste a link first' };
+  const tried = new Set();
+  const attempt = async ({ feed, system = '', name = '' }) => {
+    if (tried.has(feed) || tried.size >= maxTries + 4) return null;
+    tried.add(feed);
     try {
-      events = parseFeed(text, type);
+      const res = await fetcher(feed);
+      const found = readFeed(res.text, now);
+      return found ? { feedUrl: feed, system, name, ...found } : null;
     } catch {
       return null;
     }
-    const preview = previewOf(events, now);
-    return preview.count ? { feedUrl: url, type, timezone: feedTimezone(text), preview } : null;
   };
-  const direct = tryFeed(page.text, page.url);
-  if (direct) return direct;
+  // 1. A known system's link: build its feed straight away
+  for (const c of systemFeedsFromUrl(url)) {
+    const found = await attempt(c);
+    if (found) return found;
+  }
+  // 2. The link itself
+  let page;
+  try {
+    page = await fetcher(url);
+  } catch (err) {
+    return { error: err.message || 'We couldn’t open that link' };
+  }
+  tried.add(url);
+  const direct = readFeed(page.text, now);
+  if (direct) return { feedUrl: page.url, system: systemFeedsFromUrl(page.url)[0]?.system || '', name: systemFeedsFromUrl(page.url)[0]?.name || '', ...direct };
   if (looksLikeIcal(page.text) || looksLikeRss(page.text)) return { error: 'That calendar has no upcoming events right now.' };
-  for (const candidate of feedLinksIn(page.text, page.url)) {
-    try {
-      const feed = await fetcher(candidate);
-      const found = tryFeed(feed.text, feed.url);
-      if (found) return found;
-    } catch {
-      /* try the next one */
-    }
+  // 3. Calendars embedded in the page (25Live / Trumba / Localist / LiveWhale), then plain feed links
+  for (const c of systemFeedsFromPage(page.text, page.url)) {
+    const found = await attempt(c);
+    if (found) return found;
+  }
+  for (const feed of feedLinksIn(page.text, page.url)) {
+    const known = systemFeedsFromUrl(feed)[0];
+    const found = await attempt(known || { feed });
+    if (found) return found;
   }
   return { error: NOT_FOUND };
+}
+
+// --- Finding a university's calendar by itself (when a student verifies there) ---
+const SYSTEMS = ['25live', 'trumba', 'localist', 'livewhale', 'engage'];
+const COMMON_WORDS = new Set(['university', 'college', 'state', 'institute', 'technology', 'school', 'community', 'the', 'of', 'and', 'at', 'for', 'campus', 'calendar', 'events']);
+
+// Does a calendar's name (e.g. "ucmo-calendar") belong to this university (ucmo.edu, "University of Central Missouri")?
+function nameMatches(name, domain, universityName = '') {
+  const n = String(name || '').toLowerCase();
+  if (!n) return false;
+  const base = String(domain || '').toLowerCase().split('.')[0];
+  if (base.length >= 3 && n.includes(base)) return true;
+  if (base.length === 2 && new RegExp(`(^|[^a-z])${base}([^a-z]|$)`).test(n)) return true;
+  const words = String(universityName).toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 5 && !COMMON_WORDS.has(w));
+  return words.some((w) => n.includes(w));
+}
+
+// Can it connect straight away? On the university's own website, or a known calendar system whose
+// calendar is named after the university. Anything else waits for an admin.
+function trusted(found, domain, universityName) {
+  if (hostMatches(found.feedUrl, domain)) return true;
+  return SYSTEMS.includes(found.system) && nameMatches(found.name, domain, universityName);
+}
+
+// The usual places a university keeps its events
+const discoveryPages = (domain) => [`https://www.${domain}/calendar`, `https://${domain}/calendar`, `https://calendar.${domain}`, `https://events.${domain}`, `https://www.${domain}/events`, `https://${domain}/events`];
+
+// -> the first working feed { feedUrl, ..., page } or null. onStep(page) reports progress.
+async function autoDiscover(domain, { fetcher = safeFetch, now = new Date(), onStep } = {}) {
+  for (const page of discoveryPages(domain)) {
+    await onStep?.(page);
+    const found = await findFeed(page, { fetcher, now, maxTries: 4 });
+    if (!found.error) return { ...found, page };
+  }
+  return null;
+}
+
+// A student just verified at a university with no calendar: look for it in the background.
+// Found and trusted -> connected for everyone ("We found your campus calendar!"); found but not
+// trusted -> an admin request; nothing -> the student can paste a link or ask us.
+// University.discovery shows the progress. -> the final status (for tests)
+async function discoverFor(domain, user, { fetcher = safeFetch, place = lookupPlace, importer, force = false } = {}) {
+  // CALENDAR_DISCOVERY=off (the test backend): tests verify made-up and real university addresses
+  // and must not go and crawl those websites
+  if (process.env.CALENDAR_DISCOVERY === 'off' && !force) return 'off';
+  domain = String(domain || '').toLowerCase();
+  let uni = await University.findOne({ domain });
+  if (uni?.calendarFeeds?.length) return 'connected';
+  if (uni?.discovery?.status === 'searching' && Date.now() - new Date(uni.discovery.at).getTime() < 2 * 60000) return 'searching';
+  if (!uni) uni = new University({ domain, name: DOMAINS[domain] || domain });
+  uni.discovery = { status: 'searching', at: new Date(), step: '' };
+  await uni.save();
+  const setStep = (step) => University.updateOne({ domain }, { 'discovery.step': step });
+  let found = null;
+  try {
+    found = await autoDiscover(domain, { fetcher, onStep: setStep });
+  } catch (err) {
+    console.error('Calendar discovery failed:', err.message);
+  }
+  if (!found) {
+    await University.updateOne({ domain }, { discovery: { status: 'failed', at: new Date(), step: '' } });
+    return 'failed';
+  }
+  const CalendarRequest = require('../models/CalendarRequest');
+  const student = user ? await require('../models/User').findById(user).select('name').lean() : null;
+  const request = await CalendarRequest.create({
+    user: user || undefined,
+    studentName: student?.name || '',
+    domain,
+    universityName: uni.name,
+    pageUrl: found.page,
+    feedUrl: found.feedUrl,
+    feedType: found.type,
+    timezone: found.timezone,
+    preview: found.preview,
+    source: 'discovered',
+  });
+  if (trusted(found, domain, uni.name)) {
+    await approveRequest(request, { by: 'auto-discover', place, importer, message: `We found your campus calendar! ${uni.name}'s events are in Find › University.` });
+    await University.updateOne({ domain }, { discovery: { status: 'found', at: new Date(), step: '', feedUrl: found.feedUrl } });
+    return 'found';
+  }
+  await University.updateOne({ domain }, { discovery: { status: 'pending', at: new Date(), step: '', feedUrl: found.feedUrl } });
+  return 'pending';
 }
 
 // Is the feed on the university's own website? (ku.edu, events.ku.edu, calendar.ku.edu ...)
@@ -240,22 +410,25 @@ function locateLater(domain, feedUrl, { place = lookupPlace, fetcher = safeFetch
 
 // Approve a request (automatically or by an admin): the university gets the feed, a map location
 // and a time zone, events are imported and tagged, and the student is told. -> the University
-async function approveRequest(request, { by = 'auto', place = lookupPlace, importer } = {}) {
+async function approveRequest(request, { by = 'auto', place = lookupPlace, importer, message } = {}) {
   let uni = await University.findOne({ domain: request.domain });
   if (!uni) uni = new University({ domain: request.domain, name: request.universityName || DOMAINS[request.domain] || request.domain });
-  if (!uni.calendarFeeds.some((f) => f.url === request.feedUrl)) {
-    uni.calendarFeeds.push({ url: request.feedUrl, type: request.feedType, addedBy: by === 'auto' ? `student (auto): ${request.studentName}` : by });
+  if (request.feedUrl && !uni.calendarFeeds.some((f) => f.url === request.feedUrl)) {
+    uni.calendarFeeds.push({ url: request.feedUrl, type: request.feedType, addedBy: by === 'auto' ? `student (auto): ${request.studentName}` : by === 'auto-discover' ? 'found automatically' : by });
   }
   await locate(uni, { feedZone: request.timezone, place });
   await uni.save();
   Object.assign(request, { status: 'approved', decidedBy: by, decidedAt: new Date() });
   await request.save();
-  await Notification.create({
-    user: request.user,
-    type: 'calendar_connected',
-    text: `${uni.name}'s calendar is connected. Its events are in Find › University.`,
-  });
-  require('./notify').ping?.(null, request.user, 'calendar_connected');
+  if (request.user) {
+    await Notification.create({
+      user: request.user,
+      type: 'calendar_connected',
+      text: message || `${uni.name}'s calendar is connected. Its events are in Find › University.`,
+    });
+    require('./notify').ping?.(null, request.user, 'calendar_connected');
+  }
+  if (!request.feedUrl) return uni; // "Ask us to connect my school": an admin adds the feed by hand
   // Import (and AI-tag) in the background so the answer is quick
   const run = importer || (() => require('./campusEvents').importAll({ domain: uni.domain }));
   Promise.resolve()
@@ -264,4 +437,4 @@ async function approveRequest(request, { by = 'auto', place = lookupPlace, impor
   return uni;
 }
 
-module.exports = { findFeed, feedLinksIn, hostMatches, timezoneFor, lookupPlace, locate, locateLater, feedTimezone, approveRequest, urlProblem, safeFetch, previewOf, NOT_FOUND };
+module.exports = { findFeed, cleanLink, systemFeedsFromUrl, systemFeedsFromPage, nameMatches, trusted, autoDiscover, discoverFor, discoveryPages, feedLinksIn, hostMatches, timezoneFor, lookupPlace, locate, locateLater, feedTimezone, approveRequest, urlProblem, safeFetch, previewOf, NOT_FOUND };

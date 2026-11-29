@@ -71,7 +71,7 @@ function trySocket(origin, token) {
     );
   const backendFiles = codeIn(path.join(ROOT, 'backend'));
   const used = new Set(backendFiles.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/process\.env\.([A-Z_]+)/g)].map((m) => m[1])));
-  const notNeeded = ['PORT', 'RENDER', 'NODE_ENV', 'CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'DO_INFERENCE_BASE_URL', 'DO_MODEL', 'DO_MODEL_ACCESS_KEY'];
+  const notNeeded = ['PORT', 'RENDER', 'NODE_ENV', 'CALENDAR_DISCOVERY', 'CODESPACE_NAME', 'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN', 'DO_INFERENCE_BASE_URL', 'DO_MODEL', 'DO_MODEL_ACCESS_KEY'];
   const missing = [...used].filter((k) => !notNeeded.includes(k) && !new RegExp(`key: ${k}\\b`).test(yaml));
   check(missing.length === 0, `render.yaml lists every setting the backend uses${missing.length ? ` (missing: ${missing.join(', ')})` : ''}`);
 

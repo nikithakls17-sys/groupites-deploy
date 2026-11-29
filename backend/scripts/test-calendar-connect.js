@@ -163,7 +163,7 @@ function sampleIcs(now = new Date()) {
     const sixPm = { start: '2026-12-04T00:00:00.000Z', end: '2026-12-04T01:30:00.000Z', timezone: 'America/Chicago', allDay: false };
     check(/6:00 PM – 7:30 PM CST$/.test(eventTime(sixPm)) && /Thu, Dec 3/.test(eventTime(sixPm)), `campus times show in the university’s time zone with a label (${eventTime(sixPm)})`);
     check(/at 6pm CST$/.test(whenText(sixPm, new Date('2026-11-30T12:00:00Z'))), 'the Go together draft says the time the same way');
-    check(/ConnectCalendar/.test(read('pages/University.jsx')) && /Connect it\?/.test(read('components/ConnectCalendar.jsx')), 'Find › University shows “Connect it?”');
+    check(/ConnectCalendar/.test(read('pages/University.jsx')) && /Paste your university’s events page/.test(read('components/ConnectCalendar.jsx')), 'Find › University offers to connect the calendar');
     check(/Pending requests from students/.test(read('components/AdminCalendars.jsx')) && /Approve/.test(read('components/AdminCalendars.jsx')), 'Admin › University calendars lists pending requests with Approve / Reject');
   } finally {
     server.close();

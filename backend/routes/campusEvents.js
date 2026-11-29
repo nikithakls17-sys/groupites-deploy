@@ -8,7 +8,7 @@ const { universityOf, WINDOW_DAYS } = require('../utils/campusEvents');
 const University = require('../models/University');
 const CalendarRequest = require('../models/CalendarRequest');
 const DOMAINS = require('../data/universities.json');
-const { findFeed, hostMatches, approveRequest } = require('../utils/calendarConnect');
+const { findFeed, trusted, approveRequest, discoverFor } = require('../utils/calendarConnect');
 
 // "Happening at [university]": upcoming events from my university's public calendar.
 // Only students verified at that university see them.
@@ -155,7 +155,7 @@ router.post('/connect/preview', auth, async (req, res) => {
     if (!linkOf(req)) return res.status(400).json({ message: 'Paste your university’s events page link' });
     const found = await findFeed(linkOf(req));
     if (found.error) return res.status(422).json({ message: found.error });
-    res.json({ feedUrl: found.feedUrl, type: found.type, preview: found.preview, autoApprove: hostMatches(found.feedUrl, ctx.domain), university: ctx.name });
+    res.json({ feedUrl: found.feedUrl, type: found.type, system: found.system || '', preview: found.preview, autoApprove: trusted(found, ctx.domain, ctx.name), university: ctx.name });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not check that link' });
@@ -188,9 +188,11 @@ router.post('/connect', auth, async (req, res) => {
       timezone: found.timezone,
       preview: found.preview,
     });
-    if (hostMatches(found.feedUrl, ctx.domain)) {
-      await approveRequest(request, { by: 'auto' });
-      return res.status(201).json({ status: 'approved', request: toRequest(request) });
+    // On the university's own website, or a known calendar system named after it: connect now
+    if (trusted(found, ctx.domain, ctx.name)) {
+      const thanks = `You connected ${ctx.name}'s calendar for every student there.`;
+      await approveRequest(request, { by: 'auto', message: thanks });
+      return res.status(201).json({ status: 'approved', message: thanks, request: toRequest(request) });
     }
     res.status(201).json({ status: 'pending', request: toRequest(request) });
   } catch (err) {
@@ -199,7 +201,57 @@ router.post('/connect', auth, async (req, res) => {
   }
 });
 
-const toRequest = (r) => ({ id: r._id, status: r.status, feedUrl: r.feedUrl, pageUrl: r.pageUrl, preview: r.preview, createdAt: r.createdAt, decidedAt: r.decidedAt });
+const toRequest = (r) => ({ id: r._id, status: r.status, source: r.source || 'pasted', feedUrl: r.feedUrl, pageUrl: r.pageUrl, preview: r.preview, createdAt: r.createdAt, decidedAt: r.decidedAt });
+
+// GET /api/campus-events/connect/status -> { university, connected, discovery: { status, step }, request }
+// For the progress while we look for the calendar by ourselves.
+router.get('/connect/status', auth, async (req, res) => {
+  try {
+    const me = await User.findById(req.user.id).select('verified universityDomain university').lean();
+    const domain = me?.verified ? String(me.universityDomain || '').toLowerCase() : '';
+    const uni = domain ? await University.findOne({ domain }).lean() : null;
+    const r = await CalendarRequest.findOne({ user: req.user.id }).sort({ createdAt: -1 }).lean();
+    res.json({
+      university: domain ? { name: uni?.name || DOMAINS[domain] || me.university || domain, domain } : null,
+      connected: Boolean(uni?.calendarFeeds?.length),
+      discovery: { status: uni?.discovery?.status || '', step: uni?.discovery?.step || '' },
+      request: r ? toRequest(r) : null,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not check' });
+  }
+});
+
+// POST /api/campus-events/connect/discover -> { status: 'searching' }  look for my university's
+// calendar by ourselves (in the background); GET /connect/status shows how it's going
+router.post('/connect/discover', auth, async (req, res) => {
+  try {
+    const ctx = await connectContext(req, res);
+    if (!ctx) return;
+    discoverFor(ctx.domain, req.user.id).catch((err) => console.error('Calendar discovery failed:', err.message));
+    res.status(202).json({ status: 'searching' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not start looking' });
+  }
+});
+
+// POST /api/campus-events/connect/ask -> "Ask us to connect my school": a request for the admins
+router.post('/connect/ask', auth, async (req, res) => {
+  try {
+    const ctx = await connectContext(req, res);
+    if (!ctx) return;
+    if (await CalendarRequest.exists({ user: req.user.id, status: 'pending' })) {
+      return res.status(409).json({ message: 'You already have a request waiting for an admin' });
+    }
+    const request = await CalendarRequest.create({ user: req.user.id, studentName: ctx.me.name || '', domain: ctx.domain, universityName: ctx.name, source: 'ask', pageUrl: linkOf(req) });
+    res.status(201).json({ status: 'pending', request: toRequest(request) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not send the request' });
+  }
+});
 
 // GET /api/campus-events/connect/mine -> { request: the latest one, or null }
 router.get('/connect/mine', auth, async (req, res) => {

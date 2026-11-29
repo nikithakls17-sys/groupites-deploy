@@ -112,6 +112,10 @@ async function checkCode(userId, code) {
     if (err.code === 11000) return { status: 409, error: { code: 'EMAIL_TAKEN', message: 'Another account already uses that email.' } };
     throw err;
   }
+  // A university with no calendar yet: look for it in the background (utils/calendarConnect.js)
+  require('./calendarConnect')
+    .discoverFor(uni.domain, user._id)
+    .catch((err) => console.error('Calendar discovery failed:', err.message));
   return { university: uni.name, email: target };
 }
 

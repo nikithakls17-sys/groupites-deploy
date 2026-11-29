@@ -20,7 +20,7 @@ const links = [...me.matchAll(/page: '(\w+)'/g)].map((m) => m[1]);
 check(links.slice(0, 3).join(',') === 'profile,interests,myuniversity', `Me: Profile, Skills, then University (${links.slice(0, 4).join(', ')})`);
 check(/myuniversity: '\/me\/university'/.test(app) && /case 'myuniversity'/.test(app), 'it has its own page at /me/university');
 check(/<VerifyEmail/.test(page) && /Verify your university email/.test(page), 'step 1: verify your university email, right there');
-check(/<ConnectCalendar/.test(page) && /How to link/.test(page) && /Subscribe/.test(page) && /Add to calendar/.test(page) && /Check link/.test(page), 'step 2: how to link your campus events, step by step, with the Connect box');
+check(/<ConnectCalendar/.test(page) && !/How to link/.test(page), 'step 2: we look for the campus calendar ourselves (ConnectCalendar), no instructions list');
 check(/calendar is connected/.test(page) && /See the events/.test(page), 'when it’s connected it says so, with a way to the events');
 check(/Verify your university email first/.test(page), 'without a verified email, step 2 says to verify first');
 check(/fromSetup && !verified/.test(app) && /setPage\('myuniversity'\)/.test(app) && /onDone\?\.\(setupMode\)/.test(read('pages/Interests.jsx')), 'after setup, unverified students land on it as step 3');
