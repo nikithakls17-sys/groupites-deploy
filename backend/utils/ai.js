@@ -33,6 +33,22 @@ function pickJson(text, key) {
   throw new Error(`AI reply had no "${key}"`);
 }
 
+// --- Usage (models/AiStat.js), for the Admin page's AI status card. Never slows a call down. ---
+const today = () => new Date().toISOString().slice(0, 10);
+const safeKey = (s) => String(s || 'unknown').replace(/[.$]/g, '_');
+function record(inc, set = {}) {
+  try {
+    const AiStat = require('../models/AiStat');
+    AiStat.updateOne({ day: today() }, { $inc: inc, ...(Object.keys(set).length && { $set: set }) }, { upsert: true }).catch(() => {});
+  } catch {
+    /* no database: nothing to count */
+  }
+}
+// A feature used its fallback (keywords, a simple rule) because the AI didn't answer
+function noteFallback(feature) {
+  record({ fallbacks: 1, [`fallbackBy.${safeKey(feature)}`]: 1 });
+}
+
 async function askGemini(model, prompt, signal, expectKey) {
   const base = process.env.GEMINI_BASE_URL.trim().replace(/\/+$/, '');
   const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
@@ -43,6 +59,7 @@ async function askGemini(model, prompt, signal, expectKey) {
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 1500 } }),
     signal,
   });
+  if (res.status === 429) record({ rateLimited: 1 });
   if (!res.ok) throw new Error(`${model} answered ${res.status}`);
   const data = await res.json();
   const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
@@ -57,6 +74,7 @@ async function askDigitalOcean(prompt, signal, expectKey) {
     body: JSON.stringify({ model: process.env.DO_MODEL, temperature: 0, max_tokens: 400, messages: [{ role: 'user', content: prompt }] }),
     signal,
   });
+  if (res.status === 429) record({ rateLimited: 1 });
   if (!res.ok) throw new Error(`DigitalOcean AI answered ${res.status}`);
   const data = await res.json();
   return pickJson(data.choices?.[0]?.message?.content, expectKey);
@@ -64,8 +82,23 @@ async function askDigitalOcean(prompt, signal, expectKey) {
 
 // Asks for a JSON answer that contains `expectKey`. -> { data, model }
 // Throws when no model answered properly within timeoutMs (callers then use their fallback).
-async function askJSON(prompt, { expectKey, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+// Every call is counted (models/AiStat.js) unless track is false (the Admin page's test call).
+async function askJSON(prompt, { expectKey, timeoutMs = DEFAULT_TIMEOUT_MS, track = true } = {}) {
   if (!isConfigured()) throw new Error('AI is not set up');
+  if (!track) return ask(prompt, { expectKey, timeoutMs });
+  record({ calls: 1 });
+  try {
+    const answer = await ask(prompt, { expectKey, timeoutMs });
+    record({ ok: 1, [`byModel.${safeKey(answer.model)}`]: 1 }, { lastOkAt: new Date() });
+    return answer;
+  } catch (err) {
+    const msg = String(err.message || err);
+    record({ failed: 1, ...(/longer than/.test(msg) && { timeouts: 1 }) }, { lastError: msg.slice(0, 300), lastErrorAt: new Date() });
+    throw err;
+  }
+}
+
+async function ask(prompt, { expectKey, timeoutMs }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`AI took longer than ${timeoutMs / 1000} s`)), timeoutMs);
   try {
@@ -96,4 +129,6 @@ async function askJSON(prompt, { expectKey, timeoutMs = DEFAULT_TIMEOUT_MS } = {
   }
 }
 
-module.exports = { askJSON, isConfigured, pickJson, DEFAULT_TIMEOUT_MS };
+const models = () => ({ provider: geminiConfigured() ? 'gemini' : doConfigured() ? 'digitalocean' : null, primary: geminiConfigured() ? GEMMA_MODEL() : process.env.DO_MODEL || '', backup: geminiConfigured() ? BACKUP_MODEL() : '' });
+
+module.exports = { askJSON, isConfigured, pickJson, noteFallback, models, DEFAULT_TIMEOUT_MS };

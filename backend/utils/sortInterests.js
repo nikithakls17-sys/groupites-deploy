@@ -68,6 +68,7 @@ async function checkTag(text, similar = []) {
       return await checkWithAI(text, similar);
     } catch (err) {
       console.error('AI tag check failed, saving it now and retrying later:', err.message);
+      ai.noteFallback('skills sorting');
     }
   }
   return checkWithKeywords(text);

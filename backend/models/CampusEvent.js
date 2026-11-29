@@ -17,7 +17,8 @@ const campusEventSchema = new mongoose.Schema(
     cards: { type: [String], default: [] }, // our cards (shared/categories.json)
     tags: { type: [String], default: [] }, // our skill tags (Tag labels)
     tagSource: { type: String, enum: ['ai', 'keywords', ''], default: '' },
-    fingerprint: { type: String, default: '' }, // changes when the event changes (re-tag only then)
+    fingerprint: { type: String, default: '' }, // changes when anything about the event changes
+    tagKey: { type: String, default: '' }, // title + description: re-tagged only when these change
   },
   { timestamps: true }
 );

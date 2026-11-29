@@ -85,6 +85,7 @@ Post: """${String(post.text || '').slice(0, 600)}"""`,
     );
     return cleanTopic(data?.bubble);
   } catch {
+    require('./ai').noteFallback('map bubbles');
     return null;
   }
 }

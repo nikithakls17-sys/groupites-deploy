@@ -120,4 +120,55 @@ router.post('/users/:id/reset-verification', auth, requireAdmin, validate(rules.
   }
 });
 
+// GET /api/admin/ai-status[?test=0] -> is the AI working right now, which model, and today's use
+//   { configured, provider, primary, backup, test: { ok, model, ms, error } | null,
+//     today: { calls, ok, failed, rateLimited, timeouts, fallbacks, byModel, fallbackBy, lastError, ... },
+//     week: [{ day, calls, failed, rateLimited, fallbacks }] }
+router.get('/ai-status', auth, requireAdmin, async (req, res) => {
+  try {
+    const ai = require('../utils/ai');
+    const AiStat = require('../models/AiStat');
+    let test = null;
+    if (ai.isConfigured() && req.query.test !== '0') {
+      const started = Date.now();
+      try {
+        const { data, model } = await ai.askJSON('Reply with JSON only: {"ok":true}', { expectKey: 'ok', timeoutMs: 12000, track: false });
+        test = { ok: data.ok === true, model, ms: Date.now() - started, error: '' };
+      } catch (err) {
+        test = { ok: false, model: '', ms: Date.now() - started, error: String(err.message).slice(0, 200) };
+      }
+    }
+    const days = [...Array(7)].map((_, i) => new Date(Date.now() - i * 86400e3).toISOString().slice(0, 10));
+    const rows = await AiStat.find({ day: { $in: days } }).lean();
+    const byDay = new Map(rows.map((r) => [r.day, r]));
+    const t = byDay.get(days[0]) || {};
+    const plain = (m) => (m instanceof Map ? Object.fromEntries(m) : m || {});
+    res.json({
+      configured: ai.isConfigured(),
+      ...ai.models(),
+      test,
+      today: {
+        calls: t.calls || 0,
+        ok: t.ok || 0,
+        failed: t.failed || 0,
+        rateLimited: t.rateLimited || 0,
+        timeouts: t.timeouts || 0,
+        fallbacks: t.fallbacks || 0,
+        byModel: plain(t.byModel),
+        fallbackBy: plain(t.fallbackBy),
+        lastError: t.lastError || '',
+        lastErrorAt: t.lastErrorAt || null,
+        lastOkAt: t.lastOkAt || null,
+      },
+      week: days.map((day) => {
+        const r = byDay.get(day) || {};
+        return { day, calls: r.calls || 0, failed: r.failed || 0, rateLimited: r.rateLimited || 0, fallbacks: r.fallbacks || 0 };
+      }),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not check the AI' });
+  }
+});
+
 module.exports = router;

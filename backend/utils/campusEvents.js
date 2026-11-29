@@ -47,6 +47,8 @@ const fingerprintOf = (e) =>
     .update([e.title, e.start?.toISOString(), e.end?.toISOString() || '', e.location, e.description, e.link].join('|'))
     .digest('hex');
 
+const tagKeyOf = (e) => crypto.createHash('sha1').update([e.title, e.description].join('|')).digest('hex');
+
 // --- Tagging ---
 // Keyword matching: a card fits when its name or one of its keywords is in the title or description;
 // a skill tag fits when its label is.
@@ -84,6 +86,7 @@ async function tagBatch(events, tagLabels) {
       return { cards, tags, source: 'ai' };
     });
   } catch {
+    ai.noteFallback('campus events');
     return events.map((e) => keywordTags(e, tagLabels));
   }
 }
@@ -108,12 +111,22 @@ async function importFeed(university, feed, { now = new Date(), fetchText = fetc
   const events = parseFeed(await fetchText(feed.url), feed.type).filter((e) => e.start < until && (e.end || e.start) >= now);
   const unique = [...new Map(events.map((e) => [e.uid, e])).values()];
 
-  const existing = new Map(
-    (await CampusEvent.find({ domain: university.domain, uid: { $in: unique.map((e) => e.uid) } }).select('uid fingerprint').lean()).map((e) => [e.uid, e.fingerprint])
+  const saved = new Map(
+    (await CampusEvent.find({ domain: university.domain, uid: { $in: unique.map((e) => e.uid) } }).select('uid fingerprint tagKey cards tags tagSource').lean()).map((e) => [e.uid, e])
   );
-  const withPrint = unique.map((e) => ({ ...e, fingerprint: fingerprintOf(e) }));
+  const existing = new Map([...saved].map(([uid, e]) => [uid, e.fingerprint]));
+  const withPrint = unique.map((e) => ({ ...e, fingerprint: fingerprintOf(e), tagKey: tagKeyOf(e) }));
   const changed = withPrint.filter((e) => existing.get(e.uid) !== e.fingerprint);
-  const tags = await tagger(changed);
+  // AI-tag each event once: a new time, room or link keeps the AI's tags; only a new title or
+  // description is tagged again (keyword-tagged ones get another go at the AI)
+  const keep = (e) => {
+    const old = saved.get(e.uid);
+    return old && old.tagKey === e.tagKey && old.tagSource === 'ai' ? { cards: old.cards, tags: old.tags, source: 'ai' } : null;
+  };
+  const toTag = changed.filter((e) => !keep(e));
+  const fresh = await tagger(toTag);
+  const freshByUid = new Map(toTag.map((e, i) => [e.uid, fresh[i]]));
+  const tags = changed.map((e) => keep(e) || freshByUid.get(e.uid));
 
   if (changed.length) {
     await CampusEvent.bulkWrite(
@@ -134,6 +147,7 @@ async function importFeed(university, feed, { now = new Date(), fetchText = fetc
               tags: tags[i]?.tags || [],
               tagSource: tags[i]?.source || '',
               fingerprint: e.fingerprint,
+              tagKey: e.tagKey,
             },
           },
           upsert: true,
