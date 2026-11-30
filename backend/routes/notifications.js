@@ -127,9 +127,9 @@ router.get('/recent', auth, async (req, res) => {
 
     // The people involved (name and picture only, never email or password)
     const userIds = [...new Set([...unread.map((u) => String(u._id)), ...interests.map((i) => String(i.user)), ...stored.filter((n) => n.actor).map((n) => String(n.actor))])];
-    const users = await User.find({ _id: { $in: userIds } }).select('name avatar').lean();
+    const users = await User.find({ _id: { $in: userIds } }).select('name avatar figure').lean();
     const who = Object.fromEntries(users.map((u) => [String(u._id), u]));
-    const person = (id) => ({ userId: String(id), name: who[String(id)]?.name || 'Someone', avatar: who[String(id)]?.avatar || null });
+    const person = (id) => ({ userId: String(id), name: who[String(id)]?.name || 'Someone', avatar: who[String(id)]?.avatar || null, figure: who[String(id)]?.figure || null });
 
     const items = [
       ...unread.map((u) => ({ id: `message-${u._id}`, type: 'message', createdAt: u.createdAt, unread: true, count: u.count, text: u.text, ...person(u._id) })),

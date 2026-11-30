@@ -1,0 +1,64 @@
+/* Live notification pop-ups (components/NotificationToasts.jsx). Theme colours, so every theme
+   and dark mode look right. Phones: under the top bar; desktop: top right. */
+.gp-toasts {
+  position: fixed;
+  z-index: 80;
+  top: calc(64px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .gp-toasts {
+    top: 20px;
+    left: auto;
+    right: 20px;
+    width: 22rem;
+  }
+}
+.gp-toast {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 12px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+  outline: 1px solid var(--border);
+  animation: gp-toast-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* A thin bar that runs out over the 4 seconds */
+.gp-toast-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: gp-toast-timer 4s linear both;
+}
+@keyframes gp-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+}
+@keyframes gp-toast-timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-toast,
+  .gp-toast-timer {
+    animation: none;
+  }
+}

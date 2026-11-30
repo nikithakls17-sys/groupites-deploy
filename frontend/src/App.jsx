@@ -28,6 +28,7 @@ import Me from './pages/Me';
 import MyPosts from './components/MyPosts';
 import FindTabs from './components/FindTabs';
 import University from './pages/University';
+import NotificationToasts from './components/NotificationToasts';
 import FeedbackButton from './components/FeedbackButton';
 import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
@@ -638,6 +639,27 @@ function App() {
       </main>
       {/* On every page, logged in or not */}
       <FeedbackButton />
+      {isLoggedIn && !splash && !setupLocked && (
+        <NotificationToasts
+          page={shownPage}
+          chatUserId={chatUser?.id ? String(chatUser.id) : null}
+          handlers={{
+            onOpenMessage: openChat,
+            onOpenConnections: () => setPage('connections'),
+            onOpenUniversity: () => setPage('university'),
+            onOpenPlans: () => setPage('myplans'),
+            onOpenPost: (post) => {
+              setFeedCategory(post.category);
+              setFocusPostId(post.id);
+              setPostFrom('notifications');
+              setDistance('any');
+              setPage('feed');
+            },
+            onChanged: badges.refresh,
+          }}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
       {tourOpen && isLoggedIn && !splash && !setupLocked && !uniOnboarding && <Tour onNavigate={tourNavigate} onClose={closeTour} />}
       {splash && <Splash leaving={splash === 'leaving'} />}
     </div>

@@ -4,6 +4,7 @@ import { getSocket } from '../services/socket';
 import { authHeaders } from '../utils/auth';
 import Avatar from '../components/Avatar';
 import NotificationSettings from '../components/NotificationSettings';
+import { openNotification } from '../utils/openNotification';
 import { Settings } from 'lucide-react';
 import { ICON } from '../components/icons';
 
@@ -17,7 +18,7 @@ const timeAgo = (iso) => {
 };
 
 // What each kind of notification says
-function describe(item) {
+export function describe(item) {
   switch (item.type) {
     case 'message':
       return {
@@ -111,24 +112,7 @@ export default function Notifications({ onOpenMessage, onOpenConnections, onOpen
     }
   };
 
-  const open = (item) => {
-    if (item.type === 'message') {
-      onOpenMessage?.({ id: item.userId, name: item.name, avatar: item.avatar });
-    } else if (item.type === 'interested') {
-      // Looking at the post counts as seeing who is interested
-      axios.post('/api/notifications/seen', { kind: 'interested' }, { headers: authHeaders() }).finally(() => onChanged?.());
-      onOpenPost?.({ id: item.postId, category: item.category });
-    } else if (item.type === 'reminder' || item.type === 'plan_changed') {
-      if (item.postId) onOpenPost?.({ id: item.postId, category: item.category });
-      else onOpenPlans?.();
-    } else if (item.type === 'campus_event' || item.type === 'calendar_connected') {
-      onOpenUniversity?.();
-    } else if (item.postId) {
-      onOpenPost?.({ id: item.postId, category: item.category });
-    } else {
-      onOpenConnections?.();
-    }
-  };
+  const open = (item) => openNotification(item, { onOpenMessage, onOpenConnections, onOpenUniversity, onOpenPlans, onOpenPost, onChanged });
 
   const anyUnread = items?.some((i) => i.unread);
 
