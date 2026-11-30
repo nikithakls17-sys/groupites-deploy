@@ -12,7 +12,8 @@ const API = process.env.API || 'http://localhost:5000';
 const BACKEND_DIR = path.join(__dirname, '..');
 const TIMEOUT_MS = 120000; // one script gets two minutes
 
-// Some tests leave messages behind (the paging test sends 120). Remove them so every run starts the same.
+// Some tests leave messages behind (the paging test sends 120), and notifications about test posts
+// they deleted. Remove them so every run starts the same.
 async function cleanUp() {
   if (!process.env.MONGO_URI) return;
   try {
@@ -20,6 +21,11 @@ async function cleanUp() {
     await mongoose.connection.db.collection('messages').deleteMany({
       $or: [{ text: { $regex: '^dm msg ' } }, { text: 'panel test msg' }],
     });
+    // Tests create posts that notify real accounts ("fits your skills") and then delete them:
+    // remove notifications about posts that no longer exist, so nobody is left with test junk
+    const db = mongoose.connection.db;
+    const postIds = (await db.collection('posts').find({}, { projection: { _id: 1 } }).toArray()).map((p) => p._id);
+    await db.collection('notifications').deleteMany({ post: { $ne: null, $nin: postIds } });
   } catch (err) {
     console.log(`(could not clean up test messages: ${err.message})`);
   } finally {
