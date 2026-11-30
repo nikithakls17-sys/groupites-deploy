@@ -3,6 +3,9 @@ import axios from 'axios';
 import { getSocket } from '../services/socket';
 import { authHeaders } from '../utils/auth';
 import Avatar from '../components/Avatar';
+import NotificationSettings from '../components/NotificationSettings';
+import { Settings } from 'lucide-react';
+import { ICON } from '../components/icons';
 
 const timeAgo = (iso) => {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -65,6 +68,7 @@ export default function Notifications({ onOpenMessage, onOpenConnections, onOpen
   const [items, setItems] = useState(null); // null until loaded
   const [error, setError] = useState('');
   const [marking, setMarking] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -135,15 +139,34 @@ export default function Notifications({ onOpenMessage, onOpenConnections, onOpen
           <h1 className="text-3xl font-semibold tracking-heading text-ink">Notifications</h1>
           <p className="text-base text-muted">Messages, connection requests, interest in your posts and things that fit your skills.</p>
         </div>
-        <button
-          type="button"
-          onClick={markAllRead}
-          disabled={marking || !anyUnread}
-          className="rounded-lg px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {marking ? 'Marking…' : 'Mark all as read'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSettings((v) => !v)}
+            aria-expanded={showSettings}
+            className={`flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-line ${showSettings ? 'bg-soft text-ink' : 'text-ink hover:bg-soft'}`}
+          >
+            <Settings {...ICON} size={16} />
+            Settings
+          </button>
+          <button
+            type="button"
+            onClick={markAllRead}
+            disabled={marking || !anyUnread}
+            className="min-h-9 rounded-lg px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {marking ? 'Marking…' : 'Mark all as read'}
+          </button>
+        </div>
       </div>
+
+      {/* What you're told about: the same switches as Settings > Notifications */}
+      {showSettings && (
+        <section aria-label="Notification settings" className="mb-6">
+          <p className="mb-2 text-sm text-muted">Choose what you’re told about. Switched-off kinds aren’t sent at all.</p>
+          <NotificationSettings onUnauthorized={onUnauthorized} />
+        </section>
+      )}
 
       {items === null && !error && <p className="text-base text-muted">Loading notifications…</p>}
 

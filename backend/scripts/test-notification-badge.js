@@ -49,6 +49,8 @@ async function call(method, url, token) {
     const del = await call('DELETE', `/api/posts/${live._id}`, tposter);
     check(del.status === 200 && !(await Notification.exists({ post: live._id })), 'deleting a post deletes the notifications about it');
     check((await call('GET', '/api/notifications', tme)).data.notifications === 0, 'so the badge clears');
+    const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'Notifications.jsx'), 'utf8');
+    check(/<NotificationSettings/.test(page) && /setShowSettings/.test(page), 'the Notifications page has its settings right there (Settings button)');
   } finally {
     await Notification.deleteMany({ user: me._id, text: { $in: ['live', 'held', 'gone', 'never existed'] } });
     await Post.deleteMany({ _id: { $in: posts.map((p) => p._id) } });
