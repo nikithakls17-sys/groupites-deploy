@@ -19,6 +19,7 @@ import { matchesAll, searchWords } from '../utils/search';
 import { ICON } from '../components/icons';
 import { EmptyState, LoadError, Loading } from '../components/PageStates';
 import PlanButton from '../components/PlanButton';
+import { safePosts } from '../utils/safeData';
 
 const MAX_IMAGES = 4; // matches backend/routes/posts.js
 const SEARCH_DELAY_MS = 300; // how long after typing stops the feed search asks the server
@@ -684,7 +685,8 @@ export default function Feed({
       .get('/api/posts', { params: { category, distance, sort, q: searched || undefined }, headers: authHeaders()})
       .then((res) => {
         if (cancelled) return;
-        const { posts, nextCursor } = res.data;
+        const posts = safePosts(res.data?.posts);
+        const nextCursor = res.data?.nextCursor || null;
         setResult({ key, posts, nextCursor, loadError: null, locationError: '' });
         setMoreError('');
         loadActivity(posts, () => cancelled);
@@ -747,7 +749,8 @@ export default function Feed({
                 params: { category, distance, sort, q: searched || undefined, cursor: result.nextCursor }, 
         headers: authHeaders(),
       });
-      const { posts, nextCursor } = res.data;
+      const posts = safePosts(res.data?.posts);
+      const nextCursor = res.data?.nextCursor || null;
       // Ignore the answer if the category or distance changed while it was loading
       setResult((prev) => {
         if (prev.key !== key) return prev;

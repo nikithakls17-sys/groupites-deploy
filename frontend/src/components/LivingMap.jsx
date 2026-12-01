@@ -16,6 +16,7 @@ import { draftFromEvent, eventTime } from '../utils/campusDraft';
 import { MAP_PITCH, mapStyle } from '../utils/mapStyle';
 import './LivingMap.css';
 import PlanButton from './PlanButton';
+import { safeMap } from '../utils/safeData';
 
 // What the map shows: stick figures (posts + people free now) and campus events. Each can be
 // turned off; the choice is remembered on this device.
@@ -134,8 +135,9 @@ export default function LivingMap({ onOpenPost, onEditProfile, onDraftPost, onUn
       .get('/api/map', { params: area ? { bbox: area } : undefined, headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
-        setData(res.data);
-        setCenter((c) => c || res.data.center);
+        const safe = safeMap(res.data);
+        setData(safe);
+        setCenter((c) => c || safe.center || null);
         setError(null);
       })
       .catch((err) => {

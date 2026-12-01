@@ -17,6 +17,7 @@ const Notification = require('../models/Notification');
 const Message = require('../models/Message');
 const CategoryCount = require('../models/CategoryCount');
 const { randomFigure } = require('../utils/figure');
+const { storeImages, deleteImages } = require('../utils/cloudinary');
 const { spotForNewPost, freeSpot, topicFromText } = require('../utils/mapPlaces');
 const { colors } = require('../../shared/figure.json');
 
@@ -64,7 +65,7 @@ const PEOPLE = [
   ['ravi', 'Ravi Shankar', 'bangalore', 'Open source contributor, mentor at weekend hackathons.', ['open source', 'coding', 'mentoring'], ''],
 ];
 
-// [handle, card, text, in person at (place key, or 'online'), days from now (null = no date), local hour, people needed [min, max]]
+// [handle, card, text, in person at (place key, or 'online'), days from now (null = no date), local hour, people needed [min, max], picture in scripts/demo-images]
 const POSTS = [
   ['maya', 'Tech', 'Hackathon this weekend: our team needs 1 more person, ideally someone who likes frontend. Pizza on us!', 'campus', 3, 10, [1, 1]],
   ['maya', 'Study Groups', 'Data structures study group before the midterm, bring your questions.', 'campus', 2, 18, [3, 6]],
@@ -74,7 +75,13 @@ const POSTS = [
   ['priya', 'Sports & Fitness', 'Beginner yoga on the lawn, bring a mat or a towel.', 'campus', 6, 8, [2, 10]],
   ['sam', 'Music', 'Guitar jam downtown: acoustic, easy songs, no pressure.', 'downtown', 2, 19, [2, 5]],
   ['sam', 'Music', 'Looking for a drummer for a small cover band.', 'online', null, null, [1, 1]],
-  ['lee', 'Arts & Crafts', 'Pottery night at the studio: I have two spare wheel slots.', 'downtown', 4, 18, [2, 2]],
+  // Arts & Crafts around UCM, each from a different person, over the next two weeks
+  ['lee', 'Arts & Crafts', 'Pottery night at the studio downtown: I have two spare wheel slots. Never thrown a bowl? I’ll show you, clay and aprons included.', 'downtown', 4, 18, [2, 2], 'pottery-night.jpg'],
+  ['noor', 'Arts & Crafts', 'Painting meetup at Pertle Springs: watercolors by the lake. I’ll bring extra brushes and paper, just bring something to sit on.', 'pertle', 6, 16, [2, 8]],
+  ['priya', 'Arts & Crafts', 'Crochet circle in the library lounge: total beginners welcome, I have spare hooks and yarn. We’ll start with a simple granny square.', 'campus', 3, 18, [3, 8]],
+  ['alex', 'Arts & Crafts', 'Need one more for craft night! Four of us are painting tote bags downtown and the kit came with five. Materials covered.', 'downtown', 5, 19, [1, 1]],
+  ['sam', 'Arts & Crafts', 'Skill swap: I’ll teach you guitar basics if you can teach me sketching. An hour each, coffee on me.', 'campus', 8, 17, [1, 1]],
+  ['devon', 'Arts & Crafts', 'Candle-making evening: soy wax, jars and scents provided. Make two candles to take home.', 'downtown', 11, 18, [3, 6]],
   ['alex', 'Gaming', 'Board game night: Catan, Codenames and snacks.', 'downtown', 3, 19, [3, 6]],
   ['alex', 'Food & Cooking', 'Coffee and a chat at the café on Pine Street?', 'downtown', 1, 10, [1, 3]],
   ['riley', 'Outdoors', 'Morning hike at Pertle Springs, about 5 miles.', 'pertle', 2, 8, [2, 6]],
@@ -125,7 +132,9 @@ function figuresFor(people) {
 async function removeDemo() {
   const ids = (await User.find({ email: EMAIL }).select('_id').lean()).map((u) => u._id);
   if (!ids.length) return { users: 0, posts: 0 };
-  const postIds = (await Post.find({ author: { $in: ids } }).select('_id').lean()).map((p) => p._id);
+  const demoPosts = await Post.find({ author: { $in: ids } }).select('_id images').lean();
+  const postIds = demoPosts.map((p) => p._id);
+  await deleteImages(demoPosts.flatMap((p) => p.images || []).filter((u) => /^https?:/.test(u))).catch(() => {}); // pictures on Cloudinary
   await Promise.all([
     Interest.deleteMany({ $or: [{ user: { $in: ids } }, { post: { $in: postIds } }] }),
     FreeNow.deleteMany({ user: { $in: ids } }),
@@ -168,7 +177,14 @@ async function addDemo() {
   );
   const byHandle = Object.fromEntries(PEOPLE.map(([handle], i) => [handle, users[i]]));
 
-  const posts = POSTS.map(([handle, category, text, where, days, hour, [min, max]], i) => {
+  // Pictures go where the app keeps post photos: Cloudinary when its keys are set, otherwise the database
+  const pictures = {};
+  for (const file of new Set(POSTS.map((p) => p[7]).filter(Boolean))) {
+    const bytes = require('node:fs').readFileSync(require('node:path').join(__dirname, 'demo-images', file));
+    [pictures[file]] = await storeImages([`data:image/jpeg;base64,${bytes.toString('base64')}`]);
+  }
+
+  const posts = POSTS.map(([handle, category, text, where, days, hour, [min, max], picture], i) => {
     const author = byHandle[handle];
     const online = where === 'online';
     const place = PLACES[online ? PEOPLE.find((p) => p[0] === handle)[2] : where];
@@ -185,6 +201,7 @@ async function addDemo() {
       peopleNeededMin: min,
       peopleNeededMax: max,
       bubbleTopic: topicFromText({ text, category }) || '',
+      images: picture ? [pictures[picture]] : [],
       status: 'live',
       moderation: { by: 'demo', reason: 'Example data', checkedAt: new Date() },
       createdAt: new Date(Date.now() - (i + 1) * 3 * HOUR),

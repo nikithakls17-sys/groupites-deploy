@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import { applyMode, applyTheme, getStoredMode, getStoredTheme } from './utils/theme'
 import { API_URL } from './utils/api'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 
 // Every page calls axios with paths like '/api/posts'; on the live site they go to the backend's URL
 if (API_URL) axios.defaults.baseURL = API_URL
@@ -15,6 +16,8 @@ applyMode(getStoredMode())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

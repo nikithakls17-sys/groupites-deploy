@@ -10,6 +10,7 @@ import { authHeaders } from '../utils/auth';
 import { timeAgo } from '../utils/time';
 import { ICON } from './icons';
 import { EmptyState, LoadError, Loading } from './PageStates';
+import { safeNearby } from '../utils/safeData';
 
 const METERS_PER_MILE = 1609.344;
 // Free map pictures from OpenStreetMap; their rules ask for the credit line in the corner
@@ -119,7 +120,7 @@ export default function NearbyMap({ onOpenPost, onOpenCards, onEditProfile, onUn
       .get('/api/nearby', { params: { category: category || undefined }, headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
-        setData(res.data);
+        setData(safeNearby(res.data));
         setFilterError('');
       })
       .catch((err) => {

@@ -10,6 +10,7 @@ import TagChips from '../components/TagChips';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { ArrowLeft, GraduationCap, MapPin, MessageCircle } from 'lucide-react';
 import { ICON } from '../components/icons';
+import { safePerson } from '../utils/safeData';
 
 // View of another member's profile, opened from a feed post or a search result,
 // with Message and Connect buttons. App.jsx renders it with key={userId}, so state starts fresh per user.
@@ -22,7 +23,7 @@ export default function UserProfile({ userId, onBack, backLabel = 'Back to feed'
     axios
       .get(`/api/users/${userId}`, { headers: authHeaders() })
       .then((res) => {
-        if (!cancelled) setUser(res.data);
+        if (!cancelled) setUser(safePerson(res.data));
       })
       .catch((err) => {
         if (cancelled) return;

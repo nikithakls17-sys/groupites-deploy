@@ -5,6 +5,7 @@ import { authHeaders, getCurrentUserId } from '../utils/auth';
 import { PostCard } from './Feed';
 import { ICON } from '../components/icons';
 import { LoadError, Loading } from '../components/PageStates';
+import { safePost } from '../utils/safeData';
 
 // Lazy-loaded: the map library only downloads when a post page opens
 const PostMap = lazy(() => import('../components/PostMap'));
@@ -31,7 +32,8 @@ export default function PostPage({ postId, backLabel, onBack, onBrowseCards, onO
       .get(`/api/posts/${postId}`, options)
       .then((res) => {
         if (cancelled) return;
-        setPost(res.data);
+        if (!res.data?.id) throw new Error('No such post');
+        setPost(safePost(res.data));
         setStatus('ready');
         // The extras: the page still shows if these fail
         axios

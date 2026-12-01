@@ -73,6 +73,13 @@ const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'seed
   check(dated.length > 20 && dated.every((p) => p.eventDate > Date.now() && p.eventDate < Date.now() + 14 * DAY), 'dates over the next two weeks');
   check(new Set(posts.map((p) => p.peopleNeededMax)).size >= 4, 'different numbers of people needed');
   check(posts.some((p) => /hackathon/i.test(p.text) && p.peopleNeededMax === 1), 'including a hackathon team that needs 1 more');
+  const byId = Object.fromEntries(people.map((u) => [String(u._id), u]));
+  const crafts = posts.filter((p) => p.category === 'Arts & Crafts' && byId[String(p.author)].city === 'Warrensburg' && p.mode === 'in-person');
+  check(crafts.length >= 5 && new Set(crafts.map((p) => String(p.author))).size === crafts.length, `at least 5 Arts & Crafts posts around UCM, each from a different person (${crafts.length})`);
+  check(crafts.every((p) => p.eventDate > Date.now() && p.eventDate < Date.now() + 14 * DAY), 'all within the next two weeks');
+  check(['paint', 'crochet', 'pottery', 'one more', 'skill swap'].every((w) => crafts.some((p) => p.text.toLowerCase().includes(w))), 'painting, crochet, pottery, "need one more" and a skill swap');
+  const pictured = crafts.filter((p) => p.images?.length);
+  check(pictured.length >= 1 && /^(https:\/\/res\.cloudinary\.com\/|data:image\/jpeg;base64,)/.test(pictured[0].images[0]), 'one has a picture, stored where the app keeps post photos');
   check(posts.filter((p) => p.mode === 'in-person').every((p) => p.location?.lat), 'in-person posts are on the map');
   check((await FreeNow.countDocuments({ user: { $in: people.map((u) => u._id) } })) >= 4, 'some are “free right now”');
 

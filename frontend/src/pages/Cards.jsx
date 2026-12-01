@@ -5,6 +5,7 @@ import { FEED_CATEGORIES } from '../data/taxonomy';
 import { authHeaders } from '../utils/auth';
 import DistanceFilter, { NoLocationNotice } from '../components/DistanceFilter';
 import { ICON } from '../components/icons';
+import { list, obj } from '../utils/safeData';
 
 const buttonClass =
   'flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-soft';
@@ -53,7 +54,7 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
     axios
       .get('/api/tags/my-cards', { headers: authHeaders() })
       .then((res) => {
-        if (!cancelled) setMyCards(res.data.cards);
+        if (!cancelled) setMyCards(list(res.data?.cards));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -71,7 +72,7 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
       .get('/api/posts/categories', { params: { distance }, headers: authHeaders() })
       .then((res) => {
         if (cancelled) return;
-        setCounts(res.data);
+        setCounts(obj(res.data));
         setLocationError('');
       })
       .catch((err) => {
@@ -88,7 +89,7 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
   const mine = FEED_CATEGORIES.filter((c) => myCards?.includes(c.name));
   const others = FEED_CATEGORIES.filter((c) => !myCards?.includes(c.name));
   const tile = (cat) => (
-    <CardTile key={cat.name} cat={cat} count={counts?.[cat.name]} distance={distance} onOpen={onOpenCategory} />
+    <CardTile key={cat.name} cat={cat} count={Number(counts?.[cat.name]) || 0} distance={distance} onOpen={onOpenCategory} />
   );
 
   return (
@@ -116,6 +117,14 @@ export default function Cards({ distance, onDistanceChange, onEditInterests, onO
           <DistanceFilter value={distance} onChange={onDistanceChange} />
           {locationError && <NoLocationNotice message={locationError} />}
         </div>
+
+        {/* Nobody has posted yet (a brand-new site): say so instead of a wall of "0 posts" */}
+        {counts && !locationError && Object.values(counts).every((n) => !Number(n)) && (
+          <p className="mt-6 rounded-xl bg-surface px-4 py-3 text-base text-ink ring-1 ring-line">
+            <span className="font-semibold">No posts yet{distance === 'any' ? '' : ' near you'}.</span>{' '}
+            <span className="text-muted">Open a card and be the first to post something.</span>
+          </p>
+        )}
 
         {/* Wait for My Cards before showing anything, so cards don't jump between sections */}
         {myCards === null && <p className="mt-8 text-base text-muted">Loading cards…</p>}

@@ -34,6 +34,7 @@ import { disconnectSocket } from './services/socket';
 import { authHeaders } from './utils/auth';
 import { applyMode, applyTheme, fromAccount, getStoredMode, getStoredTheme } from './utils/theme';
 import useNotifications from './utils/useNotifications';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Lazy-loaded so its code only downloads when someone opens their profile.
 // (Its place lists come from /api/places one at a time, see utils/places.js.)
@@ -644,7 +645,7 @@ function App() {
       <main className="min-w-0 flex-1 pb-16 sm:pb-0">
         {isLoggedIn && !setupLocked && ['find', 'cards', 'myposts', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
         {((setupLocked && ['profile', 'interests'].includes(shownPage)) || (uniOnboarding && shownPage === 'myuniversity')) && <SetupSteps setup={setup} university={uniOnboarding} />}
-        {renderPage()}
+        <ErrorBoundary resetKey={shownPage}>{renderPage()}</ErrorBoundary>
       </main>
       {/* On every page, logged in or not */}
       <FeedbackButton />
