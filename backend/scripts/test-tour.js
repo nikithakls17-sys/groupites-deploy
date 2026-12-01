@@ -61,6 +61,9 @@ async function call(method, url, token, body) {
     check(/!setupLocked && !uniOnboarding && <Tour/.test(app), 'never in the middle of setup');
     check(/startTour/.test(read('pages/Settings.jsx')) && /Replay the tour/.test(read('pages/Settings.jsx')), 'Replay the tour in Settings');
     check(/startTour/.test(read('pages/About.jsx')) && /Replay the tour/.test(read('pages/About.jsx')), 'and on the About page');
+    // A new account stays in setup until Finish is pressed (setup.done turns true at the first skill)
+    const appSrc = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'frontend', 'src', 'App.jsx'), 'utf8');
+    check(/setupMode=\{setupLocked \|\| inSetup\}/.test(appSrc), 'a brand-new account keeps "Finish setup" after adding its first skill, so the university step and the tour follow');
   } finally {
     await User.deleteOne({ _id: user._id });
     await mongoose.disconnect();

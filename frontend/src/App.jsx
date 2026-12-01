@@ -114,6 +114,10 @@ function App() {
   const [tourOpen, setTourOpen] = useState(false); // the first-time walkthrough
   const tourChecked = useRef(false); // asked the account once this session
   const tourPending = useRef(false); // the account hasn't had the tour yet
+  // Still in first-time setup until "Finish setup" is pressed. setup.done turns true as soon as the
+  // first skill is added, which used to turn the button into "See my cards" and skip the
+  // university step and the tour for every new account.
+  const [inSetup, setInSetup] = useState(false);
   const setupLocked = isLoggedIn && setup !== null && !setup.done;
   // Full-screen "Building the name" screen: 'on' | 'leaving' | null. Shown on first load until the
   // API answers (Render's free server can take ~50 s to wake), and for a moment when opening Home.
@@ -160,6 +164,7 @@ function App() {
         if (saved.theme) setTheme(applyTheme(saved.theme));
         if (saved.mode) setMode(applyMode(saved.mode));
         setSetup(res.data.setup);
+        if (res.data.setup && !res.data.setup.done) setInSetup(true);
         setVerified(Boolean(res.data.verified));
         tourPending.current = !res.data.tourDoneAt;
         // Logging in with setup already done and no tour yet: the walkthrough
@@ -207,6 +212,7 @@ function App() {
         // Stay on Skills & Interests until they press Finish, even if a locked page was asked for
         setPage((p) => (SETUP_LOCKED_PAGES.includes(p) ? 'interests' : p));
         setSetup(res.data.setup);
+        if (res.data.setup && !res.data.setup.done) setInSetup(true);
         setVerified(Boolean(res.data.verified));
         tourPending.current = !res.data.tourDoneAt; // opened when setup ends, not halfway
         setIsAdmin(Boolean(res.data.isAdmin));
@@ -272,6 +278,7 @@ function App() {
     window.localStorage.removeItem('groupites-token');
     disconnectSocket();
     setIsLoggedIn(false);
+    setInSetup(false);
     setSetup(null);
     setIsAdmin(false);
     setPage('home');
@@ -283,6 +290,7 @@ function App() {
     window.localStorage.removeItem('groupites-token');
     disconnectSocket();
     setIsLoggedIn(false);
+    setInSetup(false);
     setPage('login');
   }, []);
 
@@ -530,9 +538,10 @@ function App() {
       case 'interests':
         return (
           <Interests
-            setupMode={setupLocked}
+            setupMode={setupLocked || inSetup}
             onTagsChange={refreshSetup}
             onDone={(fromSetup) => {
+              setInSetup(false);
               // Step 3 of setup (optional): your university, for students who haven't verified yet
               if (fromSetup && !verified) {
                 setUniOnboarding(true);
