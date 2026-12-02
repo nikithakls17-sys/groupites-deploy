@@ -527,9 +527,12 @@ function App() {
         return (
           <SignUp
             onShowAbout={() => setPage('about')}
-            // New accounts go straight into the walkthrough (it starts on Home). A university email's
+            // New accounts see the logo screen, then go straight into the walkthrough. A university email's
             // code is entered on Me > University, which the walkthrough points to.
-            onSignUpSuccess={(token) => handleLoginSuccess(token, 'home')}
+            onSignUpSuccess={(token) => {
+              showSplash(1800); // the Groupites logo and name first, then the walkthrough
+              handleLoginSuccess(token, 'home');
+            }}
             onShowLogin={() => setPage('login')}
           />
         );

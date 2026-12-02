@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { ICON } from './icons';
 import { LogoMark } from './Logo';
 import './Tour.css';
 
 // The first-time walkthrough. It opens each page for you, dims everything around it and explains
 // it in a sentence or two. It never asks you to tap or fill anything in and never blocks the page
-// (clicks go through); Skip or Esc ends it any time. Replay it from Settings or the About page.
+// (clicks go through): on desktop the tip sits on the dimmed side menu, on phones the page gets room
+// to scroll above it, and "Hide" shrinks it to a small pill. Skip or Esc ends it any time.
+// Replay it from Settings or the About page.
 //   onNavigate(page): open that page;  onClose(finished): the tour ended (finished or skipped)
 export const TOUR_STEPS = [
   { page: 'profile', title: 'Your profile', text: 'This is you: your name, photo-free stick figure and where you are.' },
@@ -36,8 +38,29 @@ function pageArea() {
 export default function Tour({ onNavigate, onClose }) {
   const [step, setStep] = useState(0); // TOUR_STEPS.length = the last "You're all set!" screen
   const [area, setArea] = useState(null);
+  const [small, setSmall] = useState(false); // shrunk to a pill so nothing is covered
   const next = useRef(null);
+  const card = useRef(null);
   const last = step === TOUR_STEPS.length;
+  // Desktop: the side menu is dimmed, so the tip sits there instead of on top of the page
+  const side = area && area.left >= 200 ? area.left : 0;
+
+  // Phones (no side menu): give the page room at the bottom so everything can scroll above the tip
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (!main || side || last) return undefined;
+    const before = main.style.paddingBottom;
+    const fit = () => {
+      main.style.paddingBottom = `${(card.current?.offsetHeight || 0) + 96}px`;
+    };
+    fit();
+    const watch = typeof ResizeObserver !== 'undefined' && card.current ? new ResizeObserver(fit) : null;
+    if (watch) watch.observe(card.current);
+    return () => {
+      watch?.disconnect();
+      main.style.paddingBottom = before;
+    };
+  }, [side, last, small]);
 
   // Open the page for this step
   useEffect(() => {
@@ -76,7 +99,28 @@ export default function Tour({ onNavigate, onClose }) {
       ) : (
         <div className="gp-tour-dim" aria-hidden="true" />
       )}
-      <div role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text" className={`gp-tour-card ${last ? 'gp-tour-card-center' : ''}`}>
+      {small && !last ? (
+        <button
+          type="button"
+          onClick={() => setSmall(false)}
+          className="gp-tour-pill"
+          style={side ? { left: 12, right: 'auto', width: side - 24 } : undefined}
+          aria-label={`Show the tour tip: ${s.title}, step ${step + 1} of ${TOUR_STEPS.length}`}
+        >
+          <span className="min-w-0 flex-1 truncate text-left">
+            Tour {step + 1} of {TOUR_STEPS.length}: {s.title}
+          </span>
+          <ChevronUp {...ICON} size={16} />
+        </button>
+      ) : (
+        <div
+          ref={card}
+          role="dialog"
+          aria-labelledby="tour-title"
+          aria-describedby="tour-text"
+          className={`gp-tour-card ${last ? 'gp-tour-card-center' : ''} ${side && !last ? 'gp-tour-card-side' : ''}`}
+          style={side && !last ? { width: side - 24 } : undefined}
+        >
         {last ? (
           <>
             <LogoMark size={56} className="mx-auto" />
@@ -102,9 +146,14 @@ export default function Tour({ onNavigate, onClose }) {
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                 {step + 1} of {TOUR_STEPS.length}
               </p>
-              <button type="button" onClick={() => onClose(false)} aria-label="Skip the tour" className="-mr-1 -mt-1 flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-soft">
-                <X {...ICON} size={16} />
-              </button>
+              <span className="-mr-1 -mt-1 flex">
+                <button type="button" onClick={() => setSmall(true)} aria-label="Hide the tip" title="Hide the tip" className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-soft">
+                  <ChevronDown {...ICON} size={16} />
+                </button>
+                <button type="button" onClick={() => onClose(false)} aria-label="Skip the tour" title="Skip the tour" className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-soft">
+                  <X {...ICON} size={16} />
+                </button>
+              </span>
             </div>
             <h2 id="tour-title" className="mt-1 text-lg font-semibold text-ink">
               {s.title}
@@ -112,7 +161,7 @@ export default function Tour({ onNavigate, onClose }) {
             <p id="tour-text" className="mt-1 text-sm text-ink">
               {s.text}
             </p>
-            <div className="mt-4 flex items-center justify-between gap-2">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <button type="button" onClick={() => onClose(false)} className="text-sm font-medium text-muted hover:text-ink hover:underline">
                 Skip
               </button>
@@ -136,7 +185,8 @@ export default function Tour({ onNavigate, onClose }) {
             </div>
           </>
         )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

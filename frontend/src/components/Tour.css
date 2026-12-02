@@ -49,6 +49,41 @@
     margin: 0;
   }
 }
+/* Desktop: on the dimmed side menu, bottom left, so the page itself stays uncovered */
+@media (min-width: 640px) {
+  .gp-tour-card-side {
+    left: 12px;
+    right: auto;
+    bottom: 16px;
+    padding: 14px 16px;
+  }
+}
+/* "Hide": the tip shrunk to a small pill */
+.gp-tour-pill {
+  pointer-events: auto;
+  position: fixed;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+  animation: gp-tour-in 200ms ease-out both;
+}
+@media (min-width: 640px) {
+  .gp-tour-pill {
+    right: 28px;
+    bottom: 16px;
+  }
+}
 .gp-tour-card-center {
   top: 50%;
   bottom: auto;
@@ -94,7 +129,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gp-tour-spot,
-  .gp-tour-card {
+  .gp-tour-card,
+  .gp-tour-pill {
     transition: none;
     animation: none;
   }
