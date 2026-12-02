@@ -23,8 +23,7 @@ check(/<VerifyEmail/.test(page) && /Verify your university email/.test(page), 's
 check(/<ConnectCalendar/.test(page) && !/How to link/.test(page), 'step 2: we look for the campus calendar ourselves (ConnectCalendar), no instructions list');
 check(/calendar is connected/.test(page) && /See the events/.test(page), 'when it’s connected it says so, with a way to the events');
 check(/Verify your university email first/.test(page), 'without a verified email, step 2 says to verify first');
-check(/fromSetup && !verified/.test(app) && /setPage\('myuniversity'\)/.test(app) && /onDone\?\.\(setupMode\)/.test(read('pages/Interests.jsx')), 'after setup, unverified students land on it as step 3');
-check(/Skip for now/.test(page) && /Your university \(optional\)/.test(read('components/SetupSteps.jsx')) && /Step \{stepNumber\} of 3/.test(read('components/SetupSteps.jsx')), 'it’s an optional step 3 of 3 that can be skipped');
+check(/page: 'myuniversity'/.test(read('components/Tour.jsx')) && /Verify your school email/.test(read('components/Tour.jsx')), 'the walkthrough after sign-up shows new members this page');
 check(/onVerify=\{\(\) => setPage\('myuniversity'\)\}/.test(app), 'Find › University’s “Verify” button goes there too');
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');

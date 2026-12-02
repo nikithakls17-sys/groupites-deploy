@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import SideNav from './components/SideNav';
-import SetupSteps from './components/SetupSteps';
 import Home from './pages/Home';
 import Cards from './pages/Cards';
 import Feed from './pages/Feed';
@@ -17,7 +16,6 @@ import Notifications from './pages/Notifications';
 import { EMPTY_SEARCH } from './utils/findSearch';
 import Interests from './pages/Interests';
 import PostPage from './pages/PostPage';
-import { Loading } from './components/PageStates';
 import Splash from './components/Splash';
 import Login from './pages/Login';
 import SignUp from './pages/SignUp';
@@ -44,9 +42,6 @@ const Settings = lazy(() => import('./pages/Settings'));
 
 // Pages only logged-in users can open
 const PROTECTED_PAGES = ['university', 'character', 'newpost', 'me', 'myposts', 'cards', 'feed', 'user', 'messages', 'profile', 'interests', 'find', 'connections', 'notifications', 'myplans', 'myuniversity', 'post', 'verify', 'admin'];
-
-// Pages that stay locked until setup is done: profile first, then skills & interests
-const SETUP_LOCKED_PAGES = ['university', 'newpost', 'cards', 'feed', 'user', 'find', 'messages', 'connections', 'notifications', 'post'];
 
 // Address bar path for each page. Feed and user profiles hang off /cards
 // because they need state (which category / which user) a URL doesn't carry.
@@ -107,19 +102,9 @@ function App() {
   });
   const [theme, setTheme] = useState(getStoredTheme); // main.jsx already applied it
   const [mode, setMode] = useState(getStoredMode); // light | dark | system (Settings > Appearance)
-  // Onboarding progress from the server: { profile, interests, done, next }; null until known
-  const [setup, setSetup] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false); // shows the Admin page (utils/admin.js on the server)
-  const [verified, setVerified] = useState(false); // a verified student (from /api/users/me)
-  const [uniOnboarding, setUniOnboarding] = useState(false); // step 3 of setup: Me > University
   const [tourOpen, setTourOpen] = useState(false); // the first-time walkthrough
   const tourChecked = useRef(false); // asked the account once this session
-  const tourPending = useRef(false); // the account hasn't had the tour yet
-  // Still in first-time setup until "Finish setup" is pressed. setup.done turns true as soon as the
-  // first skill is added, which used to turn the button into "See my cards" and skip the
-  // university step and the tour for every new account.
-  const [inSetup, setInSetup] = useState(false);
-  const setupLocked = isLoggedIn && setup !== null && !setup.done;
   // Full-screen "Building the name" screen: 'on' | 'leaving' | null. Shown on first load until the
   // API answers (Render's free server can take ~50 s to wake), and for a moment when opening Home.
   const [splash, setSplash] = useState('on');
@@ -152,7 +137,8 @@ function App() {
   }, [hideSplash]);
 
   // Once logged in, use the theme saved on the profile so it follows the user between browsers,
-  // and find out which setup steps are still to do
+  // and open the walkthrough straight away for an account that hasn't had it (no setup steps first:
+  // the profile, skills and university can be filled in any time)
   useEffect(() => {
     if (!isLoggedIn) return;
     let cancelled = false;
@@ -164,19 +150,14 @@ function App() {
         const saved = fromAccount(res.data.theme, res.data.themeMode);
         if (saved.theme) setTheme(applyTheme(saved.theme));
         if (saved.mode) setMode(applyMode(saved.mode));
-        setSetup(res.data.setup);
-        if (res.data.setup && !res.data.setup.done) setInSetup(true);
-        setVerified(Boolean(res.data.verified));
-        tourPending.current = !res.data.tourDoneAt;
-        // Logging in with setup already done and no tour yet: the walkthrough
-        if (!tourChecked.current && res.data.setup?.done) {
+        if (!tourChecked.current) {
           tourChecked.current = true;
           if (!res.data.tourDoneAt) setTourOpen(true);
         }
         setIsAdmin(Boolean(res.data.isAdmin));
       })
-      // Pages handle expired tokens themselves; the server still blocks posting until setup is done
-      .catch(() => !cancelled && setSetup({ profile: true, interests: true, done: true, next: null }));
+      // Pages handle expired tokens themselves
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -194,7 +175,6 @@ function App() {
   }, []);
   const closeTour = useCallback(() => {
     setTourOpen(false);
-    tourPending.current = false;
     axios.put('/api/users/me/tour', { done: true }, { headers: authHeaders() }).catch(() => {});
   }, []);
 
@@ -205,24 +185,7 @@ function App() {
     if (timezone) axios.put('/api/plans/my-timezone', { timezone }, { headers: authHeaders() }).catch(() => {});
   }, [isLoggedIn]);
 
-  // Re-check after the profile or skills change (stable, so pages can depend on it)
-  const refreshSetup = useCallback(() => {
-    axios
-      .get('/api/users/me', { headers: authHeaders() })
-      .then((res) => {
-        // Stay on Skills & Interests until they press Finish, even if a locked page was asked for
-        setPage((p) => (SETUP_LOCKED_PAGES.includes(p) ? 'interests' : p));
-        setSetup(res.data.setup);
-        if (res.data.setup && !res.data.setup.done) setInSetup(true);
-        setVerified(Boolean(res.data.verified));
-        tourPending.current = !res.data.tourDoneAt; // opened when setup ends, not halfway
-        setIsAdmin(Boolean(res.data.isAdmin));
-      })
-      .catch(() => {});
-  }, []);
-
-  // Setup not finished: a locked page shows the step you're on instead
-  const shownPage = setupLocked && SETUP_LOCKED_PAGES.includes(page) ? setup.next : page;
+  const shownPage = page;
 
   // Unread counts for the side-menu badges (live, and cleared when the page is opened)
   const badges = useNotifications({
@@ -279,8 +242,8 @@ function App() {
     window.localStorage.removeItem('groupites-token');
     disconnectSocket();
     setIsLoggedIn(false);
-    setInSetup(false);
-    setSetup(null);
+    tourChecked.current = false; // the next account to log in or sign up gets its own check
+    setTourOpen(false);
     setIsAdmin(false);
     setPage('home');
   };
@@ -291,7 +254,8 @@ function App() {
     window.localStorage.removeItem('groupites-token');
     disconnectSocket();
     setIsLoggedIn(false);
-    setInSetup(false);
+    tourChecked.current = false;
+    setTourOpen(false);
     setPage('login');
   }, []);
 
@@ -318,10 +282,6 @@ function App() {
   const renderPage = () => {
     // Logged out: protected pages fall back to the login page
     const current = !isLoggedIn && PROTECTED_PAGES.includes(shownPage) ? 'login' : shownPage;
-    // Don't flash a locked page while we find out where setup is
-    if (isLoggedIn && SETUP_LOCKED_PAGES.includes(current) && setup === null) {
-      return <Loading label="Loading…" className="p-8" />;
-    }
     switch (current) {
       case 'cards':
         return (
@@ -539,31 +499,14 @@ function App() {
       case 'interests':
         return (
           <Interests
-            setupMode={setupLocked || inSetup}
-            onTagsChange={refreshSetup}
-            onDone={(fromSetup) => {
-              setInSetup(false);
-              // Step 3 of setup (optional): your university, for students who haven't verified yet
-              if (fromSetup && !verified) {
-                setUniOnboarding(true);
-                setPage('myuniversity');
-              } else {
-                setPage('cards');
-                if (fromSetup && tourPending.current) setTourOpen(true); // new members: right after setup
-              }
-            }}
+            onDone={() => setPage('cards')}
             onUnauthorized={handleUnauthorized}
           />
         );
       case 'myuniversity':
         return (
           <MyUniversity
-            onboarding={uniOnboarding}
-            onContinue={() => {
-              setUniOnboarding(false);
-              setPage('cards');
-              if (tourPending.current) setTourOpen(true); // new members: right after setup
-            }}
+            onContinue={() => setPage('cards')}
             onOpenEvents={() => setPage('university')}
             onUnauthorized={handleUnauthorized}
           />
@@ -584,8 +527,9 @@ function App() {
         return (
           <SignUp
             onShowAbout={() => setPage('about')}
-            // A university email gets a code first (pages/Verify.jsx); everyone else goes to Profile
-            onSignUpSuccess={(token, verification) => handleLoginSuccess(token, verification?.needed ? 'verify' : 'profile')}
+            // New accounts go straight into the walkthrough (it starts on Home). A university email's
+            // code is entered on Me > University, which the walkthrough points to.
+            onSignUpSuccess={(token) => handleLoginSuccess(token, 'home')}
             onShowLogin={() => setPage('login')}
           />
         );
@@ -597,14 +541,7 @@ function App() {
             }
           >
             <Profile
-              setupMode={setupLocked}
               onEditInterests={() => setPage('interests')}
-              onSaved={(saved) => {
-                setSetup(saved.setup);
-                // During setup, saving the profile moves straight on to step 2
-                if (saved.setup?.next === 'interests') setPage('interests');
-                else if (SETUP_LOCKED_PAGES.includes(page)) setPage('profile');
-              }}
               onUnauthorized={handleUnauthorized}
             />
           </Suspense>
@@ -638,18 +575,16 @@ function App() {
           setPage(next);
         }}
         isLoggedIn={isLoggedIn}
-        setupLocked={setupLocked}
         badges={badges}
       />
       {/* Phones: room at the bottom for the tab bar */}
       <main className="min-w-0 flex-1 pb-16 sm:pb-0">
-        {isLoggedIn && !setupLocked && ['find', 'cards', 'myposts', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
-        {((setupLocked && ['profile', 'interests'].includes(shownPage)) || (uniOnboarding && shownPage === 'myuniversity')) && <SetupSteps setup={setup} university={uniOnboarding} />}
+        {isLoggedIn && ['find', 'cards', 'myposts', 'university'].includes(shownPage) && <FindTabs page={shownPage} onChange={setPage} />}
         <ErrorBoundary resetKey={shownPage}>{renderPage()}</ErrorBoundary>
       </main>
       {/* On every page, logged in or not */}
       <FeedbackButton />
-      {isLoggedIn && !splash && !setupLocked && (
+      {isLoggedIn && !splash && (
         <NotificationToasts
           page={shownPage}
           chatUserId={chatUser?.id ? String(chatUser.id) : null}
@@ -670,7 +605,7 @@ function App() {
           onUnauthorized={handleUnauthorized}
         />
       )}
-      {tourOpen && isLoggedIn && !splash && !setupLocked && !uniOnboarding && <Tour onNavigate={tourNavigate} onClose={closeTour} />}
+      {tourOpen && isLoggedIn && !splash && <Tour onNavigate={tourNavigate} onClose={closeTour} />}
       {splash && <Splash leaving={splash === 'leaving'} />}
     </div>
   );

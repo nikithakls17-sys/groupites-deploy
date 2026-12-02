@@ -57,13 +57,12 @@ async function call(method, url, token, body) {
 
     // --- When it shows, and Replay ---
     const app = read('App.jsx');
-    check(/if \(!res\.data\.tourDoneAt\) setTourOpen\(true\)/.test(app) && /\/api\/users\/me\/tour/.test(app), 'shown once, after setup, until finished or skipped');
-    check(/!setupLocked && !uniOnboarding && <Tour/.test(app), 'never in the middle of setup');
+    check(/if \(!res\.data\.tourDoneAt\) setTourOpen\(true\)/.test(app) && /\/api\/users\/me\/tour/.test(app), 'shown once, until finished or skipped');
+    check(/onSignUpSuccess=\{\(token\) => handleLoginSuccess\(token, 'home'\)\}/.test(app) && /tourOpen && isLoggedIn && !splash && <Tour/.test(app), 'a new account goes straight into the walkthrough after sign-up');
+    check(!/setupLocked|SETUP_LOCKED_PAGES|uniOnboarding|SetupSteps/.test(app), 'no setup steps first: nothing is locked behind Profile or Skills');
+    check(/tourChecked\.current = false/.test(app), 'logging out and signing up again checks the new account too');
     check(/startTour/.test(read('pages/Settings.jsx')) && /Replay the tour/.test(read('pages/Settings.jsx')), 'Replay the tour in Settings');
     check(/startTour/.test(read('pages/About.jsx')) && /Replay the tour/.test(read('pages/About.jsx')), 'and on the About page');
-    // A new account stays in setup until Finish is pressed (setup.done turns true at the first skill)
-    const appSrc = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'frontend', 'src', 'App.jsx'), 'utf8');
-    check(/setupMode=\{setupLocked \|\| inSetup\}/.test(appSrc), 'a brand-new account keeps "Finish setup" after adding its first skill, so the university step and the tour follow');
   } finally {
     await User.deleteOne({ _id: user._id });
     await mongoose.disconnect();
