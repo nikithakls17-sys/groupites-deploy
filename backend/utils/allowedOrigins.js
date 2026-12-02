@@ -1,13 +1,13 @@
 // Websites allowed to call the API from a browser: only the Groupites frontend.
 // Set CLIENT_ORIGINS in .env (comma separated) for a deployed frontend;
-// otherwise the Vite dev server addresses are allowed.
+// otherwise the Vite dev server addresses are allowed (5173), and `npm run preview` (4173).
 // In a GitHub Codespace the browser opens the frontend at https://<codespace>-5173.<domain>;
 // GitHub sets CODESPACE_NAME and the domain itself, so that address is allowed automatically.
 const CODESPACE_ORIGIN =
   process.env.CODESPACE_NAME && process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
     ? `https://${process.env.CODESPACE_NAME}-5173.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`
     : null;
-const DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173', CODESPACE_ORIGIN].filter(Boolean);
+const DEV_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173', CODESPACE_ORIGIN].filter(Boolean);
 
 const ALLOWED_ORIGINS = process.env.CLIENT_ORIGINS
   ? process.env.CLIENT_ORIGINS.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean)

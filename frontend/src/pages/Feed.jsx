@@ -646,7 +646,6 @@ export default function Feed({
     if (focusFound) document.getElementById(`post-${focusPostId}`)?.scrollIntoView({ block: 'start' });
   }, [focusFound, focusPostId]);
 
-  const likeRequests = useRef(new Set()); // user ids with a like/unlike in flight
 
   // Reactions and comment counts by post id; a post not in here yet is still loading
   const [activity, setActivity] = useState({});
@@ -828,7 +827,6 @@ export default function Feed({
           {loadError && (
             <LoadError error={loadError} what="these posts" onRetry={() => setAttempt((n) => n + 1)} className="" />
           )}
-          {likesLoadError && <p className="text-sm text-danger">{likesLoadError}</p>}
           {activityError && <p className="text-sm text-danger">{activityError}</p>}
           {posts?.length === 0 &&
             !searched &&
