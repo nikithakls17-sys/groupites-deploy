@@ -58,7 +58,7 @@ if (location.trim()) {
   }
 });
 
-const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar figure categories theme themeMode interests verified role tourDoneAt';
+const PROFILE_FIELDS = 'name email bio city state country university lat lng avatar figure categories theme themeMode interests verified role tourDoneAt emailBeforeVerify';
 const PUBLIC_FIELDS = 'name bio city state country university avatar figure interests verified demo'; // what other users can see
 const AVATAR_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_CHARS = 400 * 1024; // the browser resizes to 256px, so this is plenty
@@ -81,6 +81,7 @@ const toMe = (user) => ({
   verified: Boolean(user.verified),
   isAdmin: isAdmin(user), // shows the Admin page link
   role: undefined,
+  emailBeforeVerify: undefined, // only used for the admin check
   verification: verificationOf(user),
   setup: setupStatus(user), // which onboarding steps are done (see utils/setup.js)
 });

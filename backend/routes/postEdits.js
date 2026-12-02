@@ -96,7 +96,7 @@ router.get('/:id', auth, async (req, res) => {
       return res.status(404).json({ message: 'Post not found' });
     }
 
-    const viewer = await User.findById(req.user.id).select('lat lng email role').lean();
+    const viewer = await User.findById(req.user.id).select('lat lng email emailBeforeVerify role').lean();
     // Held back by moderation: only its author and admins can open it
     const live = !post.status || post.status === 'live';
     if (!live && String(post.author?._id) !== String(req.user.id) && !isAdmin(viewer)) {
