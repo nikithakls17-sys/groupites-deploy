@@ -79,7 +79,7 @@ const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, 'seed
   check(crafts.every((p) => p.eventDate > Date.now() && p.eventDate < Date.now() + 14 * DAY), 'all within the next two weeks');
   check(['paint', 'crochet', 'pottery', 'one more', 'skill swap'].every((w) => crafts.some((p) => p.text.toLowerCase().includes(w))), 'painting, crochet, pottery, "need one more" and a skill swap');
   const pictured = crafts.filter((p) => p.images?.length);
-  check(pictured.length >= 1 && /^(https:\/\/res\.cloudinary\.com\/|data:image\/jpeg;base64,)/.test(pictured[0].images[0]), 'one has a picture, stored where the app keeps post photos');
+  check(pictured.length >= 1 && /^(https:\/\/res\.cloudinary\.com\/|data:image\/(jpeg|webp|png);base64,)/.test(pictured[0].images[0]), 'one has a picture, stored where the app keeps post photos');
   check(posts.filter((p) => p.mode === 'in-person').every((p) => p.location?.lat), 'in-person posts are on the map');
   check((await FreeNow.countDocuments({ user: { $in: people.map((u) => u._id) } })) >= 4, 'some are “free right now”');
 

@@ -76,7 +76,7 @@ const POSTS = [
   ['sam', 'Music', 'Guitar jam downtown: acoustic, easy songs, no pressure.', 'downtown', 2, 19, [2, 5]],
   ['sam', 'Music', 'Looking for a drummer for a small cover band.', 'online', null, null, [1, 1]],
   // Arts & Crafts around UCM, each from a different person, over the next two weeks
-  ['lee', 'Arts & Crafts', 'Pottery night at the studio downtown: I have two spare wheel slots. Never thrown a bowl? I’ll show you, clay and aprons included.', 'downtown', 4, 18, [2, 2], 'pottery-night.jpg'],
+  ['lee', 'Arts & Crafts', 'Pottery night at the studio downtown: I have two spare wheel slots. Never thrown a bowl? I’ll show you, clay and aprons included.', 'downtown', 4, 18, [2, 2], 'pottery-wheel.webp'],
   ['noor', 'Arts & Crafts', 'Painting meetup at Pertle Springs: watercolors by the lake. I’ll bring extra brushes and paper, just bring something to sit on.', 'pertle', 6, 16, [2, 8]],
   ['priya', 'Arts & Crafts', 'Crochet circle in the library lounge: total beginners welcome, I have spare hooks and yarn. We’ll start with a simple granny square.', 'campus', 3, 18, [3, 8]],
   ['alex', 'Arts & Crafts', 'Need one more for craft night! Four of us are painting tote bags downtown and the kit came with five. Materials covered.', 'downtown', 5, 19, [1, 1]],
@@ -181,7 +181,8 @@ async function addDemo() {
   const pictures = {};
   for (const file of new Set(POSTS.map((p) => p[7]).filter(Boolean))) {
     const bytes = require('node:fs').readFileSync(require('node:path').join(__dirname, 'demo-images', file));
-    [pictures[file]] = await storeImages([`data:image/jpeg;base64,${bytes.toString('base64')}`]);
+    const type = file.endsWith('.webp') ? 'webp' : file.endsWith('.png') ? 'png' : 'jpeg';
+    [pictures[file]] = await storeImages([`data:image/${type};base64,${bytes.toString('base64')}`]);
   }
 
   const posts = POSTS.map(([handle, category, text, where, days, hour, [min, max], picture], i) => {
